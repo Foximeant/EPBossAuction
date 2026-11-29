@@ -1,7 +1,7 @@
 ## Interface: 30300
 ## Title: EPBossAuction
 ## Author: Demissa
-## Version: 3.6.0
+## Version: 3.6.1
 ## Notes: Таблица ставок ЕП
 ## SavedVariables: EPBossAuctionDB
 ## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction
@@ -28,6 +28,7 @@ stats.lua
 stats_ui.lua
 bis.lua
 bis_ui.lua
+bis_share.lua
 lootmaster.lua
 options.lua
 events.lua

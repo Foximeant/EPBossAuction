@@ -39,6 +39,7 @@ local auction = EPBossAuction
 --   ATT_REQ/ATT_REC/ATT_DONE  синхронизация истории посещаемости между офицерами,
 --                   см. attendance_sync.lua
 --   RES/RES_END/RES_ONE/RESERVED/RES_UPD/RES_REQ/RES_REC/RES_DONE  резерв предметов, см. reserve.lua
+--   BIS_REQ/BIS_DATA/BIS_NONE  передача BiS-листа по ссылке из чата (шёпотом), см. bis_share.lua
 -- ============================================================
 
 local function GetSafeItemInfo(itemID)

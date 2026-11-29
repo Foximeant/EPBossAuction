@@ -706,6 +706,11 @@ function auction:BuildBisEditor(screen)
         if list then auction:BisShowTransfer("export", list) end
     end)
 
+    MakeBtn(screen, "Поделиться", 110, "TOPLEFT", 474, 0, function(btn)
+        local list = CurrentList()
+        if list then auction:BisShowShareMenu(btn, list) end
+    end)
+
     -- Ряд 2: ввод предмета и заметки
     local itemEdit = MakeEdit(screen, 200, 6, -28, 500, "Shift+клик или itemID")
     itemEdit:SetScript("OnEnterPressed", function() auction:BisAddFromEdit() end)
@@ -1052,7 +1057,10 @@ end
 -- Окно экспорта / импорта
 -- ======================
 
-function auction:BisShowTransfer(mode, list)
+-- mode "export": окно со строкой списка list. mode "import": окно вставки строки;
+-- prefill/from — строка, полученная по ссылке из чата (bis_share.lua) и имя автора:
+-- превью покажется сразу, останется нажать «Импортировать».
+function auction:BisShowTransfer(mode, list, prefill, from)
     local f = self.bisTransferFrame
     if not f then
         local c = self.theme.colors
@@ -1144,12 +1152,17 @@ function auction:BisShowTransfer(mode, list)
         f.edit:SetFocus()
     else
         f.title:SetText("Импорт BiS-листа")
-        f.hint:SetText("Вставьте строку (Ctrl+V). Список появится новым, ваши списки не изменятся.")
+        if from then
+            f.title:SetText("BiS-лист от "..from)
+            f.hint:SetText("Проверьте превью и нажмите «Импортировать». Список появится новым, ваши списки не изменятся.")
+        else
+            f.hint:SetText("Вставьте строку (Ctrl+V). Список появится новым, ваши списки не изменятся.")
+        end
         f.status:SetText("")
         f.importBtn:Show()
         f.importBtn:Disable()
-        f.edit:SetText("")
+        f.edit:SetText(prefill or "")   -- OnTextChanged разберёт строку и покажет превью
         f:Show()
-        f.edit:SetFocus()
+        if not prefill then f.edit:SetFocus() end
     end
 end
