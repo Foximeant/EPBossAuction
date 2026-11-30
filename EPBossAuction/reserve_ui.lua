@@ -8,7 +8,7 @@ local auction = EPBossAuction
 --
 -- Панель занимает ту же область, что левая панель и таблица ставок вместе.
 -- Сверху два ряда:
---   ряд 1: выбор босса (подземелье → босс) | вид (босс / все резервы) | счётчик;
+--   ряд 1: выбор босса (подземелье -> босс) | вид (босс / все резервы) | счётчик;
 --   ряд 2: поле для ссылок + «Добавить» | Синхронизировать | Снять все.
 -- Ниже таблица. Строка = предмет:
 --   клик по названию — зарезервировать (1 копия) / снять;
@@ -68,7 +68,7 @@ function auction:CreateReservePanel(frame)
     self.reservePanel = panel
 
     -- ---- Ряд 1 ----
-    -- Выбор босса: Подземелье → Босс
+    -- Выбор босса: Подземелье -> Босс
     local bossDropdown = H.MakeDropdown(panel, "EPBossAuctionReserveBossDropdown", 190, 6, -5, "Выберите босса ...")
     UIDropDownMenu_Initialize(bossDropdown, function(_, level)
         H.LockDropdownHeight(bossDropdown)

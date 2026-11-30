@@ -16,7 +16,7 @@ local auction = EPBossAuction
 -- со всех боссов, со ставками и возможностью поставить прямо оттуда.
 --
 -- Где используется:
---   UI.lua      CreateRowTemplate → CreateRowStar; RenderItemRow/RefreshTable →
+--   UI.lua      CreateRowTemplate -> CreateRowStar; RenderItemRow/RefreshTable ->
 --               LayoutRowStar/UpdateRowStar; RefreshTable фильтрует по
 --               IsWatchlistOnly()/IsWatched();
 --   options.lua раздел «Мои предметы» (галочка, счётчик, очистка);

@@ -4,9 +4,9 @@ local auction = EPBossAuction
 -- events.lua — точка входа аддона
 -- ============================================================
 -- Один фрейм, один OnEvent-обработчик на все события WoW, которые
--- нужны аддону. Порядок при запуске: ADDON_LOADED → LoadSettings/
--- CreateUI → восстановление SavedVariables → ApplySettings →
--- auction.fullyLoaded = true → (если WoW уже прислал
+-- нужны аддону. Порядок при запуске: ADDON_LOADED -> LoadSettings/
+-- CreateUI -> восстановление SavedVariables -> ApplySettings ->
+-- auction.fullyLoaded = true -> (если WoW уже прислал
 -- PLAYER_ENTERING_WORLD до этого момента) HandleWorldEnter() из
 -- comm.lua, которая и запускает поиск ЛМ/синхронизацию.
 --

@@ -161,7 +161,7 @@ function auction:CreateUI()
     self.leftPanel = leftPanel
     self:SkinPanel(leftPanel)
 
-    -- 0. Выбор босса: одно двухуровневое меню Подземелье → Босс
+    -- 0. Выбор босса: одно двухуровневое меню Подземелье -> Босс
     -- (как на вкладках Attendance и «Резерв»). Подземелье — пункт первого
     -- уровня со стрелкой, боссы выбранного подземелья — второй уровень.
     local bossLabel = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -1654,7 +1654,7 @@ end
 -- "Что нового?": заголовок, текущая версия, прокручиваемый список
 -- изменений (GetChangelogVersions) и кнопка "Понятно". Вызывается через
 -- ScheduleTimer из events.lua при обнаружении новой версии после входа.
--- manual = true — открыто вручную (кнопка "Меню" → "Что нового", /epba new): показываем
+-- manual = true — открыто вручную (кнопка "Меню" -> "Что нового", /epba new): показываем
 -- список и тогда, когда новой версии нет (автоматический показ — только если
 -- events.lua выставил pendingWhatsNew).
 function auction:ShowWhatsNewWindow(manual)

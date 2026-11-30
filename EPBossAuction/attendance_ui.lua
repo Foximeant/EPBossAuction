@@ -437,7 +437,7 @@ function auction:CreateAttendanceToolbar(panel)
     self:SkinDropdown(periodDropdown)
     self.attendancePeriodDropdown = periodDropdown
 
-    -- Вид: по клику переключается Игроки → Боссы → Дни → Игроки
+    -- Вид: по клику переключается Игроки -> Боссы -> Дни -> Игроки
     self.attendanceViewBtn = MakeButton(self, panel, "Вид", 120, 162, -6, function()
         local index = 1
         for i, key in ipairs(VIEW_ORDER) do
@@ -484,7 +484,7 @@ function auction:CreateAttendanceToolbar(panel)
     self.attendanceInfo = info
 
     -- ---- Ряд 2 ----
-    -- "Записать килл": двухуровневое меню Подземелье → Босс; выбор босса запрашивает подтверждение
+    -- "Записать килл": двухуровневое меню Подземелье -> Босс; выбор босса запрашивает подтверждение
     local recordDropdown = MakeDropdown(panel, "EPBossAuctionAttendanceRecordDropdown", 125, 6, -33, "Записать килл ...")
     UIDropDownMenu_Initialize(recordDropdown, function(_, level)
         LockDropdownHeight(recordDropdown)

@@ -5,8 +5,9 @@ local auction = EPBossAuction
 -- ============================================================
 -- Показывает ссылку на GitHub Issues и ник в Discord в полях, из которых
 -- можно скопировать текст по Ctrl+C (WoW не умеет открывать браузер из
--- аддона). Третье поле — строка диагностики (версия, клиент, роль, босс):
--- игрок вставляет её в сообщение о баге, и не приходится переспрашивать.
+-- аддона). Строки диагностики в окне нет: вместо неё кнопка «Полная
+-- диагностика» (diag.lua). Хелпер CreateCopyField экспортирован как
+-- auction:CreateCopyField — им же пользуется окно о новой версии (comm.lua).
 -- Открывается командой /epba bug (подсказка есть в тултипе кнопки миникарты).
 -- ============================================================
 
@@ -67,6 +68,7 @@ local function CreateCopyField(auction, parent, labelText, anchorTo, offsetY)
 
     return label, box
 end
+auction.CreateCopyField = CreateCopyField -- вызывать как auction:CreateCopyField(parent, ...)
 
 -- Строит (один раз) и показывает/скрывает окно контактов.
 function auction:ShowContactsWindow()
@@ -78,7 +80,7 @@ function auction:ShowContactsWindow()
     else
         local c = self.theme.colors
         local frame = CreateFrame("Frame", "EPBossAuctionContactsFrame", UIParent)
-        frame:SetSize(440, 300)
+        frame:SetSize(440, 220)
         frame:SetPoint("CENTER")
         self:SetupWindow(frame)
         self:SkinPanel(frame)
@@ -105,9 +107,8 @@ function auction:ShowContactsWindow()
 
         local _, githubBox = CreateCopyField(self, frame, "GitHub (Issues):", anchor, 0)
         local _, discordBox = CreateCopyField(self, frame, "Discord:", githubBox, -12)
-        local _, diagBox = CreateCopyField(self, frame, "Диагностика — вставьте в сообщение о баге:", discordBox, -12)
 
-        frame.githubBox, frame.discordBox, frame.diagBox = githubBox, discordBox, diagBox
+        frame.githubBox, frame.discordBox = githubBox, discordBox
 
         local closeButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
         closeButton:SetSize(120, 24)
@@ -133,6 +134,5 @@ function auction:ShowContactsWindow()
     local frame = self.contactsFrame
     frame.githubBox:SetValue(self.contacts.github)
     frame.discordBox:SetValue(self.contacts.discord)
-    frame.diagBox:SetValue(self:GetDiagnosticsString()) -- обновляем при каждом открытии
     frame:Show()
 end

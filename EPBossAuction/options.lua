@@ -4,7 +4,7 @@ local auction = EPBossAuction
 -- options.lua — вкладка «Настройки» главного окна
 -- ============================================================
 -- Настройки живут во вкладке окна аддона (шестерёнка в колонке вкладок слева
--- от окна; то же: «Меню» → «Настройки», /epbaoptions). Все изменения
+-- от окна; то же: «Меню» -> «Настройки», /epbaoptions). Все изменения
 -- применяются сразу и сохраняются — кнопок «Применить»/«Закрыть» нет.
 -- Панель Interface Options осталась как «заглушка» с кнопкой, которая
 -- открывает эту вкладку (чтобы настройки находились и там).
@@ -86,7 +86,7 @@ local SOUNDS = {
 -- Мелкие помощники
 -- ======================
 
--- Процент для подписи: 0.5 → "50%".
+-- Процент для подписи: 0.5 -> "50%".
 local function Pct(value)
     return math.floor((tonumber(value) or 0) * 100 + 0.5) .. "%"
 end
@@ -168,7 +168,7 @@ end
 -- ======================
 -- Открытие вкладки
 -- ======================
--- Открывает главное окно сразу на вкладке «Настройки» (кнопка «Меню» →
+-- Открывает главное окно сразу на вкладке «Настройки» (кнопка «Меню» ->
 -- «Настройки», /epbaoptions, кнопка в Interface Options).
 function auction:OpenOptions()
     if not self.frame then return end
@@ -251,7 +251,7 @@ function auction:CreateSettingsPanel(frame)
         table.insert(controls, { refresh = refresh })
     end
 
-    -- Галочка. get() → bool, set(bool) пишет в db.
+    -- Галочка. get() -> bool, set(bool) пишет в db.
     local function Check(col, name, label, get, set, tip)
         local box = CreateFrame("CheckButton", name, panel, "UICheckButtonTemplate")
         box:SetSize(20, 20)
@@ -277,7 +277,7 @@ function auction:CreateSettingsPanel(frame)
     end
 
     -- Выпадающий список с подписью слева. items = { {value=, text=}, ... },
-    -- get() → текущее value, set(value) пишет в db; fallback — подпись, если
+    -- get() -> текущее value, set(value) пишет в db; fallback — подпись, если
     -- текущего значения нет в списке; textOf (необязательно) — своя подпись.
     local function Dropdown(col, name, label, items, get, set, fallback, textOf)
         local caption = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -509,7 +509,7 @@ function auction:CreateSettingsPanel(frame)
     local debugBox = Check(left, "EPBASetDebug", "Режим отладки",
         function() return auction.db.general.debug == true end,
         function(state) auction.db.general.debug = state; Commit() end,
-        "Подробный журнал работы аддона в чат. Нужен разработчику; для диагностики лучше «Меню» → «Нашли баг?».")
+        "Подробный журнал работы аддона в чат. Нужен разработчику; для диагностики лучше «Меню» -> «Нашли баг?».")
     debugBox:ClearAllPoints()
     debugBox:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", LEFT_X, 12)
 
@@ -525,7 +525,7 @@ end
 -- ======================
 -- Interface Options (заглушка)
 -- ======================
--- В «Интерфейс → Модификации → EP Boss Auction» осталась только кнопка,
+-- В «Интерфейс -> Модификации -> EP Boss Auction» осталась только кнопка,
 -- которая открывает вкладку «Настройки» главного окна.
 function auction:CreateInterfaceOptionsStub()
     local panel = CreateFrame("Frame", "EPBossAuctionOptionsPanel", UIParent)
@@ -540,7 +540,7 @@ function auction:CreateInterfaceOptionsStub()
     info:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -12)
     info:SetWidth(460)
     info:SetJustifyH("LEFT")
-    info:SetText("Настройки находятся в главном окне аддона: вкладка с шестерёнкой слева от окна (то же: «Меню» → «Настройки» или команда /epbaoptions).")
+    info:SetText("Настройки находятся в главном окне аддона: вкладка с шестерёнкой слева от окна (то же: «Меню» -> «Настройки» или команда /epbaoptions).")
 
     local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     button:SetSize(200, 25)

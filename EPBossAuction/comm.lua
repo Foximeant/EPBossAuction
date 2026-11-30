@@ -3,7 +3,7 @@ local auction = EPBossAuction
 -- ============================================================
 -- comm.lua — сетевой протокол аддона
 -- ============================================================
--- Весь обмен идёт через auction:Send (исходящая очередь, ниже) → SendAddonMessage(auction.prefix, ...) по
+-- Весь обмен идёт через auction:Send (исходящая очередь, ниже) -> SendAddonMessage(auction.prefix, ...) по
 -- каналам RAID/GUILD/WHISPER. Входящие сообщения приходят в
 -- events.lua (CHAT_MSG_ADDON) и передаются сюда в HandleMessage,
 -- которая по первому слову до ";" находит функцию Handle_<CMD>
@@ -18,24 +18,24 @@ local auction = EPBossAuction
 --   мастер-лут в GetLootMethod()) — источник истины по ставкам.
 --   Обычные участники — только читают и шлют BID лутеру.
 --
--- Таблица команд (кто шлёт → кто обрабатывает):
---   LM              рейд ← ЛМ            "я лутер, вот я"
---   LM_REQUEST      ЛМ ← игрок           "кто у нас лутер?"
---   LM_RESPONSE     игрок ← ЛМ           ответ на LM_REQUEST
---   HELLO           ЛМ ← игрок           "пришли мне данные по боссу X"
---   HELLO_ACK       игрок ← ЛМ           подтверждение получения HELLO
---   CHECK_VERSION   ЛМ ← игрок           "какие у тебя версии данных?"
---   VERSIONS        игрок ← ЛМ           ответ на CHECK_VERSION
---   BID             ЛМ ← игрок           игрок делает/снимает ставку
---   BIDOK           игрок ← ЛМ           подтверждение принятой ставки
---   SYNC            рейд ← ЛМ            полные данные по предмету + версия
---   SYNC_COMPLETE   рейд/игрок ← ЛМ      "синхронизация завершена"
---   LOCK            рейд ← ЛМ            блокировка/разблокировка ставок
---   LOCKED          игрок ← ЛМ           "ставки сейчас заблокированы"
---   END             рейд ← ЛМ            очистка ставок по одному боссу
---   END_ALL         рейд ← ЛМ            очистка ставок по всем боссам
---   SIGNUP          рейд ← любой         явка на босса (хочу бить/отдохнуть)
---   MY_VERSION      гильдия ← любой      версия аддона (для уведомления об обновлении)
+-- Таблица команд (кто шлёт -> кто обрабатывает):
+--   LM              рейд <- ЛМ            "я лутер, вот я"
+--   LM_REQUEST      ЛМ <- игрок           "кто у нас лутер?"
+--   LM_RESPONSE     игрок <- ЛМ           ответ на LM_REQUEST
+--   HELLO           ЛМ <- игрок           "пришли мне данные по боссу X"
+--   HELLO_ACK       игрок <- ЛМ           подтверждение получения HELLO
+--   CHECK_VERSION   ЛМ <- игрок           "какие у тебя версии данных?"
+--   VERSIONS        игрок <- ЛМ           ответ на CHECK_VERSION
+--   BID             ЛМ <- игрок           игрок делает/снимает ставку
+--   BIDOK           игрок <- ЛМ           подтверждение принятой ставки
+--   SYNC            рейд <- ЛМ            полные данные по предмету + версия
+--   SYNC_COMPLETE   рейд/игрок <- ЛМ      "синхронизация завершена"
+--   LOCK            рейд <- ЛМ            блокировка/разблокировка ставок
+--   LOCKED          игрок <- ЛМ           "ставки сейчас заблокированы"
+--   END             рейд <- ЛМ            очистка ставок по одному боссу
+--   END_ALL         рейд <- ЛМ            очистка ставок по всем боссам
+--   SIGNUP          рейд <- любой         явка на босса (хочу бить/отдохнуть)
+--   MY_VERSION      гильдия <- любой      версия аддона (для уведомления об обновлении)
 --   ATT_REQ/ATT_REC/ATT_DONE  синхронизация истории посещаемости между офицерами,
 --                   см. attendance_sync.lua
 --   RES/RES_END/RES_ONE/RESERVED/RES_UPD/RES_REQ/RES_REC/RES_DONE  резерв предметов, см. reserve.lua
@@ -282,8 +282,9 @@ end
 
 -- Небольшое окно-уведомление о новой версии (вызывается из Handle_MY_VERSION,
 -- не чаще раза за более новую версию — троттлинг там же, через
--- self.updateNoticeShown). Ссылка в копируемом поле: WoW не даёт открыть
--- браузер из аддона, поэтому просто выделяем текст для Ctrl+C.
+-- self.updateNoticeShown). Само окно строит ShowNewVersionFrame (ниже).
+-- Ссылка в копируемом поле: WoW не даёт открыть браузер из аддона, поэтому
+-- текст выделяется для Ctrl+C, а изменить его нельзя.
 function auction:ShowNewVersionPopup(remoteVersion, updateURL)
     -- Окно — один раз на версию навсегда (между сессиями и /reload):
     -- последняя показанная версия лежит в SavedVariables. Чат-уведомление
@@ -293,9 +294,8 @@ function auction:ShowNewVersionPopup(remoteVersion, updateURL)
         self.pendingUpdatePopup = nil
         return
     end
-    -- В бою окно не показываем: у попапа с полем ввода фокус клавиатуры уходит
-    -- в EditBox, и персонаж перестаёт двигаться/кастовать. Откладываем до
-    -- выхода из боя (PLAYER_REGEN_ENABLED -> FlushPendingUpdatePopup). Если
+    -- В бою окно не показываем, чтобы оно не вылезло посреди боя и не закрыло
+    -- интерфейс. Откладываем до выхода из боя (PLAYER_REGEN_ENABLED -> FlushPendingUpdatePopup). Если
     -- за время боя придёт версия новее, она заменит отложенную.
     if InCombatLockdown() or UnitAffectingCombat("player") then
         self.pendingUpdatePopup = { version = remoteVersion, url = updateURL }
@@ -303,27 +303,70 @@ function auction:ShowNewVersionPopup(remoteVersion, updateURL)
     end
     self.pendingUpdatePopup = nil
     self:GetDB().updateNoticeVersion = remoteVersion
+    self:ShowNewVersionFrame(remoteVersion, updateURL)
+end
+
+-- Окно о новой версии: обычное окно аддона (SetupWindow/SkinPanel/SkinButton),
+-- а не StaticPopup, чтобы оно было в теме остальных окон. Строится один раз
+-- (self.newVersionFrame), при каждом показе обновляются версия и ссылка.
+-- Поле со ссылкой — только для копирования (auction:CreateCopyField из
+-- contacts.lua, правка текста откатывается). Фокус в поле сам не ставится:
+-- клик по нему выделяет текст, а клавиатура до клика остаётся у игры.
+function auction:ShowNewVersionFrame(remoteVersion, updateURL)
     local hasURL = updateURL and updateURL ~= ""
-    StaticPopupDialogs["EPBA_NEW_VERSION"] = {
-        text = "Доступна новая версия EPBossAuction:\n|cffffd200%s|r (у вас сейчас %s)"
-            ..(hasURL and "\n\nСсылка на обновление:" or ""),
-        button1 = "Понятно",
-        hasEditBox = hasURL or nil,
-        editBoxWidth = 350,
-        OnShow = function(popup)
-            if hasURL and popup.editBox then
-                popup.editBox:SetText(updateURL)
-                popup.editBox:HighlightText()
-                popup.editBox:SetFocus()
-            end
-        end,
-        EditBoxOnEscapePressed = function(popup) popup:GetParent():Hide() end,
-        EditBoxOnEnterPressed = function(popup) popup:GetParent():Hide() end,
-        timeout = 0,
-        whileDead = true,
-        hideOnEscape = true,
-    }
-    StaticPopup_Show("EPBA_NEW_VERSION", remoteVersion, self.version)
+    if not self.newVersionFrame then
+        local c = self.theme.colors
+        local frame = CreateFrame("Frame", "EPBossAuctionNewVersionFrame", UIParent)
+        frame:SetSize(440, 190)
+        frame:SetPoint("CENTER")
+        self:SetupWindow(frame)
+        self:SkinPanel(frame)
+        frame:SetMovable(true)
+        frame:EnableMouse(true)
+        frame:RegisterForDrag("LeftButton")
+        frame:SetScript("OnDragStart", frame.StartMoving)
+        frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+        tinsert(UISpecialFrames, "EPBossAuctionNewVersionFrame") -- закрытие по Esc
+
+        local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        title:SetPoint("TOP", 0, -16)
+        title:SetText("Доступна новая версия")
+        title:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
+
+        local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        text:SetPoint("TOP", title, "BOTTOM", 0, -10)
+        text:SetWidth(400)
+        frame.text = text
+
+        -- Якорь-пустышка для поля со ссылкой
+        local anchor = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        anchor:SetPoint("TOPLEFT", 20, -80)
+        anchor:SetText("")
+        frame.urlLabel, frame.urlBox = self:CreateCopyField(frame, "Ссылка на обновление:", anchor, 0)
+
+        local closeButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+        closeButton:SetSize(120, 24)
+        closeButton:SetPoint("BOTTOM", 0, 16)
+        closeButton:SetText("Понятно")
+        self:SkinButton(closeButton)
+        closeButton:SetScript("OnClick", function() frame:Hide() end)
+
+        self.newVersionFrame = frame
+    end
+
+    local frame = self.newVersionFrame
+    frame.text:SetText("EPBossAuction |cffffd200"..tostring(remoteVersion).."|r (у вас сейчас "..tostring(self.version)..")")
+    if hasURL then
+        frame.urlBox:SetValue(updateURL)
+        frame.urlLabel:Show()
+        frame.urlBox:Show()
+        frame:SetHeight(190)
+    else
+        frame.urlLabel:Hide()
+        frame.urlBox:Hide()
+        frame:SetHeight(120)
+    end
+    frame:Show()
 end
 
 -- Показывает отложенное (из-за боя) уведомление о новой версии. Вызывается

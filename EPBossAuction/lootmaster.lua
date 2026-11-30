@@ -9,7 +9,7 @@ local auction = EPBossAuction
 -- «Списать ЕП». Шапка — две колонки: слева «Массовое начисление» (выбор босса,
 -- сумма ЕП, кнопки x1 / x1.25 / x2; причина = имя босса), справа «Посещаемость»
 -- (кнопка «Создать снимок»). Сумма подставляется сама из списка «ЕП за боссов»
--- (настройки → «ЕП за боссов», окно bossep.lua; хранится в db.lootmaster.bossEP).
+-- (настройки -> «ЕП за боссов», окно bossep.lua; хранится в db.lootmaster.bossEP).
 --
 -- Как это работает (и почему прошлая версия не работала):
 --   * В 3.3.5a GetMasterLootCandidate принимает ОДИН аргумент — индекс
@@ -132,7 +132,7 @@ local function ReasonFor(e)
     return e.name or GetItemInfo(e.itemID) or ("item:"..tostring(e.itemID))
 end
 
--- Кандидаты мастер-лута: имя → индекс. Перебираем все 40 индексов, пропуски допустимы.
+-- Кандидаты мастер-лута: имя -> индекс. Перебираем все 40 индексов, пропуски допустимы.
 local function BuildCandidates()
     local map = {}
     if not GetMasterLootCandidate then return map end

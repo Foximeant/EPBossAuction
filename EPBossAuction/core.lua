@@ -186,7 +186,7 @@ function auction:ApplySignup(bossName, category, playerName, state)
     end
 end
 
--- Подземелья → боссы (для дропдауна "Подземелье"). Порядок внутри группы —
+-- Подземелья -> боссы (для дропдауна "Подземелье"). Порядок внутри группы —
 -- порядок в дропдауне "Босс". Если группировка не совпадает с тем, что у
 -- вас на сервере — это просто список имён, переставляй/переименовывай как
 -- нужно, на данные ставок/явки/сеть это не влияет (см. DEVELOPER_GUIDE.md).
@@ -242,7 +242,7 @@ auction.instanceOrder = {
     "Ульдуар 25 (героический)",
 }
 
--- Обратный индекс bossName → instanceName, для восстановления выбора при
+-- Обратный индекс bossName -> instanceName, для восстановления выбора при
 -- входе (events.lua) и для UpdateLockCheckbox/прочего кода, которому нужно
 -- только имя босса, а не подземелье.
 auction.bossToInstance = {}
@@ -489,7 +489,7 @@ function auction:FormatNumber(n)
     return sign .. formatted
 end
 
--- Перестраивает self.playerClassCache (имя → класс) по текущему составу
+-- Перестраивает self.playerClassCache (имя -> класс) по текущему составу
 -- рейда/группы + сам игрок. Нужен, чтобы красить имена по классу
 -- (FormatColoredName/GetClassColor) без похода в GetRaidRosterInfo на
 -- каждую перерисовку строки таблицы.
@@ -646,7 +646,7 @@ function auction:UpdateBidCaches(bossName, itemID)
 end
 
 -- ======================
--- Версии данных по предметам (bossName:itemID → счётчик).
+-- Версии данных по предметам (bossName:itemID -> счётчик).
 -- Две РАЗНЫЕ таблицы, легко перепутать:
 --   dataVersions — "моя авторитетная версия" (у ЛМ растёт при каждой
 --                  ставке через IncrementDataVersion; у остальных — то,

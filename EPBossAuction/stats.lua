@@ -69,7 +69,7 @@ function auction:IsStatsByMain()
     return true
 end
 
--- Функция «имя → мейн» для подсчёта по мейнам. Сначала смотрит мейна, записанного
+-- Функция «имя -> мейн» для подсчёта по мейнам. Сначала смотрит мейна, записанного
 -- при списании (rec.main), потом спрашивает EPGP-аддон (GetMainName, с кэшем).
 -- Возвращает nil, если игрок не твинк.
 function auction:GetStatsResolver()
@@ -218,7 +218,7 @@ end
 
 -- Вид «Игроки»: по каждому получателю — предметов, потрачено ЕП, средняя ставка,
 -- сколько на офф-спек, сколько выдач без списания, последняя выдача, последние
--- предметы. resolveMain(имя, запись) → имя мейна или nil: твинк считается вместе
+-- предметы. resolveMain(имя, запись) -> имя мейна или nil: твинк считается вместе
 -- с мейном (entry.chars — какими персонажами получено).
 -- Возвращает { entries = {...}, totals = {...} }; entries по убыванию потраченного ЕП.
 function auction:BuildStatsPlayers(records, now, periodDays, bossFilter, resolveMain)
@@ -346,7 +346,7 @@ end
 -- Отчёт в формате CSV с разделителем ";" под текущий вид вкладки.
 --   view — "players" | "items" | "bosses";
 --   data — результат BuildStatsPlayers (берётся .entries) / BuildStatsItems / BuildStatsBosses;
---   info — { periodLabel, bossFilter, byMain, itemName = function(itemID) → имя }.
+--   info — { periodLabel, bossFilter, byMain, itemName = function(itemID) -> имя }.
 function auction:BuildStatsReportText(view, data, info)
     info = info or {}
     local function ItemName(id)
