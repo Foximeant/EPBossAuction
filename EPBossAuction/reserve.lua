@@ -53,8 +53,9 @@ local auction = EPBossAuction
 --     пишите заметки;
 --   • отправителя RES_UPD клиент проверить не может, но автор записи (by) берётся
 --     из имени отправителя сообщения и виден на вкладке;
---   • аддон не знает, сколько копий предмета выпало, поэтому qty > 0 закрывает
---     предмет для ставок целиком, пока офицер не уменьшит qty.
+--   • сколько копий предмета выпадает, аддон знает только из таблицы auction.ITEM_COPIES
+--     (core.lua; по умолчанию 1): предмет закрыт для ставок, когда qty >= копий. Для
+--     остальных предметов qty > 0 закрывает его целиком, пока офицер не уменьшит qty.
 -- ============================================================
 
 auction.RESERVE_MAX_ENTRIES = 250       -- записей всего (вместе с надгробиями)
@@ -177,8 +178,22 @@ function auction:GetReserveQty(boss, itemID)
     return (items and items[itemID]) or 0
 end
 
+-- Сколько копий предмета выпадает с босса (auction.ITEM_COPIES в core.lua; по умолчанию 1).
+function auction:GetItemCopies(itemID)
+    local n = math.floor(tonumber(self.ITEM_COPIES[itemID]) or 1)
+    return n < 1 and 1 or n
+end
+
+-- Предмет закрыт для ставок, когда в резерве не меньше копий, чем выпадает.
+-- Для предмета в 1 экземпляре это прежнее поведение (qty > 0).
 function auction:IsReserved(boss, itemID)
-    return self:GetReserveQty(boss, itemID) > 0
+    return self:GetReserveQty(boss, itemID) >= self:GetItemCopies(itemID)
+end
+
+-- Часть копий в резерве, а на остальные ставки ещё открыты (только для предметов с несколькими копиями).
+function auction:IsPartlyReserved(boss, itemID)
+    local qty = self:GetReserveQty(boss, itemID)
+    return qty > 0 and qty < self:GetItemCopies(itemID)
 end
 
 -- ======================

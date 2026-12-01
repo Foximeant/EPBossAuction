@@ -399,8 +399,18 @@ function auction:FlushPendingUpdatePopup()
 end
 
 -- Анонс в рейд-варн (или в рейд-чат, если нет прав на варн) — только если включено в настройках
-function auction:AnnounceToRaid(message)
-    if not (self.db and self.db.general and self.db.general.announceToRaid) then return end
+-- kind: "lock" (блокировка/разблокировка ставок) или "clear" (очистка таблицы) —
+-- у каждого своя галочка в настройках Loot Master.
+function auction:AnnounceToRaid(message, kind)
+    local g = self.db and self.db.general
+    if not g then return end
+    if kind == "lock" then
+        if not g.announceLock then return end
+    elseif kind == "clear" then
+        if not g.announceClear then return end
+    else
+        return
+    end
     if not (IsInRaid() or IsInGroup()) then return end
     local channel = "RAID"
     if IsInRaid() and (IsRaidLeader() or IsRaidOfficer()) then

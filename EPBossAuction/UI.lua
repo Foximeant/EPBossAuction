@@ -331,7 +331,7 @@ function auction:CreateUI()
             local state = (checked == 1)
             auction:SetBidsLocked(state)
             auction:Send("LOCK;"..(state and "true" or "false"), "RAID", nil, 0, "LOCK")
-            auction:AnnounceToRaid(state and "Ставки ЗАБЛОКИРОВАНЫ" or "Ставки ОТКРЫТЫ")
+            auction:AnnounceToRaid(state and "Ставки ЗАБЛОКИРОВАНЫ" or "Ставки ОТКРЫТЫ", "lock")
         end)
     end
     self.lockCheckbox = lockCheckbox
@@ -388,7 +388,7 @@ function auction:CreateUI()
                 OnAccept = function()
                     auction:EndAuctionLocal(bossName)
                     auction:Send("END;"..bossName, "RAID", nil, 0, "END:"..bossName)
-                    auction:AnnounceToRaid("Ставки по \""..bossName.."\" очищены")
+                    auction:AnnounceToRaid("Ставки по \""..bossName.."\" очищены", "clear")
                 end,
                 timeout = 0, whileDead = true, hideOnEscape = true,
             }
@@ -400,7 +400,7 @@ function auction:CreateUI()
                 OnAccept = function()
                     auction:EndAuctionAllLocal()
                     auction:Send("END_ALL", "RAID", nil, 0, "END_ALL")
-                    auction:AnnounceToRaid("Ставки по всем боссам очищены")
+                    auction:AnnounceToRaid("Ставки по всем боссам очищены", "clear")
                 end,
                 timeout = 0, whileDead = true, hideOnEscape = true,
             }
@@ -673,7 +673,7 @@ function auction:UpdateLockCheckbox()
             local state = (checked == 1)
             auction:SetBidsLocked(state)
             auction:Send("LOCK;"..(state and "true" or "false"), "RAID", nil, 0, "LOCK")
-            auction:AnnounceToRaid(state and "Ставки ЗАБЛОКИРОВАНЫ" or "Ставки ОТКРЫТЫ")
+            auction:AnnounceToRaid(state and "Ставки ЗАБЛОКИРОВАНЫ" or "Ставки ОТКРЫТЫ", "lock")
         end)
     else
         self.lockCheckbox:Disable()
@@ -1187,6 +1187,10 @@ function auction:ShowBidsTooltip(itemID, bossName)
         GameTooltip:AddLine("Ставки на него закрыты.", 0.8, 0.8, 0.8)
         GameTooltip:Show()
         return
+    end
+    if boss and self:IsPartlyReserved(boss, itemID) then
+        GameTooltip:AddLine("В резерве "..self:GetReserveQty(boss, itemID).." из "..self:GetItemCopies(itemID).." копий", 1, 0.5, 0.2)
+        GameTooltip:AddLine("Ставки на остальные копии открыты.", 0.8, 0.8, 0.8)
     end
     local bids = self.sortedBids[boss] and self.sortedBids[boss][itemID] or {}
     if #bids == 0 then

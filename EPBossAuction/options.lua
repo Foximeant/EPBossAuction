@@ -351,6 +351,29 @@ function auction:CreateSettingsPanel(frame)
         return button
     end
 
+    -- Однострочное поле ввода с подписью слева. set(text) вызывается по Enter и при потере фокуса.
+    local function TextInput(col, name, label, width, get, set, tip, maxLetters)
+        local caption = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        caption:SetPoint("TOPLEFT", page, "TOPLEFT", col.x, col.y - 5)
+        caption:SetWidth(LABEL_W)
+        caption:SetJustifyH("LEFT")
+        caption:SetText(label)
+
+        local box = CreateFrame("EditBox", name, page, "InputBoxTemplate")
+        box:SetSize(width, 20)
+        box:SetPoint("TOPLEFT", page, "TOPLEFT", col.x + LABEL_W + 6, col.y - 3)
+        box:SetAutoFocus(false)
+        box:SetMaxLetters(maxLetters or 40)
+        box:SetScript("OnEnterPressed", function(self) set(self:GetText()); self:ClearFocus() end)
+        box:SetScript("OnEscapePressed", function(self) self:SetText(get()); self:ClearFocus() end)
+        box:SetScript("OnEditFocusLost", function(self) set(self:GetText()) end)
+        auction:SkinInput(box)
+        AttachTip(box, label, tip)
+        col.y = col.y - ROW_DROP
+        Register(function() box:SetText(get()) end)
+        return box
+    end
+
     page = pageFrames.main
     local left, right = NewColumn(LEFT_X), NewColumn(RIGHT_X)
 
@@ -617,12 +640,55 @@ function auction:CreateSettingsPanel(frame)
         function() return LS().giveTimeout or 4 end,
         function(value) LS().giveTimeout = value; Commit() end,
         "4 сек")
+    Dropdown(left, "EPBASetLootLate", "Поздняя выдача:",
+        NumList({ 12, 20, 30 }, function(v) return v .. " сек" end),
+        function() return LS().lateClearWindow or 12 end,
+        function(value) LS().lateClearWindow = value; Commit() end,
+        "12 сек")
     Dropdown(left, "EPBASetMassRepeat", "Повтор начисления:",
         NumList({ 300, 900, 1800, 3600 }, function(v) return math.floor(v / 60) .. " мин" end),
         function() return LS().massRepeatSeconds or 1800 end,
         function(value) LS().massRepeatSeconds = value; Commit() end,
         "30 мин")
-    Hint(left, "«Повтор начисления» — в течение этого времени аддон предупредит, что рейду за этого босса уже начисляли ЕП.", 40)
+    Hint(left, "«Поздняя выдача» — сколько секунд после таймаута слот ещё считается выданным. «Повтор начисления» — в течение этого времени аддон предупредит, что рейду за этого босса уже начисляли ЕП.", 52)
+
+    Header(left, "Массовое начисление")
+    TextInput(left, "EPBASetMassMult", "Коэффициенты:", 120,
+        function() return table.concat(auction:LootMassMultipliers(), ", ") end,
+        function(text)
+            LS().massMultipliers = text
+            Commit()
+            auction:LootApplyMassMultipliers()
+        end,
+        "До трёх чисел через запятую (например: 1, 1.5, 2) — это кнопки «x1», «x1.5», «x2» в окне добычи.", 30)
+
+    Header(left, "Игнорируемые предметы")
+    local ignoreBox = TextInput(left, "EPBASetIgnoreBox", "ID или ссылка:", 120,
+        function() return "" end, function() end,
+        "Предметы из этого списка окно выдачи не показывает. Введите ID предмета или вставьте его ссылку.", 250)
+    local ignoreList
+    local function RefreshIgnoreList()
+        local ids, lines = auction:LootIgnoredList(), {}
+        for i = 1, math.min(#ids, 6) do
+            lines[#lines + 1] = ids[i].." — "..(GetItemInfo(ids[i]) or "?")
+        end
+        if #ids > 6 then lines[#lines + 1] = "…и ещё "..(#ids - 6) end
+        ignoreList:SetText(#ids == 0 and "Список пуст." or table.concat(lines, "\n"))
+    end
+    Button(left, "Добавить", 100, function()
+        local id = auction:LootIgnoreAdd(ignoreBox:GetText())
+        if not id then DEFAULT_CHAT_FRAME:AddMessage("|cffff0000[EPBA]|r Не удалось определить предмет — нужен ID или ссылка.") return end
+        ignoreBox:SetText(""); Commit(); RefreshIgnoreList()
+    end, LABEL_W + 6, true)
+    Button(left, "Убрать", 100, function()
+        if not auction:LootIgnoreRemove(ignoreBox:GetText()) then
+            DEFAULT_CHAT_FRAME:AddMessage("|cffff0000[EPBA]|r Этого предмета нет в списке.") return
+        end
+        ignoreBox:SetText(""); Commit(); RefreshIgnoreList()
+    end, LABEL_W + 112)
+    ignoreList = Hint(left, "", 80)
+    ignoreList:SetTextColor(0.8, 0.8, 0.8)
+    Register(RefreshIgnoreList)
 
     Header(right, "Выдача и списание")
     Check(right, "EPBASetAnnounceGive", "Объявлять выдачу в рейд-чат",
@@ -637,10 +703,30 @@ function auction:CreateSettingsPanel(frame)
         function() return LS().clearBidsAfterCharge == true end,
         function(state) LS().clearBidsAfterCharge = state; Commit() end,
         "Если в окне добычи не осталось других копий этого предмета, остальные ставки на него будут убраны у всех.")
-    Check(right, "EPBASetAnnounce", "Рейд-варн: блокировка и очистка",
-        function() return auction.db.general.announceToRaid == true end,
-        function(state) auction.db.general.announceToRaid = state; Commit() end,
-        "Блокировка/разблокировка ставок и очистка таблицы будут объявлены в рейд-варн (или в рейд-чат, если нет прав на варн).")
+    Check(right, "EPBASetSnapshotMass", "Снимок посещаемости при начислении",
+        function() return LS().snapshotWithMass == true end,
+        function(state) LS().snapshotWithMass = state; Commit() end,
+        "Вместе с массовым начислением ЕП будет записан снимок посещаемости босса (как кнопка «Создать снимок»).")
+    Dropdown(right, "EPBASetAutoLock", "Автоблок ставок:", {
+            { value = 0,   text = "Выключено" },
+            { value = 30,  text = "Через 30 сек" },
+            { value = 60,  text = "Через 60 сек" },
+            { value = 90,  text = "Через 90 сек" },
+            { value = 120, text = "Через 120 сек" },
+        },
+        function() return tonumber(LS().autoLockSeconds) or 0 end,
+        function(value) LS().autoLockSeconds = value; Commit() end,
+        "Выключено")
+
+    Header(right, "Рейд-варн")
+    Check(right, "EPBASetAnnounceLock", "Объявлять блокировку ставок",
+        function() return auction.db.general.announceLock == true end,
+        function(state) auction.db.general.announceLock = state; Commit() end,
+        "«Ставки ЗАБЛОКИРОВАНЫ / ОТКРЫТЫ» — в рейд-варн (или в рейд-чат, если нет прав на варн).")
+    Check(right, "EPBASetAnnounceClear", "Объявлять очистку таблицы",
+        function() return auction.db.general.announceClear == true end,
+        function(state) auction.db.general.announceClear = state; Commit() end,
+        "Очистка ставок по боссу или по всем боссам — в рейд-варн (или в рейд-чат, если нет прав на варн).")
     Hint(right, "Выдали, но не списали ЕП (перезагрузка, вылет)? Команда /epbaloot pending вернёт такие выдачи в окно списания.", 40)
 
     -- Полоса вкладок страниц (на самой panel, видна всегда)

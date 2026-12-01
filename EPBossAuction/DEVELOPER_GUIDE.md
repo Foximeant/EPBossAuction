@@ -523,7 +523,7 @@ SavedVariables. Чтобы «призрачные» ставки (убранны
 
 `auction.defaults` (`core.lua`) — единственный источник дефолтов, структура:
 `general` / `table` / `minimap` / `window` / `lootset` (настройки Loot Master,
-`lootmaster.lua`: `LS()`). При загрузке `auction.db =
+`lootmaster.lua`: `LS()`; там же `minQuality`, `topBids`, `giveTimeout`, `lateClearWindow`, `massRepeatSeconds`, `massMultipliers` (строка), `ignored` (набор itemID), `autoLockSeconds`, `snapshotWithMass`, `announceGive`, `blockOverCharge`, `clearBidsAfterCharge`). Рейд-варны раздельные: `general.announceLock` / `general.announceClear` (`AnnounceToRaid(msg, "lock"|"clear")`); старый `announceToRaid` — только для миграции. При загрузке `auction.db =
 MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **при
 добавлении новой настройки просто допиши ключ в `auction.defaults`**, старым
 пользователям он подставится автоматически, ничего больше делать не нужно.
@@ -669,3 +669,15 @@ MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **�
 | `/epbaloot hide` | закрыть окно добычи (списанные записи очищаются) |
 | `/epbaloot pending` | вернуть в окно списания выдачи из журнала, где ЕП так и не списан (за последние `PENDING_CHARGE_DAYS` = 3 дня, только ЛМ) |
 | `/epgpfind` | отладочный поиск EPGP-аддона в `_G` |
+
+
+## Предметы в нескольких копиях и резерв (`auction.ITEM_COPIES`)
+
+Таблица `auction.ITEM_COPIES` в `core.lua` (`[itemID] = число копий`, по умолчанию 1) нужна
+для предметов, которые падают по 2 шт. (токены). `IsReserved(boss, itemID)` возвращает true,
+только когда в резерве не меньше копий, чем выпадает; `IsPartlyReserved` — когда резерв есть,
+но часть копий ещё свободна. Всё, что блокирует ставки (клик по строке, `PlaceBid`,
+`Handle_BID` на ЛМ, «Избранное», окно добычи), идёт через `IsReserved`, поэтому логика
+в одном месте. В окне добычи отдельной логики нет: при частичном резерве обе копии (это отдельные слоты)
+открыты для ставок, купленную копию ЛМ отдаёт покупателю вручную и уменьшает резерв кнопкой «−».
+На вкладке «Резерв» количество показывается как «1/2».

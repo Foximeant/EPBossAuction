@@ -33,6 +33,12 @@ f:RegisterEvent("EPGP_DATA_CHANGED")
 f:SetScript("OnEvent", function(selfF, event, arg1, ...)
     if event == "ADDON_LOADED" and arg1 == "EPBossAuction" then
         auction:LoadSettings()
+        -- Миграция: прежняя единая галочка «рейд-варн» -> две раздельные (блокировка / очистка)
+        local g = auction.db.general
+        if not g.announceMigrated then
+            if g.announceToRaid then g.announceLock, g.announceClear = true, true end
+            g.announceMigrated = true
+        end
         if auction.db.general.showLoadMessage ~= false then
             DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[EPBA]|r EPBossAuction "..auction.version.." загружен")
         end

@@ -326,7 +326,8 @@ function auction:FillReserveRow(row, boss, itemID, showBoss)
     if qty > 0 then
         row.name:SetTextColor(0.80, 0.62, 0.10)
         row.bg:SetVertexColor(0.80, 0.62, 0.10, 0.14)
-        row.qty:SetText(tostring(qty))
+        local copies = self:GetItemCopies(itemID)
+        row.qty:SetText(copies > 1 and (qty.."/"..copies) or tostring(qty))   -- «1/2»: в резерве 1 из 2 копий
         row.qty:SetTextColor(1, 1, 1)
         row.minus:Enable()
         row.del:Enable()

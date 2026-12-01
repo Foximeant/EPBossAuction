@@ -54,7 +54,6 @@ local auction = EPBossAuction
 -- умолчания в core.lua). Здесь остались только неизменяемые.
 local LOOT_TOP_BIDS_MAX   = 3     -- сколько кнопок ставок создано в строке (показ — по настройке topBids, 1-3)
 local function LS() return auction.db.lootset end
-local LATE_CLEAR_WINDOW   = 12    -- сек: слот очистился с опозданием после таймаута — всё равно считаем выдачей
 
 -- Предметы, которые окно не показывает: [itemID] = true
 auction.LOOT_IGNORED_ITEMS = {
@@ -71,7 +70,6 @@ auction.LOOT_BOSS_EP = {
 local WIN_W, HEADER_H   = 520, 160
 local COL_L_X, COL_L_W  = 16, 290    -- левая колонка шапки («Массовое начисление»)
 local COL_R_X, COL_R_W  = 326, 178   -- правая колонка шапки («Посещаемость»)
-local MASS_MULTIPLIERS  = { 1, 1.25, 2 }   -- коэффициенты кнопок начисления
 local ROW_W, ROW_H      = 474, 146
 local ROW_GAP           = 6
 local MAX_VISIBLE_ROWS  = 4
@@ -96,6 +94,79 @@ end
 local function ItemIDFromLink(link)
     if not link then return nil end
     return tonumber(string.match(link, "item:(%d+)"))
+end
+
+-- ======================
+-- Игнор-список предметов и коэффициенты начисления (настройки, db.lootset)
+-- ======================
+function auction:LootIsIgnored(itemID)
+    return self.LOOT_IGNORED_ITEMS[itemID] or (LS().ignored and LS().ignored[itemID]) or false
+end
+
+-- Принимает ID или ссылку на предмет; возвращает itemID или nil.
+function auction:LootIgnoreAdd(text)
+    local id = tonumber(text) or ItemIDFromLink(text)
+    if not id then return nil end
+    LS().ignored = LS().ignored or {}
+    LS().ignored[id] = true
+    return id
+end
+
+function auction:LootIgnoreRemove(text)
+    local id = tonumber(text) or ItemIDFromLink(text)
+    if not id or not (LS().ignored and LS().ignored[id]) then return nil end
+    LS().ignored[id] = nil
+    return id
+end
+
+-- Отсортированный список ID из настроек (для показа в панели).
+function auction:LootIgnoredList()
+    local list = {}
+    for id in pairs(LS().ignored or {}) do list[#list + 1] = id end
+    table.sort(list)
+    return list
+end
+
+-- Разбирает строку «1, 1.25, 2» в список из 1-3 положительных чисел (иначе умолчание).
+function auction:LootMassMultipliers()
+    local list = {}
+    for token in string.gmatch(tostring(LS().massMultipliers or ""), "[^,;%s]+") do
+        local n = tonumber((string.gsub(token, ",", ".")))
+        if n and n > 0 and n <= 100 and #list < 3 then list[#list + 1] = n end
+    end
+    if #list == 0 then list = { 1, 1.25, 2 } end
+    return list
+end
+
+-- Обновляет подписи и видимость кнопок массового начисления под настройку.
+function auction:LootApplyMassMultipliers(frame)
+    local f = frame or self.lootFrame
+    if not (f and f.massBtns) then return end
+    local mults = self:LootMassMultipliers()
+    for i, btn in ipairs(f.massBtns) do
+        if mults[i] then
+            btn:SetText("x"..tostring(mults[i]))
+            btn:Show()
+        else
+            btn:Hide()
+        end
+    end
+end
+
+-- Автоблокировка ставок через N секунд после открытия добычи (если включена в настройках).
+function auction:LootStartAutoLock()
+    local sec = tonumber(LS().autoLockSeconds) or 0
+    if sec <= 0 or self.bidsLocked or self.autoLockTimer then return end
+    Say("Ставки будут заблокированы автоматически через "..sec.." сек.")
+    self.autoLockTimer = self:ScheduleTimer(function()
+        auction.autoLockTimer = nil
+        if auction:IsLootMaster() and not auction.bidsLocked then
+            auction:SetBidsLocked(true)
+            auction:Send("LOCK;true", "RAID", nil, 0, "LOCK")
+            auction:AnnounceToRaid("Ставки ЗАБЛОКИРОВАНЫ", "lock")
+            Say("Ставки заблокированы автоматически.")
+        end
+    end, sec)
 end
 
 local function GetEPGP()
@@ -256,7 +327,7 @@ local function ScanLoot()
         if LootSlotIsItem(slot) then
             local link = GetLootSlotLink(slot)
             local id = ItemIDFromLink(link)
-            if id and not auction.LOOT_IGNORED_ITEMS[id] then
+            if id and not auction:LootIsIgnored(id) then
                 local icon, name, quantity, quality = GetLootSlotInfo(slot)
                 quality = quality or 0
                 if quality >= threshold and (byItem[id] or quality >= (LS().minQuality or 4)) then
@@ -315,6 +386,7 @@ function auction:LootOnOpened()
     self.lootCandidates = BuildCandidates()
     self:RefreshLootWindow()
     self.lootFrame:Show()
+    self:LootStartAutoLock()
 end
 
 function auction:LootOnClosed()
@@ -347,7 +419,7 @@ function auction:LootOnSlotCleared(slot)
     for _, e in ipairs(self.lootEntries) do
         if e.slot == slot and (e.status == "giving" or e.status == "open") then
             local late = e.status == "open" and e.pendingWinner and e.giveTime
-                and (GetTime() - e.giveTime) < LATE_CLEAR_WINDOW
+                and (GetTime() - e.giveTime) < (LS().lateClearWindow or 12)
             if e.status == "giving" or late then
                 e.winner = e.pendingWinner
                 e.status = "given"
@@ -575,6 +647,9 @@ function auction:LootDoMass(data)
     end
     self.lootMassAwarded[data.boss] = time()
     self:LootJournalAddMass(data.boss, data.amount, data.n)   -- для статистики (stats.lua)
+    if LS().snapshotWithMass then
+        pcall(self.RecordAttendanceManual, self, data.boss)   -- снимок посещаемости вместе с начислением
+    end
     Say(string.format("Рейду начислено %s ЕП за: %s.", self:FormatNumber(data.amount), data.boss))
     self:ScheduleTimer(function() auction:CheckAndUpdateEP() end, 2)
 end
@@ -848,19 +923,20 @@ function auction:CreateLootWindow()
     -- Кнопки начисления: сумма из поля × коэффициент.
     f.massBtns = {}
     local btnW, btnGap = 92, 7
-    for i, mult in ipairs(MASS_MULTIPLIERS) do
-        local btn = MakeButton(f, btnW, 24, "x"..tostring(mult))
+    for i = 1, 3 do
+        local btn = MakeButton(f, btnW, 24, "x1")
         btn:SetPoint("TOPLEFT", COL_L_X + (i - 1) * (btnW + btnGap), -124)
-        btn:SetScript("OnClick", function() auction:LootConfirmMass(mult) end)
+        btn:SetScript("OnClick", function() auction:LootConfirmMass(auction:LootMassMultipliers()[i]) end)
         btn:SetScript("OnEnter", function(b)
             GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
-            GameTooltip:AddLine("Начислить рейду сумму × "..tostring(mult), 1, 1, 1)
+            GameTooltip:AddLine("Начислить рейду сумму × "..tostring(auction:LootMassMultipliers()[i] or 1), 1, 1, 1)
             GameTooltip:AddLine("Сумма берётся из поля «ЕП за босса», причина — имя босса. Перед начислением будет подтверждение.", 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
         btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
         f.massBtns[i] = btn
     end
+    auction:LootApplyMassMultipliers(f)
 
     -- ---- Правая колонка: «Посещаемость» ----
     Section("Посещаемость", COL_R_X, COL_R_W)
