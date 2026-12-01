@@ -9,11 +9,13 @@ local auction = EPBossAuction
 -- Панель Interface Options осталась как «заглушка» с кнопкой, которая
 -- открывает эту вкладку (чтобы настройки находились и там).
 --
--- Разделы (две колонки):
---   слева   «Окно», «Миникарта», «Таблица ставок»
---   справа  «Ставки и звук», «Мои предметы» (белый список, watchlist.lua),
---           «ЕП за боссов» (виден только Loot Master, окно bossep.lua)
---   внизу   «Режим отладки» и «Сбросить настройки»
+-- Три страницы (кнопки вверху панели), на каждой две колонки:
+--   «Окно и таблица»        слева «Окно», «Миникарта», «Таблица ставок»;
+--                           справа «Мои предметы» (watchlist.lua), «ЕП за боссов» (только ЛМ, bossep.lua)
+--   «Ставки и уведомления»  порядок/фильтры таблицы, подтверждение ставки, способ
+--                           уведомления о перебитии, звук, служебные сообщения аддона
+--   «Loot Master»           окно выдачи добычи, списание ЕП (db.lootset, lootmaster.lua)
+--   внизу (на всех страницах) «Режим отладки» и «Сбросить настройки»
 -- Минимальная ставка и коэффициент офф-спека здесь не выводятся: это
 -- константы в core.lua (auction.MIN_BID, auction.OFFSPEC_MULTIPLIER),
 -- их проверяет клиент каждого игрока.
@@ -138,7 +140,7 @@ StaticPopupDialogs["EPBA_RESET_SETTINGS"] = {
 -- кнопка «По умолчанию» заменяла auction.db целиком и стирала и их.
 function auction:ResetSettingsToDefaults()
     local db = self.db
-    for _, group in ipairs({ "general", "table", "minimap", "window" }) do
+    for _, group in ipairs({ "general", "table", "minimap", "window", "lootset" }) do
         db[group] = self:DeepCopy(self.defaults[group])
     end
     self.minimapButtonPosition = db.minimap.position
@@ -203,18 +205,43 @@ function auction:CreateSettingsPanel(frame)
 
     local controls = self.settingsControls
 
+    -- ---- Страницы (вкладки внутри «Настроек») ----
+    -- Все виджеты строятся на текущей странице `page` (рамка поверх panel); внизу
+    -- панели (отладка/сброс) остаются на самой panel и видны всегда.
+    local PAGES = {
+        { key = "main",  text = "Окно и таблица" },
+        { key = "bids",  text = "Ставки и уведомления" },
+        { key = "loot",  text = "Loot Master" },
+    }
+    local pageFrames, tabButtons = {}, {}
+    local page
+    for _, def in ipairs(PAGES) do
+        local f = CreateFrame("Frame", nil, panel)
+        f:SetAllPoints(panel)
+        f:Hide()
+        pageFrames[def.key] = f
+    end
+    local function ShowPage(key)
+        auction.settingsPageKey = key
+        for pkey, f in pairs(pageFrames) do
+            if pkey == key then f:Show() else f:Hide() end
+        end
+        for pkey, b in pairs(tabButtons) do b:SetAlpha(pkey == key and 1 or 0.55) end
+    end
+
     -- ---- Колонки: курсор y движется вниз по мере добавления виджетов ----
-    local function NewColumn(x) return { x = x, y = -12, first = true } end
+    -- Верхние 32 px заняты полосой вкладок страниц.
+    local function NewColumn(x) return { x = x, y = -44, first = true } end
 
     -- Заголовок раздела: золотой текст и тонкая линия под ним.
     local function Header(col, text)
         if not col.first then col.y = col.y - SECTION_GAP end
         col.first = false
-        local label = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        label:SetPoint("TOPLEFT", panel, "TOPLEFT", col.x, col.y)
+        local label = page:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        label:SetPoint("TOPLEFT", page, "TOPLEFT", col.x, col.y)
         label:SetText(text)
         label:SetTextColor(colors.accent[1], colors.accent[2], colors.accent[3])
-        local line = panel:CreateTexture(nil, "ARTWORK")
+        local line = page:CreateTexture(nil, "ARTWORK")
         line:SetTexture(colors.accent[1], colors.accent[2], colors.accent[3], 0.35)
         line:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -3)
         line:SetSize(COL_W, 1)
@@ -224,8 +251,8 @@ function auction:CreateSettingsPanel(frame)
 
     -- Серый поясняющий текст (в несколько строк).
     local function Hint(col, text, height)
-        local fs = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        fs:SetPoint("TOPLEFT", panel, "TOPLEFT", col.x, col.y)
+        local fs = page:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        fs:SetPoint("TOPLEFT", page, "TOPLEFT", col.x, col.y)
         fs:SetWidth(COL_W)
         fs:SetJustifyH("LEFT")
         fs:SetTextColor(0.6, 0.6, 0.6)
@@ -253,9 +280,9 @@ function auction:CreateSettingsPanel(frame)
 
     -- Галочка. get() -> bool, set(bool) пишет в db.
     local function Check(col, name, label, get, set, tip)
-        local box = CreateFrame("CheckButton", name, panel, "UICheckButtonTemplate")
+        local box = CreateFrame("CheckButton", name, page, "UICheckButtonTemplate")
         box:SetSize(20, 20)
-        box:SetPoint("TOPLEFT", panel, "TOPLEFT", col.x, col.y)
+        box:SetPoint("TOPLEFT", page, "TOPLEFT", col.x, col.y)
         box:SetHitRectInsets(0, -(COL_W - 24), 0, 0)
         local text = _G[name .. "Text"]
         text:SetFontObject(GameFontHighlight)
@@ -280,8 +307,8 @@ function auction:CreateSettingsPanel(frame)
     -- get() -> текущее value, set(value) пишет в db; fallback — подпись, если
     -- текущего значения нет в списке; textOf (необязательно) — своя подпись.
     local function Dropdown(col, name, label, items, get, set, fallback, textOf)
-        local caption = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        caption:SetPoint("TOPLEFT", panel, "TOPLEFT", col.x, col.y - 5)
+        local caption = page:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        caption:SetPoint("TOPLEFT", page, "TOPLEFT", col.x, col.y - 5)
         caption:SetWidth(LABEL_W)
         caption:SetJustifyH("LEFT")
         caption:SetText(label)
@@ -295,7 +322,7 @@ function auction:CreateSettingsPanel(frame)
             return fallback or "—"
         end
 
-        local dropdown = H.MakeDropdown(panel, name, COL_W - LABEL_W - 50, col.x + LABEL_W, col.y, CurrentText())
+        local dropdown = H.MakeDropdown(page, name, COL_W - LABEL_W - 50, col.x + LABEL_W, col.y, CurrentText())
         UIDropDownMenu_Initialize(dropdown, function()
             H.LockDropdownHeight(dropdown)
             local current = get()
@@ -319,11 +346,12 @@ function auction:CreateSettingsPanel(frame)
 
     -- Кнопка (в стиле остальных кнопок аддона). x — смещение от левого края колонки.
     local function Button(col, text, width, onClick, xOffset, keepRow)
-        local button = H.MakeButton(auction, panel, text, width, col.x + (xOffset or 0), col.y, onClick)
+        local button = H.MakeButton(auction, page, text, width, col.x + (xOffset or 0), col.y, onClick)
         if not keepRow then col.y = col.y - ROW_DROP end
         return button
     end
 
+    page = pageFrames.main
     local left, right = NewColumn(LEFT_X), NewColumn(RIGHT_X)
 
     -- =====================================================
@@ -440,35 +468,6 @@ function auction:CreateSettingsPanel(frame)
     -- ПРАВАЯ КОЛОНКА
     -- =====================================================
 
-    -- ---- Ставки и звук ----
-    Header(right, "Ставки и звук")
-    Check(right, "EPBASetConfirmBid", "Подтверждать ставку перед отправкой",
-        function() return auction.db.general.confirmBid == true end,
-        function(state) auction.db.general.confirmBid = state; Commit() end,
-        "Перед отправкой ставки появится окно с предметом и суммой.")
-
-    Check(right, "EPBASetSound", "Звук, когда мою ставку перебили",
-        function() return auction.db.general.soundEnabled ~= false end,
-        function(state) auction.db.general.soundEnabled = state; Commit() end)
-
-    Dropdown(right, "EPBASetSoundFile", "Звук:", SOUNDS,
-        function() return auction.db.general.soundFile end,
-        function(value)
-            auction.db.general.soundFile = value
-            Commit()
-            PlaySoundFile(value)   -- сразу слышно, что выбрали
-        end,
-        "Свой файл")
-
-    Button(right, "Проверить звук", 136, function()
-        PlaySoundFile(auction.db.general.soundFile or SOUNDS[1].value)
-    end)
-
-    Check(right, "EPBASetAnnounce", "Рейд-варн: блокировка и очистка (ЛМ)",
-        function() return auction.db.general.announceToRaid == true end,
-        function(state) auction.db.general.announceToRaid = state; Commit() end,
-        "Для Loot Master: блокировка/разблокировка ставок и очистка таблицы будут объявлены в рейд-варн (или в рейд-чат, если нет прав на варн).")
-
     -- ---- Мои предметы (белый список) ----
     Header(right, "Мои предметы")
     Check(right, "EPBASetWatchOnly", "Показывать только отмеченные ★",
@@ -504,6 +503,159 @@ function auction:CreateSettingsPanel(frame)
     end)
 
     -- =====================================================
+    -- СТРАНИЦА 2: СТАВКИ И УВЕДОМЛЕНИЯ
+    -- =====================================================
+    page = pageFrames.bids
+    left, right = NewColumn(LEFT_X), NewColumn(RIGHT_X)
+
+    Header(left, "Порядок и фильтры таблицы")
+    Dropdown(left, "EPBASetSortMode", "Порядок:", {
+            { value = "list",  text = "Как в списке" },
+            { value = "name",  text = "По названию" },
+            { value = "bids",  text = "Со ставками выше" },
+            { value = "mine",  text = "Мои выше" },
+        },
+        function() return auction.db.table.sortMode or "list" end,
+        function(value) auction.db.table.sortMode = value; Commit(); auction:RequestRefresh() end,
+        "Как в списке")
+    Check(left, "EPBASetHideReserved", "Скрывать зарезервированные предметы",
+        function() return auction.db.table.hideReserved == true end,
+        function(state) auction.db.table.hideReserved = state; Commit(); auction:RequestRefresh() end,
+        "Предметы, проданные заранее (резерв), пропадут из таблицы ставок.")
+    Check(left, "EPBASetAlwaysMyBid", "Всегда показывать мою ставку",
+        function() return auction.db.table.alwaysShowMyBid == true end,
+        function(state) auction.db.table.alwaysShowMyBid = state; Commit(); auction:RequestRefresh() end,
+        "Если ваша ставка не попала в топ строки (см. «Ставок в строке»), она добавится в конец: «#место Вы - сумма».")
+    Header(left, "Окно")
+    Check(left, "EPBASetHideInCombat", "Прятать окно в бою",
+        function() return auction.db.window.hideInCombat == true end,
+        function(state) auction.db.window.hideInCombat = state; Commit() end,
+        "При входе в бой окно скроется и вернётся после боя.")
+
+    Header(right, "Ставки и звук")
+    Check(right, "EPBASetConfirmBid", "Подтверждать ставку перед отправкой",
+        function() return auction.db.general.confirmBid == true end,
+        function(state) auction.db.general.confirmBid = state; Commit() end,
+        "Перед отправкой ставки появится окно с предметом и суммой.")
+    Dropdown(right, "EPBASetConfirmThreshold", "Когда:", {
+            { value = 0,    text = "Всегда" },
+            { value = 100,  text = "От 100 ЕП" },
+            { value = 500,  text = "От 500 ЕП" },
+            { value = 1000, text = "От 1000 ЕП" },
+            { value = -1,   text = "> половины ЕП" },
+        },
+        function() return tonumber(auction.db.general.confirmThreshold) or 0 end,
+        function(value) auction.db.general.confirmThreshold = value; Commit() end,
+        "Своё")
+    Dropdown(right, "EPBASetOutbidNotify", "Перебили:", {
+            { value = "screen", text = "Текст на экране" },
+            { value = "chat",   text = "В чат" },
+            { value = "both",   text = "Экран и чат" },
+            { value = "none",   text = "Только звук" },
+        },
+        function() return auction.db.general.outbidNotify or "screen" end,
+        function(value) auction.db.general.outbidNotify = value; Commit() end,
+        "Текст на экране")
+    Check(right, "EPBASetSound", "Звук, когда мою ставку перебили",
+        function() return auction.db.general.soundEnabled ~= false end,
+        function(state) auction.db.general.soundEnabled = state; Commit() end)
+    Dropdown(right, "EPBASetSoundFile", "Звук:", SOUNDS,
+        function() return auction.db.general.soundFile end,
+        function(value)
+            auction.db.general.soundFile = value
+            Commit()
+            PlaySoundFile(value)   -- сразу слышно, что выбрали
+        end,
+        "Свой файл")
+    Button(right, "Проверить звук", 136, function()
+        PlaySoundFile(auction.db.general.soundFile or SOUNDS[1].value)
+    end)
+
+    Header(right, "Сообщения аддона")
+    Check(right, "EPBASetUpdatePopup", "Окно «Доступна новая версия»",
+        function() return auction.db.general.showUpdatePopup ~= false end,
+        function(state) auction.db.general.showUpdatePopup = state; Commit() end,
+        "В чат уведомление о новой версии придёт в любом случае.")
+    Check(right, "EPBASetWhatsNew", "Окно «Что нового?» после обновления",
+        function() return auction.db.general.showWhatsNew ~= false end,
+        function(state) auction.db.general.showWhatsNew = state; Commit() end,
+        "Список изменений всегда доступен в «Меню».")
+    Check(right, "EPBASetLoadMessage", "Строка «загружен» в чате при входе",
+        function() return auction.db.general.showLoadMessage ~= false end,
+        function(state) auction.db.general.showLoadMessage = state; Commit() end)
+
+    -- =====================================================
+    -- СТРАНИЦА 3: LOOT MASTER
+    -- =====================================================
+    page = pageFrames.loot
+    left, right = NewColumn(LEFT_X), NewColumn(RIGHT_X)
+
+    local function LS() return auction.db.lootset end
+    local function NumList(values, fmt)
+        local list = {}
+        for _, v in ipairs(values) do table.insert(list, { value = v, text = fmt(v) }) end
+        return list
+    end
+
+    Header(left, "Окно выдачи добычи")
+    Hint(left, "Эти настройки действуют, когда вы Loot Master и открываете добычу.", 26)
+    Dropdown(left, "EPBASetLootQuality", "Предметы от:", {
+            { value = 2, text = "Необычных" },
+            { value = 3, text = "Редких" },
+            { value = 4, text = "Эпических" },
+        },
+        function() return LS().minQuality or 4 end,
+        function(value) LS().minQuality = value; Commit() end,
+        "Эпических")
+    Dropdown(left, "EPBASetLootTopBids", "Ставок в окне:",
+        NumList({ 1, 2, 3 }, function(v) return tostring(v) end),
+        function() return LS().topBids or 3 end,
+        function(value) LS().topBids = value; Commit(); if auction.RefreshLootWindow and auction.lootFrame and auction.lootFrame:IsShown() then auction:RefreshLootWindow() end end,
+        "3")
+    Dropdown(left, "EPBASetLootTimeout", "Ждать выдачу:",
+        NumList({ 4, 6, 8, 10 }, function(v) return v .. " сек" end),
+        function() return LS().giveTimeout or 4 end,
+        function(value) LS().giveTimeout = value; Commit() end,
+        "4 сек")
+    Dropdown(left, "EPBASetMassRepeat", "Повтор начисления:",
+        NumList({ 300, 900, 1800, 3600 }, function(v) return math.floor(v / 60) .. " мин" end),
+        function() return LS().massRepeatSeconds or 1800 end,
+        function(value) LS().massRepeatSeconds = value; Commit() end,
+        "30 мин")
+    Hint(left, "«Повтор начисления» — в течение этого времени аддон предупредит, что рейду за этого босса уже начисляли ЕП.", 40)
+
+    Header(right, "Выдача и списание")
+    Check(right, "EPBASetAnnounceGive", "Объявлять выдачу в рейд-чат",
+        function() return LS().announceGive == true end,
+        function(state) LS().announceGive = state; Commit() end,
+        "После выдачи предмета в рейд уйдёт строка «[Предмет] получает Игрок за N ЕП».")
+    Check(right, "EPBASetBlockOver", "Не списывать больше, чем есть ЕП",
+        function() return LS().blockOverCharge == true end,
+        function(state) LS().blockOverCharge = state; Commit() end,
+        "Если у игрока ЕП меньше суммы списания, кнопка «Списать ЕП» выдаст ошибку (сейчас только предупреждение в окне подтверждения).")
+    Check(right, "EPBASetClearAfter", "После списания чистить ставки на предмет",
+        function() return LS().clearBidsAfterCharge == true end,
+        function(state) LS().clearBidsAfterCharge = state; Commit() end,
+        "Если в окне добычи не осталось других копий этого предмета, остальные ставки на него будут убраны у всех.")
+    Check(right, "EPBASetAnnounce", "Рейд-варн: блокировка и очистка",
+        function() return auction.db.general.announceToRaid == true end,
+        function(state) auction.db.general.announceToRaid = state; Commit() end,
+        "Блокировка/разблокировка ставок и очистка таблицы будут объявлены в рейд-варн (или в рейд-чат, если нет прав на варн).")
+    Hint(right, "Выдали, но не списали ЕП (перезагрузка, вылет)? Команда /epbaloot pending вернёт такие выдачи в окно списания.", 40)
+
+    -- Полоса вкладок страниц (на самой panel, видна всегда)
+    page = panel
+    do
+        local x = LEFT_X
+        for _, def in ipairs(PAGES) do
+            local width = (def.key == "loot") and 110 or 160
+            local button = H.MakeButton(self, panel, def.text, width, x, -10, function() ShowPage(def.key) end)
+            tabButtons[def.key] = button
+            x = x + width + 6
+        end
+    end
+
+    -- =====================================================
     -- НИЖНЯЯ СТРОКА
     -- =====================================================
     local debugBox = Check(left, "EPBASetDebug", "Режим отладки",
@@ -519,6 +671,7 @@ function auction:CreateSettingsPanel(frame)
     resetButton:ClearAllPoints()
     resetButton:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -14, 12)
 
+    ShowPage(auction.settingsPageKey or "main")
     self:RefreshSettings()
 end
 

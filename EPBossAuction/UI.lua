@@ -698,7 +698,7 @@ end
 function auction:UpdateLMButtonsState()
     if not self.endButton then return end
     local isLM = self:IsLootMaster()
-    self.endButton:SetEnabled(isLM)
+    if isLM then self.endButton:Enable() else self.endButton:Disable() end   -- SetEnabled в 3.3.5 нет
     if isLM then
         self.endButton:SetAlpha(1.0)
     else
@@ -723,6 +723,8 @@ function auction:GetCachedItemInfo(itemID, bossName)
     local icon = GetItemIcon(itemID)
     if name then
         self.itemInfoCache[itemID] = { name = name, icon = icon }
+    else
+        self:RequestItemInfo(itemID)   -- запрос у сервера через скрытый тултип (см. core.lua)
     end
     return configuredName or name, icon
 end
@@ -1105,20 +1107,7 @@ function auction:RenderItemRow(row, itemID, index, metrics)
         row.itemName:SetPoint("LEFT", row, "LEFT", 5, 0)
     end
 
-    local bidsForItem = self.sortedBids[self.selectedBoss] and self.sortedBids[self.selectedBoss][itemID] or {}
-    local topText = ""
-    for j = 1, metrics.showTopBids do
-        if bidsForItem[j] then
-            local coloredName = self:FormatColoredName(bidsForItem[j].player)
-            local offspecMark = bidsForItem[j].isOffspec and " (O)" or ""
-            local formatted = self:FormatNumber(bidsForItem[j].amount)
-            if j == 1 then
-                topText = coloredName .. " - " .. formatted .. offspecMark
-            else
-                topText = topText .. " | " .. coloredName .. " - " .. formatted .. offspecMark
-            end
-        end
-    end
+    local topText = self:BuildBidsText(self.selectedBoss, itemID, metrics.showTopBids, false)
 
     row.bidsStr:SetText(topText)
     row.bidsStr:SetFont(GameFontNormal:GetFont(), metrics.bidFontSize)
@@ -1260,12 +1249,42 @@ function auction:RefreshTable()
     local visibleItems = {}
     local hideNoBids = dbTable.hideNoBids == true
     local watchOnly = self:IsWatchlistOnly()   -- только отмеченные ★ (watchlist.lua)
+    local hideReserved = dbTable.hideReserved == true
     for _, itemID in ipairs(items) do
         local bidsForItem = self.sortedBids[self.selectedBoss] and self.sortedBids[self.selectedBoss][itemID] or {}
         local hasBids = bidsForItem and #bidsForItem > 0
-        if not self:IsItemHiddenForSession(self.selectedBoss, itemID) and (not hideNoBids or hasBids) and (not watchOnly or self:IsWatched(itemID)) then
+        if not self:IsItemHiddenForSession(self.selectedBoss, itemID) and (not hideNoBids or hasBids) and (not watchOnly or self:IsWatched(itemID))
+           and not (hideReserved and self:IsReserved(self.selectedBoss, itemID)) then
             table.insert(visibleItems, itemID)
         end
+    end
+    -- Сортировка (настройка «Порядок предметов»): по умолчанию — как в списке босса.
+    local sortMode = dbTable.sortMode
+    if sortMode == "name" then
+        table.sort(visibleItems, function(a, b)
+            local na, nb = self:GetCachedItemInfo(a), self:GetCachedItemInfo(b)
+            na, nb = na or ("~"..a), nb or ("~"..b)
+            if na == nb then return a < b end
+            return na < nb
+        end)
+    elseif sortMode == "bids" or sortMode == "mine" then
+        local sorted = self.sortedBids[self.selectedBoss] or {}
+        local order = {}
+        for idx, id in ipairs(visibleItems) do order[id] = idx end
+        local function weight(id)
+            local list = sorted[id]
+            if sortMode == "mine" then
+                if self:IsWatched(id) then return 2 end
+                if (self.myBidCache[self.selectedBoss..":"..id] or 0) > 0 then return 1 end
+                return 0
+            end
+            return (list and #list > 0) and 1 or 0
+        end
+        table.sort(visibleItems, function(a, b)
+            local wa, wb = weight(a), weight(b)
+            if wa ~= wb then return wa > wb end
+            return order[a] < order[b]
+        end)
     end
 
     self.content:SetHeight(rowHeight * #visibleItems)
@@ -1317,8 +1336,12 @@ function auction:RefreshTable()
 
         local itemName, itemIcon = self:GetCachedItemInfo(itemID)
         if not itemName then
-            itemName = "Загрузка..."
-            needDelayedRefresh = true
+            if (self.itemInfoRetries or 0) < self.ITEM_INFO_MAX_RETRIES then
+                itemName = "Загрузка..."
+                needDelayedRefresh = true
+            else
+                itemName = "item:"..itemID   -- предмет так и не загрузился — не перерисовываем таблицу вечно
+            end
         end
         row.itemName:SetText(itemName)
         row.itemName:SetFont(GameFontNormal:GetFont(), itemFontSize)
@@ -1348,20 +1371,7 @@ function auction:RefreshTable()
             row.itemName:SetPoint("LEFT", row, "LEFT", 5, 0)
         end
 
-        local bidsForItem = self.sortedBids[self.selectedBoss] and self.sortedBids[self.selectedBoss][itemID] or {}
-        local topText = ""
-        for j = 1, showTopBids do
-            if bidsForItem[j] then
-                local coloredName = self:FormatColoredName(bidsForItem[j].player)
-                local offspecMark = bidsForItem[j].isOffspec and " (O)" or ""
-                local formatted = self:FormatNumber(bidsForItem[j].amount)
-                if j == 1 then
-                    topText = coloredName .. " - " .. formatted .. offspecMark
-                else
-                    topText = topText .. " | " .. coloredName .. " - " .. formatted .. offspecMark
-                end
-            end
-        end
+        local topText = self:BuildBidsText(self.selectedBoss, itemID, showTopBids, false)
         row.bidsStr:SetText(topText)
         row.bidsStr:SetFont(GameFontNormal:GetFont(), bidFontSize)
         self:ApplyReserveMark(row, self.selectedBoss, itemID)
@@ -1387,8 +1397,11 @@ function auction:RefreshTable()
 
     self:UpdateScrollFrameSize()
 
+    if not needDelayedRefresh then self.itemInfoRetries = 0 end
     if needDelayedRefresh and not self.itemInfoRefreshTimer then
         -- Если какие-то предметы не загружены, запланируем повторное обновление через 0.5 сек
+        -- (не более ITEM_INFO_MAX_RETRIES раз подряд — потом показываем item:ID)
+        self.itemInfoRetries = (self.itemInfoRetries or 0) + 1
         self.itemInfoRefreshTimer = self:ScheduleTimer(function()
             self.itemInfoRefreshTimer = nil
             if self.frame and self.frame:IsShown() and self.selectedBoss then
@@ -1476,7 +1489,7 @@ function auction:PlaceBid(bossName, itemID, amount, isOffspec, onSent)
             print(string.format("|cffff0000[EPBA]|r Недостаточно EP%s для ставки! Максимум: %s EP", modeText, self:FormatNumber(maxBid)))
             return
         end
-        if self.db.general.confirmBid and amount > 0 then
+        if self:ShouldConfirmBid(amount, currentEP) then
             StaticPopupDialogs["EPBA_CONFIRM_BID"] = {
                 text = "Подтвердите ставку\nПредмет: "..self:GetCachedItemName(itemID, bossName).."\nСумма: "..amount.." EP" .. (isOffspec and "\n(Офф-спек, максимум: "..self:FormatNumber(maxBid).." EP)" or ""),
                 button1 = "Да", button2 = "Нет",
@@ -1545,6 +1558,47 @@ function auction:EndAuctionAllLocal()
     self:RequestSaveData()
 end
 
+-- Нужно ли подтверждение ставки: confirmBid + порог (general.confirmThreshold):
+-- 0 — всегда; число — только ставки не меньше N ЕП; -1 — только если ставка
+-- больше половины моего ЕП.
+function auction:ShouldConfirmBid(amount, currentEP)
+    local g = self.db.general
+    if not g.confirmBid or not amount or amount <= 0 then return false end
+    local th = tonumber(g.confirmThreshold) or 0
+    if th == 0 then return true end
+    if th < 0 then return amount * 2 > (tonumber(currentEP) or 0) end
+    return amount >= th
+end
+
+-- Текст ставок для строки таблицы: топ-N ставок; colorByEP — красить имя красным,
+-- если у игрока не хватает ЕП на свою ставку. Если включено «Всегда показывать
+-- мою ставку» и она не вошла в топ-N, в конец добавляется «#место Вы - сумма».
+function auction:BuildBidsText(bossName, itemID, showTopBids, colorByEP)
+    local bidsForItem = self.sortedBids[bossName] and self.sortedBids[bossName][itemID] or {}
+    local parts = {}
+    for j = 1, showTopBids do
+        local bid = bidsForItem[j]
+        if bid then
+            local name = self:FormatColoredName(bid.player)
+            if colorByEP and (self:GetPlayerEP(bid.player, false) or 0) < bid.amount then
+                name = "|cffff0000"..bid.player.."|r"
+            end
+            parts[#parts + 1] = name.." - "..self:FormatNumber(bid.amount)..(bid.isOffspec and " (O)" or "")
+        end
+    end
+    if self.db.table.alwaysShowMyBid then
+        local me = UnitName("player")
+        for idx = showTopBids + 1, #bidsForItem do
+            local bid = bidsForItem[idx]
+            if bid.player == me then
+                parts[#parts + 1] = "|cffffd200#"..idx.."|r "..self:FormatColoredName(me).." - "..self:FormatNumber(bid.amount)..(bid.isOffspec and " (O)" or "")
+                break
+            end
+        end
+    end
+    return table.concat(parts, " | ")
+end
+
 -- Перестраивает текст топ-ставок (row.bidsStr) во всех видимых строках по
 -- self.db.table.showTopBids — красит имя красным, если у игрока сейчас
 -- не хватает EP на собственную ставку. Вызывается при любом изменении EP
@@ -1554,19 +1608,7 @@ function auction:UpdateBidRowColors()
     local showTopBids = self.db.table.showTopBids or 2
     for i, row in ipairs(self.activeRows) do
         local itemID = row.itemID
-        local bidsForItem = self.sortedBids[self.selectedBoss] and self.sortedBids[self.selectedBoss][itemID] or {}
-        local topText = ""
-        for j = 1, showTopBids do
-            if bidsForItem[j] then
-                local formatted = self:FormatNumber(bidsForItem[j].amount)
-                local playerName = bidsForItem[j].player
-                local ep = self:GetPlayerEP(playerName, false)
-                local coloredName = (ep >= bidsForItem[j].amount) and self:FormatColoredName(playerName) or ("|cffff0000"..playerName.."|r")
-                local offspecMark = bidsForItem[j].isOffspec and " (O)" or ""
-                if j == 1 then topText = topText .. coloredName .. " - " .. formatted .. offspecMark
-                else topText = topText .. " | " .. coloredName .. " - " .. formatted .. offspecMark end
-            end
-        end
+        local topText = self:BuildBidsText(self.selectedBoss, itemID, showTopBids, true)
         if row.bidsStr then row.bidsStr:SetText(topText) end
     end
 end

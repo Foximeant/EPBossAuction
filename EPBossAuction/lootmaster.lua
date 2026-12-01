@@ -50,11 +50,11 @@ local auction = EPBossAuction
 -- ======================
 -- Настройки (правятся здесь)
 -- ======================
-local LOOT_MIN_QUALITY    = 4     -- показывать предметы не ниже этого качества (4 = эпик), плюс всё из таблиц боссов
-local LOOT_TOP_BIDS       = 3     -- сколько верхних ставок показывать под предметом (1-3 — кнопки созданы по этому числу)
-local GIVE_TIMEOUT        = 4     -- сек: сколько ждём очистки слота после GiveMasterLoot
+-- Часть значений вынесена в настройки (вкладка «Настройки» -> Loot Master, auction.db.lootset,
+-- умолчания в core.lua). Здесь остались только неизменяемые.
+local LOOT_TOP_BIDS_MAX   = 3     -- сколько кнопок ставок создано в строке (показ — по настройке topBids, 1-3)
+local function LS() return auction.db.lootset end
 local LATE_CLEAR_WINDOW   = 12    -- сек: слот очистился с опозданием после таймаута — всё равно считаем выдачей
-local MASS_REPEAT_SECONDS = 1800  -- предупреждать о повторном начислении за того же босса в течение этого времени
 
 -- Предметы, которые окно не показывает: [itemID] = true
 auction.LOOT_IGNORED_ITEMS = {
@@ -259,7 +259,7 @@ local function ScanLoot()
             if id and not auction.LOOT_IGNORED_ITEMS[id] then
                 local icon, name, quantity, quality = GetLootSlotInfo(slot)
                 quality = quality or 0
-                if quality >= threshold and (byItem[id] or quality >= LOOT_MIN_QUALITY) then
+                if quality >= threshold and (byItem[id] or quality >= (LS().minQuality or 4)) then
                     table.insert(items, {
                         slot = slot, itemID = id, link = link, name = name,
                         icon = icon, quantity = quantity, quality = quality,
@@ -355,6 +355,10 @@ function auction:LootOnSlotCleared(slot)
                 e.slot = nil
                 SyncAmount(e)
                 self:LootJournalAdd(e)
+                if LS().announceGive and not e.toSelf and (IsInRaid() or IsInGroup()) then
+                    local bidText = (tonumber(e.amount) or 0) > 0 and (" за "..self:FormatNumber(e.amount).." ЕП") or ""
+                    SendChatMessage((e.link or e.name or "Предмет").." получает "..tostring(e.winner)..bidText, "RAID")
+                end
                 if e.toSelf then
                     -- Выдача себе без списания ЕП: запись больше не нужна (журнал уже записан).
                     remove[e] = true
@@ -465,6 +469,11 @@ function auction:LootConfirmCharge(e)
     local main = self.GetMainName and self:GetMainName(e.winner)
     if main then text = text.."\nЕП будет списан с мейна: "..main end
     local ep = self:GetPlayerEP(e.winner, true)
+    if LS().blockOverCharge and not self.lootTest and ep and ep < amount then
+        Say(string.format("Списать нельзя: у %s только %s ЕП, а сумма списания %s (настройка «Не списывать больше, чем есть»).",
+            tostring(e.winner), self:FormatNumber(ep), self:FormatNumber(amount)), true)
+        return
+    end
     if ep and ep < amount then
         text = text.."\n|cffff5555Внимание: у игрока "..self:FormatNumber(ep).." ЕП — меньше суммы списания.|r"
     end
@@ -500,6 +509,18 @@ function auction:LootDoCharge(e)
     Say(string.format("Списано %s ЕП с %s за %s.", self:FormatNumber(amount), result, ReasonFor(e)))
     -- Ставка победителя больше не актуальна — убираем её у всех (ApplyBidChange рассылает SYNC).
     self:ApplyBidChange(e.boss, e.itemID, e.winner, 0, false)
+    if LS().clearBidsAfterCharge and e.boss then
+        -- Если в окне добычи больше нет невыданных копий этого предмета — остальные ставки на него устарели.
+        local copiesLeft = false
+        for _, other in ipairs(self.lootEntries) do
+            if other ~= e and other.itemID == e.itemID and other.status == "open" then copiesLeft = true break end
+        end
+        if not copiesLeft then
+            local rest = {}
+            for _, b in ipairs((self.bids[e.boss] and self.bids[e.boss][e.itemID]) or {}) do rest[#rest + 1] = b.player end
+            for _, player in ipairs(rest) do self:ApplyBidChange(e.boss, e.itemID, player, 0, false) end
+        end
+    end
     self:ScheduleTimer(function() auction:CheckAndUpdateEP() end, 2)
     self:RefreshLootWindow()
 end
@@ -533,7 +554,7 @@ function auction:LootConfirmMass(mult)
     end
     if n then text = text.."\nПолучателей: "..tostring(n) end
     local last = self.lootMassAwarded[boss]
-    if last and time() - last < MASS_REPEAT_SECONDS then
+    if last and time() - last < (LS().massRepeatSeconds or 1800) then
         text = text..string.format("\n|cffff5555За этого босса уже начисляли %d мин. назад!|r", math.floor((time() - last) / 60))
     end
     StaticPopup_Show("EPBA_LOOT_MASS", text, nil, { boss = boss, amount = amount, n = n })
@@ -671,7 +692,7 @@ local function CreateRow(parent)
     row.infoText:SetJustifyH("LEFT")
 
     row.bidButtons = {}
-    for k = 1, LOOT_TOP_BIDS do
+    for k = 1, LOOT_TOP_BIDS_MAX do
         local btn = CreateFrame("Button", nil, row)
         btn:SetSize(300, 20)
         btn:SetPoint("TOPLEFT", 48, -46 - (k - 1) * 20)
@@ -694,7 +715,7 @@ local function CreateRow(parent)
     end
 
     row.moreText = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    row.moreText:SetPoint("TOPLEFT", 52, -46 - LOOT_TOP_BIDS * 20 + 2)
+    row.moreText:SetPoint("TOPLEFT", 52, -46 - LOOT_TOP_BIDS_MAX * 20 + 2)
 
     local amountLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     amountLabel:SetPoint("TOPLEFT", 358, -48)
@@ -881,7 +902,7 @@ function auction:CreateLootWindow()
         s.acc = 0
         local now, changed = GetTime(), false
         for _, e in ipairs(auction.lootEntries) do
-            if e.status == "giving" and now - (e.giveTime or now) > GIVE_TIMEOUT then
+            if e.status == "giving" and now - (e.giveTime or now) > (LS().giveTimeout or 4) then
                 e.status = "open"
                 e.err = "Выдача не подтверждена: у игрока нет места в сумке или он далеко"
                 changed = true
@@ -923,9 +944,10 @@ local function FillRow(row, e, ctx)
     -- Ставки
     local shownWinner = isOpen and e.selected or (e.winner or e.pendingWinner)
     local bids = e._bids or {}
-    for k = 1, LOOT_TOP_BIDS do
+    local topN = math.max(1, math.min(LOOT_TOP_BIDS_MAX, tonumber(LS().topBids) or 3))
+    for k = 1, LOOT_TOP_BIDS_MAX do
         local btn = row.bidButtons[k]
-        local b = (not e.reserved) and bids[k] or nil
+        local b = (not e.reserved and k <= topN) and bids[k] or nil
         if b then
             btn.player = b.player
             btn:Show()
@@ -956,8 +978,8 @@ local function FillRow(row, e, ctx)
         row.moreText:SetText("")
     elseif #bids == 0 then
         row.moreText:SetText("Ставок нет")
-    elseif #bids > LOOT_TOP_BIDS then
-        row.moreText:SetText(string.format("+ ещё ставок: %d", #bids - LOOT_TOP_BIDS))
+    elseif #bids > topN then
+        row.moreText:SetText(string.format("+ ещё ставок: %d", #bids - topN))
     else
         row.moreText:SetText("")
     end
@@ -1036,7 +1058,7 @@ function auction:RefreshLootWindow()
     end
 
     -- Шапка
-    f.testLabel:SetShown(test)
+    if test then f.testLabel:Show() else f.testLabel:Hide() end   -- SetShown в 3.3.5 нет
     UIDropDownMenu_SetText(f.bossDropdown, self.lootBoss or "— выберите босса —")
     if f.massFilledFor ~= self.lootBoss then
         f.massFilledFor = self.lootBoss
@@ -1154,6 +1176,58 @@ function auction:ShowLootTestWindow()
     Say("Тестовое окно: выдача и списание имитируются, EPGP не трогается.")
 end
 
+
+-- ======================
+-- Выдано, но не списано (после /reload, вылета, выхода)
+-- ======================
+-- Окно добычи живёт в памяти, а журнал (lootLog) сохраняется. Записи «выдано, charged=false»
+-- за последние PENDING_CHARGE_DAYS дней с положительной ставкой можно вернуть в окно
+-- со статусом «Выдан» — дальше работает обычная кнопка «Списать ЕП».
+auction.PENDING_CHARGE_DAYS = 3
+
+function auction:LootPendingFromLog()
+    local me, list = UnitName("player"), {}
+    local since = time() - self.PENDING_CHARGE_DAYS * 86400
+    for _, r in ipairs(self:GetLootLog()) do
+        if (r.kind == "item" or r.kind == nil) and r.charged ~= true and r.lm == me
+           and r.winner and r.itemID and (tonumber(r.bid) or 0) > 0 and (tonumber(r.t) or 0) >= since then
+            local shown = false
+            for _, e in ipairs(self.lootEntries) do
+                if e.log == r then shown = true break end
+            end
+            if not shown then list[#list + 1] = r end
+        end
+    end
+    return list
+end
+
+function auction:LootRestorePending()
+    if not self:IsLootMaster() then Say("Списание доступно только лутмастеру.", true) return end
+    local list = self:LootPendingFromLog()
+    if #list == 0 then Say("Несписанных выдач нет.") return end
+    for _, r in ipairs(list) do
+        local name, link, quality, _, _, _, _, _, _, icon = GetItemInfo(r.itemID)
+        table.insert(self.lootEntries, {
+            itemID = r.itemID, name = name or ("Предмет #"..r.itemID), link = link, icon = icon,
+            quantity = 1, quality = quality, status = "given", boss = r.boss,
+            winner = r.winner, amount = tonumber(r.bid) or 0, log = r,
+        })
+    end
+    self:RefreshLootWindow()
+    self.lootFrame:Show()
+    Say("Возвращено несписанных выдач: "..#list..". Проверьте суммы и нажмите «Списать ЕП».")
+end
+
+-- Напоминание ЛМ при входе (раз за сессию): сколько выдач не списано.
+function auction:LootRemindPending()
+    if self.pendingRemindDone or not self:IsLootMaster() then return end
+    self.pendingRemindDone = true
+    local n = #self:LootPendingFromLog()
+    if n > 0 then
+        Say("Выдано, но не списано ЕП: "..n..". Команда /epbaloot pending вернёт их в окно списания.", true)
+    end
+end
+
 SLASH_EPBA_LOOT1 = "/epbaloot"
 SlashCmdList["EPBA_LOOT"] = function(msg)
     msg = string.lower(msg or "")
@@ -1161,10 +1235,12 @@ SlashCmdList["EPBA_LOOT"] = function(msg)
         auction:ShowLootTestWindow()
     elseif msg == "hide" then
         auction:LootHideWindow()
+    elseif msg == "pending" then
+        auction:LootRestorePending()
     elseif #auction.lootEntries > 0 then
         auction:RefreshLootWindow()
         auction.lootFrame:Show()
     else
-        Say("Нет добычи для выдачи. Команды: /epbaloot test, /epbaloot hide")
+        Say("Нет добычи для выдачи. Команды: /epbaloot test, /epbaloot hide, /epbaloot pending")
     end
 end

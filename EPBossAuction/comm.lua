@@ -210,9 +210,17 @@ function auction:HandleWorldEnter()
         end
     end
     self:Debug("Текущие ставки в памяти: "..bidCount)
+    -- Сетевая пересинхронизация — раз в WORLD_RESYNC_COOLDOWN сек: PLAYER_ENTERING_WORLD
+    -- приходит на КАЖДОМ загрузочном экране (портал, вход в инст), а данные в памяти
+    -- от этого не теряются. После /reload таймер обнуляется — синхронизация пройдёт.
+    local now = GetTime()
+    local skipNet = self.lastWorldSyncAt and (now - self.lastWorldSyncAt) < self.WORLD_RESYNC_COOLDOWN
+    if not skipNet then self.lastWorldSyncAt = now end
     self:ScheduleTimer(function()
         self:Debug("=== ТАЙМЕР СРАБОТАЛ ===")
-        if self:IsLootMaster() then
+        if skipNet then
+            self:Debug("Сетевая синхронизация пропущена (кулдаун)")
+        elseif self:IsLootMaster() then
             self:Debug("Я ЛУТЕР")
             local bidCount = 0
             for bossName, bossBids in pairs(self.bids) do
@@ -241,6 +249,7 @@ function auction:HandleWorldEnter()
             end
         end
         self:UpdateMyEP()
+        self:LootRemindPending()   -- ЛМ: напомнить о выданных, но не списанных (lootmaster.lua)
         self:BroadcastMyVersion()
         self:ScheduleAttendanceAutoSync()   -- один раз за сессию, через 25 сек (attendance_sync.lua)
         self:ScheduleReserveAutoSync()      -- то же для резерва, через 30 сек (reserve.lua)
@@ -286,6 +295,11 @@ end
 -- Ссылка в копируемом поле: WoW не даёт открыть браузер из аддона, поэтому
 -- текст выделяется для Ctrl+C, а изменить его нельзя.
 function auction:ShowNewVersionPopup(remoteVersion, updateURL)
+    -- «Окно о новой версии» выключено в настройках: чат-уведомление остаётся.
+    if self.db.general.showUpdatePopup == false then
+        self.pendingUpdatePopup = nil
+        return
+    end
     -- Окно — один раз на версию навсегда (между сессиями и /reload):
     -- последняя показанная версия лежит в SavedVariables. Чат-уведомление
     -- (Handle_MY_VERSION) от этого не зависит и приходит раз за сессию.
@@ -538,6 +552,7 @@ function auction:RequestDataFromLM()
     end
     self:Debug("Запрос данных у лутера")
     self.receivedItems = {}
+    self:MarkReconcile(self.selectedBoss)
     self.receivedSync = false
     self.receivedAck = false
     self:SendToLootMaster("LM_REQUEST", 2, "LM_REQUEST")
@@ -615,6 +630,10 @@ function auction:Handle_BID(rest, sender)
     end
     itemID = tonumber(itemID)
     amount = tonumber(amount)
+    if not itemID or not amount then
+        self:Debug("Ошибка парсинга BID (не число): "..rest)
+        return
+    end
     local isOffspecBool = (isOffspec == "true")
 
     -- Резерв: на предмет, проданный заранее, ставки не принимаются (снять свою ставку, amount = 0, можно).
@@ -881,6 +900,54 @@ end
 function auction:Handle_HELLO_ACK(rest, sender)
     self.receivedAck = true
     self:Debug("Получено подтверждение HELLO_ACK от "..sender)
+    -- Сверка: ЛМ присылает SYNC только по предметам, где есть ставки. Ставки,
+    -- сохранённые у меня с прошлой сессии, но которых у ЛМ уже нет, нужно убрать.
+    -- Запас 1.5 сек — на случай, если часть SYNC придёт уже после ACK.
+    if self.reconcileBoss and sender == self.lastLM and not self:IsLootMaster() then
+        local boss = self.reconcileBoss
+        self.reconcileBoss = nil
+        self:ScheduleTimer(function() self:ReconcileBossBids(boss) end, 1.5)
+    end
+end
+
+-- Готовит сверку ставок босса перед отправкой HELLO ЛМ. Без имени босса сверку
+-- не делаем (ЛМ в этом случае шлёт данные по своему выбранному боссу, а какой
+-- он — клиенту неизвестно).
+function auction:MarkReconcile(bossName)
+    if bossName and self.bosses[bossName] then
+        self.reconcileBoss = bossName
+        self.receivedItems = {}
+    else
+        self.reconcileBoss = nil
+    end
+end
+
+-- Убирает локальные ставки по предметам босса, которых ЛМ не прислал в ответ на
+-- HELLO. Страховка от потерянных сообщений: если от ЛМ не пришло НИ ОДНОГО
+-- предмета этого босса — ничего не трогаем (пустой босс обрабатывает персональный END).
+function auction:ReconcileBossBids(bossName)
+    if self:IsLootMaster() or not self.bosses[bossName] then return end
+    local list = self.bosses[bossName]
+    local gotAny = false
+    for _, itemID in ipairs(list) do
+        if self.receivedItems[itemID] then gotAny = true break end
+    end
+    if not gotAny then return end
+    local bossBids = self.bids[bossName]
+    if not bossBids then return end
+    local removed = 0
+    for _, itemID in ipairs(list) do
+        if not self.receivedItems[itemID] and bossBids[itemID] and #bossBids[itemID] > 0 then
+            bossBids[itemID] = {}
+            self:UpdateSortedBids(bossName, itemID)
+            self:UpdateBidCaches(bossName, itemID)
+            removed = removed + 1
+        end
+    end
+    if removed > 0 then
+        self:Debug("Сверка: убрано устаревших ставок по предметам: "..removed.." ("..bossName..")")
+        if self.selectedBoss == bossName then self:RequestRefresh() end
+    end
 end
 
 -- --- Поиск лутера (кто ЛМ) ---
@@ -888,6 +955,7 @@ function auction:Handle_LM(rest, sender)
     self:Debug("Получено LM от "..sender)
     if not self:IsLootMaster() then
         self.lastLM = sender
+        self:MarkReconcile(self.selectedBoss)
         local bossParam = ""
         if self.selectedBoss then
             bossParam = ";"..self.selectedBoss
@@ -939,6 +1007,7 @@ function auction:Handle_VERSIONS(rest, sender)
         end
     end
     if needUpdate then
+        self:MarkReconcile(self.selectedBoss)
         local bossParam = ""
         if self.selectedBoss then
             bossParam = ";"..self.selectedBoss
@@ -1078,7 +1147,13 @@ function auction:CheckIfOutbid(bossName, itemID)
             end
         end
         local message = string.format("Вашу ставку на %s перебил %s (%s EP)!", itemName, topPlayer, self:FormatNumber(maxBid))
-        UIErrorsFrame:AddMessage(message, 1.0, 0.5, 0.0, 5)
+        local mode = self.db.general.outbidNotify or "screen"   -- screen | chat | both | none
+        if mode == "screen" or mode == "both" then
+            UIErrorsFrame:AddMessage(message, 1.0, 0.5, 0.0, 5)
+        end
+        if mode == "chat" or mode == "both" then
+            DEFAULT_CHAT_FRAME:AddMessage("|cffff8000[EPBA]|r "..message)
+        end
         self:PlayOutbidSound()
     end
 end

@@ -21,16 +21,21 @@ f:RegisterEvent("ADDON_LOADED")
 f:RegisterEvent("CHAT_MSG_ADDON")
 f:RegisterEvent("GROUP_ROSTER_UPDATE")
 f:RegisterEvent("RAID_ROSTER_UPDATE")
+f:RegisterEvent("PARTY_MEMBERS_CHANGED")        -- состав обычной группы (до 5 чел.) — RAID_ROSTER_UPDATE его не ловит
+f:RegisterEvent("PARTY_LOOT_METHOD_CHANGED")    -- смена способа лута / назначение ЛМ без изменения состава
 f:RegisterEvent("PLAYER_LOGOUT")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
+f:RegisterEvent("PLAYER_REGEN_DISABLED")
 f:RegisterEvent("EPGP_UPDATE")
 f:RegisterEvent("EPGP_DATA_CHANGED")
 
 f:SetScript("OnEvent", function(selfF, event, arg1, ...)
     if event == "ADDON_LOADED" and arg1 == "EPBossAuction" then
-        DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[EPBA]|r EPBossAuction "..auction.version.." загружен")
         auction:LoadSettings()
+        if auction.db.general.showLoadMessage ~= false then
+            DEFAULT_CHAT_FRAME:AddMessage("|cff00ff00[EPBA]|r EPBossAuction "..auction.version.." загружен")
+        end
         auction:CreateUI()
         auction:CreateOptionsPanel()
         auction:Debug("=== ПРОВЕРКА СОХРАНЕННЫХ ДАННЫХ ===")
@@ -124,6 +129,9 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         end
         auction:Debug("Аддон загружен")
 
+        if auction.pendingWhatsNew and auction.db.general.showWhatsNew == false then
+            auction.pendingWhatsNew = nil   -- «Что нового» выключено; смотреть можно в «Меню»
+        end
         if auction.pendingWhatsNew then
             auction:ScheduleTimer(function()
                 auction:ShowWhatsNewWindow()
@@ -147,7 +155,8 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
             auction:HandleMessage(msg, sender)
         end
 
-    elseif event == "GROUP_ROSTER_UPDATE" or event == "RAID_ROSTER_UPDATE" then
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "RAID_ROSTER_UPDATE"
+        or event == "PARTY_MEMBERS_CHANGED" or event == "PARTY_LOOT_METHOD_CHANGED" then
         if not auction.fullyLoaded then return end
         auction:CacheRaidClasses()
         if auction.groupRosterTimer then
@@ -188,6 +197,9 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
                 -- Я не ЛМ — определяю текущего через GetLootMethod у раид-ростера
                 -- (не по сети). Если ЛМ реально сменился — сбрасываю версии и
                 -- заново запрашиваю данные (CHECK_VERSION/HELLO) через 1 сек.
+                -- Я больше не ЛМ (способ лута сменили) — не считаем самого себя ЛМ,
+                -- иначе запросы данных уходили бы «самому себе» в рейд.
+                if auction.lastLM == playerName then auction.lastLM = nil end
                 local currentLM = nil
                 local method, partyIndex, raidIndex = GetLootMethod()
                 if method == "master" and raidIndex then
@@ -204,6 +216,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
                     end
                     auction.groupHelloTimer = auction:ScheduleTimer(function()
                         auction.groupHelloTimer = nil
+                        auction:MarkReconcile(auction.selectedBoss)
                         local bossParam = ""
                         if auction.selectedBoss then
                             bossParam = ";"..auction.selectedBoss
@@ -232,6 +245,17 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
     elseif event == "PLAYER_REGEN_ENABLED" then
         if auction.fullyLoaded then
             auction:FlushPendingUpdatePopup()
+            -- Окно, спрятанное на время боя (настройка «Прятать окно в бою»), возвращаем
+            if auction.hiddenByCombat then
+                auction.hiddenByCombat = nil
+                if auction.frame and not auction.frame:IsShown() then auction.frame:Show() end
+            end
+        end
+
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        if auction.fullyLoaded and auction.db.window.hideInCombat and auction.frame and auction.frame:IsShown() then
+            auction.hiddenByCombat = true
+            auction.frame:Hide()
         end
 
     -- Внешний EPGP-аддон сам сообщил об изменении данных — не ждём следующего

@@ -30,7 +30,9 @@ local auction = EPBossAuction
 -- затем через 1 сек (даём EPGP время пересчитаться) вызывает DoUpdateMyEP.
 -- Если EPGP-аддон вообще не найден — сразу пишет об этом в текст ЕП в окне.
 function auction:UpdateMyEP()
-    self.myEP = 0
+    -- myEP НЕ обнуляем: до получения нового значения остаётся прежнее, иначе на
+    -- каждом загрузочном экране максимальная ставка на 1-2 сек падала бы до 0.
+    self.myEP = tonumber(self.myEP) or 0
     local epgpTable = EPGP or EPGP_Auction or CEPGP or EPGPCore
     if not epgpTable then
         self:Debug("EPGP аддон не найден!")
@@ -51,69 +53,60 @@ function auction:UpdateMyEP()
     end, 1)
 end
 
--- Фактическое получение EP: перебирает 3 способа по очереди (см. шапку
--- файла), пишет результат в self.myEP и обновляет текст в окне, если оно
--- открыто. Вызывается только из UpdateMyEP (после задержки в 1 сек).
-function auction:DoUpdateMyEP(epgpTable, playerName)
+-- Единая функция получения EP игрока из внешнего EPGP-аддона (см. шапку файла).
+-- Порядок: GetEPGP -> db.profile.players -> GetEP. Твинки: берётся EP мейна.
+-- Возвращает число или nil, если игрок в EPGP не найден (это НЕ то же самое,
+-- что EP = 0: nil означает «данных нет», 0 — «в EPGP есть, EP нулевой»).
+function auction:ResolveEP(epgpTable, playerName)
+    if not epgpTable or not playerName or playerName == "" then return nil end
     if epgpTable.GetEPGP then
-        self:Debug("Используем GetEPGP...")
         local ep, gp, main = epgpTable:GetEPGP(playerName)
-        self:Debug("GetEPGP вернул: EP="..tostring(ep)..", GP="..tostring(gp)..", main="..tostring(main))
         if ep then
-            if main then
-                self:Debug("Это твин, мейн: "..main)
-                local mainEP, mainGP, mainMain = epgpTable:GetEPGP(main)
-                if mainEP then
-                    self.myEP = tonumber(mainEP) or 0
-                else
-                    self.myEP = tonumber(ep) or 0
-                end
-            else
-                self.myEP = tonumber(ep) or 0
+            if type(main) == "string" and main ~= "" then
+                local mainEP = epgpTable:GetEPGP(main)
+                return tonumber(mainEP) or tonumber(ep) or 0
             end
-            self:Debug("ИТОГОВЫЙ EP: "..self.myEP)
-            if self.frame and self.frame:IsShown() then
-                self.myEPText:SetText("Ваш ЕП: "..self:FormatNumber(self.myEP))
-            end
-            return
+            return tonumber(ep) or 0
         end
     end
     if epgpTable.db and epgpTable.db.profile and epgpTable.db.profile.players then
-        self:Debug("Проверяем базу данных EPGP...")
         local playerData = epgpTable.db.profile.players[playerName]
         if playerData then
-            self:Debug("Найден в базе: "..playerName..", EP="..tostring(playerData.EP))
-            if playerData.main then
+            if playerData.main and playerData.main ~= "" then
                 local mainData = epgpTable.db.profile.players[playerData.main]
-                if mainData and mainData.EP then
-                    self.myEP = tonumber(mainData.EP) or 0
-                else
-                    self.myEP = tonumber(playerData.EP) or 0
-                end
-            else
-                self.myEP = tonumber(playerData.EP) or 0
+                return tonumber(mainData and mainData.EP or playerData.EP) or 0
             end
-            if self.frame and self.frame:IsShown() then
-                self.myEPText:SetText("Ваш ЕП: "..self:FormatNumber(self.myEP))
-            end
-            return
+            return tonumber(playerData.EP) or 0
         end
     end
     if epgpTable.GetEP then
-        self:Debug("Пробуем GetEP...")
         local ep = epgpTable:GetEP(playerName)
-        if ep then
-            self.myEP = tonumber(ep) or 0
-            if self.frame and self.frame:IsShown() then
-                self.myEPText:SetText("Ваш ЕП: "..self:FormatNumber(self.myEP))
-            end
-            return
-        end
+        if ep then return tonumber(ep) or 0 end
     end
+    return nil
+end
+
+-- Фактическое получение EP (вызывается из UpdateMyEP через 1 сек). Если игрока
+-- нет в EPGP — прежний myEP не затирается, игроку пишем об этом в чат и в окно.
+function auction:DoUpdateMyEP(epgpTable, playerName)
+    local ep = self:ResolveEP(epgpTable, playerName)
+    if ep then
+        self.myEP = ep
+        self.myEPNotFound = false
+        self:Debug("ИТОГОВЫЙ EP: "..ep)
+        if self.frame and self.frame:IsShown() then
+            self.myEPText:SetText("Ваш ЕП: "..self:FormatNumber(self.myEP))
+        end
+        return
+    end
+    self.myEPNotFound = true
     self:Debug("НЕ УДАЛОСЬ НАЙТИ EP для игрока "..playerName)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffff0000[EPBA]|r Не удалось получить ваш EP. Проверьте работу EPGP.")
+    if not self.myEPWarned then
+        self.myEPWarned = true   -- один раз за сессию, не на каждом загрузочном экране
+        DEFAULT_CHAT_FRAME:AddMessage("|cffff0000[EPBA]|r Не удалось получить ваш EP. Проверьте работу EPGP.")
+    end
     if self.frame and self.frame:IsShown() then
-        self.myEPText:SetText("Ваш ЕП: не найден")
+        self.myEPText:SetText("Ваш ЕП: не найден в EPGP")
     end
 end
 
@@ -233,27 +226,14 @@ function auction:ForceEPUpdate(callback)
     local playerName = UnitName("player")
     self:ScheduleTimer(function()
         local ok, newEP = pcall(function()
-            local newEP = 0
-            if epgpTable.GetEPGP then
-                local ep, gp, main = epgpTable:GetEPGP(playerName)
-                if ep then
-                    if main then
-                        local mainEP, mainGP, mainMain = epgpTable:GetEPGP(main)
-                        newEP = tonumber(mainEP or ep) or 0
-                    else
-                        newEP = tonumber(ep) or 0
-                    end
-                end
-            elseif epgpTable.db and epgpTable.db.profile and epgpTable.db.profile.players then
-                local playerData = epgpTable.db.profile.players[playerName]
-                if playerData then
-                    if playerData.main then
-                        local mainData = epgpTable.db.profile.players[playerData.main]
-                        newEP = tonumber(mainData and mainData.EP or playerData.EP) or 0
-                    else
-                        newEP = tonumber(playerData.EP) or 0
-                    end
-                end
+            local resolved = auction:ResolveEP(epgpTable, playerName)
+            local newEP = resolved
+            if resolved == nil then
+                -- игрока нет в EPGP: оставляем прежнее значение, не затираем нулём
+                newEP = tonumber(auction.myEP) or 0
+                auction.myEPNotFound = true
+            else
+                auction.myEPNotFound = false
             end
             auction.myEP = newEP
             auction.lastEPUpdate = GetTime()

@@ -280,6 +280,8 @@ auction.dataDirty = false
 auction.lastSaveTime = 0
 auction.isLMMode = false
 auction.receivedItems = {}
+auction.ITEM_INFO_MAX_RETRIES = 20      -- 20 x 0.5 с = 10 с ожидания названий предметов
+auction.WORLD_RESYNC_COOLDOWN = 300   -- сек: не чаще раза в 5 минут пересинхронизация на загрузочных экранах
 auction.receivedSync = false
 auction.receivedAck = false
 
@@ -318,6 +320,21 @@ auction.defaults = {
         soundEnabled = true,
         soundFile = "Interface\\AddOns\\EPBossAuction\\sounds\\bid.ogg",
         announceToRaid = false,
+        outbidNotify = "screen",   -- как сообщать о перебитой ставке: screen | chat | both | none
+        confirmThreshold = 0,      -- порог подтверждения: 0 — всегда, N — от N ЕП, -1 — больше половины моего ЕП
+        showUpdatePopup = true,    -- окно «Доступна новая версия»
+        showWhatsNew = true,       -- окно «Что нового?» после обновления
+        showLoadMessage = true,    -- строка «EPBossAuction ... загружен» в чате при входе
+    },
+    -- Настройки Loot Master (lootmaster.lua). Значения по умолчанию = прежние константы.
+    lootset = {
+        minQuality = 4,            -- 0..4: минимальное качество предметов в окне выдачи (4 = эпик)
+        topBids = 3,               -- сколько лучших ставок показывать в окне выдачи
+        giveTimeout = 4,           -- сек ожидания подтверждения выдачи
+        massRepeatSeconds = 1800,   -- сек: окно предупреждения о повторном массовом начислении
+        announceGive = false,      -- объявлять выдачу предмета в рейд-чат
+        blockOverCharge = false,   -- не позволять списывать больше ЕП, чем есть у игрока
+        clearBidsAfterCharge = false,  -- после списания убирать остальные ставки на предмет (если копий больше нет)
     },
     table = {
         itemFontSize = 12,
@@ -327,6 +344,9 @@ auction.defaults = {
         showIcons = true,
         showTopBids = 2,
         hideNoBids = false,
+        hideReserved = false,    -- скрывать зарезервированные предметы
+        alwaysShowMyBid = false, -- показывать мою ставку, даже если она вне топ-N
+        sortMode = "list",       -- list | name | bids | mine
         watchlistOnly = false,   -- показывать только отмеченные предметы (watchlist.lua)
         evenRowColor = {1, 1, 1, 0.03},
         oddRowColor = {0, 0, 0, 0},
@@ -363,6 +383,7 @@ auction.defaults = {
         y = 0,
         alpha = 1.0,
         locked = false,
+        hideInCombat = false,    -- прятать окно на время боя
     },
 }
 
@@ -731,6 +752,16 @@ end
 -- Полный сброс данных версий и lastLM при выходе из группы/рейда (больше
 -- не с кем сверяться) — с немедленным SaveData, если аддон уже загружен.
 function auction:ResetVersionsOnGroupExit()
+    -- Если мы знали чужого ЛМ, то наши ставки — лишь кэш его данных: после выхода
+    -- из группы они устарели. Если ЛМ был я сам (или ЛМ неизвестен), ставки —
+    -- единственный источник истины, их не трогаем. (При СМЕНЕ ЛМ ставки не чистятся.)
+    local knownForeignLM = self.lastLM and self.lastLM ~= UnitName("player")
+    if knownForeignLM and next(self.bids) then
+        self.bids = {}
+        self:RebuildBidData()
+        if self.selectedBoss and self.frame and self.frame:IsShown() then self:RequestRefresh() end
+    end
+    self.reconcileBoss = nil
     self.dataVersions = {}
     self.lastVersions = {}
     self.lastLM = nil
@@ -785,35 +816,7 @@ function auction:GetPlayerEP(playerName, forceRefresh)
         return self:GetCachedPlayerEP(playerName) or 0
     end
 
-    local resolvedEP = nil
-
-    if epgpTable.GetEPGP then
-        local ep, gp, main = epgpTable:GetEPGP(playerName)
-        if ep then
-            if main and main ~= "" then
-                local mainEP = epgpTable:GetEPGP(main)
-                resolvedEP = tonumber(mainEP) or tonumber(ep) or 0
-            else
-                resolvedEP = tonumber(ep) or 0
-            end
-        end
-    end
-
-    if resolvedEP == nil and epgpTable.db and epgpTable.db.profile and epgpTable.db.profile.players then
-        local playerData = epgpTable.db.profile.players[playerName]
-        if playerData then
-            if playerData.main then
-                local mainData = epgpTable.db.profile.players[playerData.main]
-                resolvedEP = tonumber(mainData and mainData.EP or playerData.EP) or 0
-            else
-                resolvedEP = tonumber(playerData.EP) or 0
-            end
-        end
-    end
-
-    if resolvedEP == nil and epgpTable.GetEP then
-        resolvedEP = tonumber(epgpTable:GetEP(playerName)) or 0
-    end
+    local resolvedEP = self:ResolveEP(epgpTable, playerName)
 
     if resolvedEP == nil then
         resolvedEP = self:GetCachedPlayerEP(playerName) or 0
@@ -886,11 +889,41 @@ end
 -- Прогревает клиентский кэш предметов (GetItemInfo) по всем боссам сразу,
 -- чтобы к моменту открытия таблицы иконки/названия уже были готовы.
 function auction:PrecacheItems()
+    local queue = {}
     for boss, itemList in pairs(self.bosses) do
         for _, itemID in ipairs(itemList) do
-            GetItemInfo(itemID)
+            if not GetItemInfo(itemID) then queue[#queue + 1] = itemID end
         end
     end
+    -- GetItemInfo в 3.3.5 НЕ запрашивает незнакомый предмет у сервера — для этого
+    -- нужен тултип (SetHyperlink). Запрашиваем пачками, чтобы не слать сотню
+    -- запросов разом.
+    local idx = 1
+    local function step()
+        for _ = 1, 8 do
+            local itemID = queue[idx]
+            if not itemID then return end
+            idx = idx + 1
+            self:RequestItemInfo(itemID)
+        end
+        self:ScheduleTimer(step, 0.4)
+    end
+    if #queue > 0 then step() end
+end
+
+-- Запрос данных предмета у сервера через скрытый тултип (не чаще раза в 30 сек на предмет).
+function auction:RequestItemInfo(itemID)
+    if not itemID then return end
+    self.itemRequestedAt = self.itemRequestedAt or {}
+    local now = GetTime()
+    if self.itemRequestedAt[itemID] and now - self.itemRequestedAt[itemID] < 30 then return end
+    self.itemRequestedAt[itemID] = now
+    if not self.itemScanTip then
+        self.itemScanTip = CreateFrame("GameTooltip", "EPBAItemScanTip", UIParent, "GameTooltipTemplate")
+    end
+    self.itemScanTip:SetOwner(UIParent, "ANCHOR_NONE")
+    pcall(self.itemScanTip.SetHyperlink, self.itemScanTip, "item:"..itemID)
+    self.itemScanTip:Hide()
 end
 
 -- Загружает настройки при старте (MergeDefaults поверх сохранённых),
