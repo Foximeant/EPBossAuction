@@ -126,6 +126,10 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         -- "Что нового?": показываем, если аддон обновился с прошлого входа
         if db.lastSeenVersion and auction:CompareVersions(auction.version, db.lastSeenVersion) > 0 then
             auction.pendingWhatsNew = db.lastSeenVersion
+            -- Окно «Итоги пути» (farewell.lua): один раз тем, кто обновился до 4.0.0+
+            if not db.farewellSeen and auction:CompareVersions(auction.version, "4.0.0") >= 0 then
+                auction.pendingFarewell = true
+            end
         end
         db.lastSeenVersion = auction.version
 
@@ -138,7 +142,14 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         if auction.pendingWhatsNew and auction.db.general.showWhatsNew == false then
             auction.pendingWhatsNew = nil   -- «Что нового» выключено; смотреть можно в «Меню»
         end
-        if auction.pendingWhatsNew then
+        if auction.pendingFarewell then
+            -- «Что нового?» (если оно нужно) откроется после закрытия окна итогов
+            auction.pendingFarewell = nil
+            auction.whatsNewAfterFarewell = (auction.pendingWhatsNew ~= nil)
+            auction:ScheduleTimer(function()
+                auction:ShowFarewellWindow()
+            end, 2)
+        elseif auction.pendingWhatsNew then
             auction:ScheduleTimer(function()
                 auction:ShowWhatsNewWindow()
             end, 2)

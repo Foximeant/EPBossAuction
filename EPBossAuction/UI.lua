@@ -111,6 +111,7 @@ function auction:CreateUI()
             { "Настройки", function() auction:OpenOptions() end },
             { "Справка", function() auction:ShowHelpWindow() end },
             { "Что нового (список изменений)", function() auction:ShowWhatsNewWindow(true) end },
+            { "Итоги пути (0.1.0 — 4.0.0)", function() auction:ShowFarewellWindow() end },
             { "Нашли баг?", function() auction:ShowContactsWindow() end },
         }
         for _, item in ipairs(items) do
@@ -546,6 +547,9 @@ function auction:CreateUI()
             return
         elseif msg == "new" or msg == "changelog" then
             auction:ShowWhatsNewWindow(true)
+            return
+        elseif msg == "farewell" or msg == "about" then
+            auction:ShowFarewellWindow()   -- farewell.lua
             return
         elseif msg:sub(1, 4) == "diag" then
             auction:DiagCommand(msg:sub(5))   -- diag.lua

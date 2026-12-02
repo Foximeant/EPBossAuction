@@ -62,6 +62,7 @@ Loot Master видит список ставок по каждому предм�
 | `stats.lua` | Статистика выдач и ЕП: журнал (`StatsAddRecord`, `LootJournalAddMass`, очистка), чистые функции подсчёта (`BuildStatsPlayers/Items/Bosses/Totals/BossList`), текст отчёта. Доступ — `HasStatsAccess` (= Attendance). |
 | `stats_ui.lua` | Вкладка «Статистика»: панель, три вида таблицы, тултипы, окно отчёта. |
 | `lootmaster.lua` | Окно выдачи добычи для ЛМ: выпавшие предметы, топ ставок, «Выдать»/«Выдать себе»/«Списать ЕП», массовое начисление ЕП за босса (сумма × коэффициент x1/x1.25/x2, подстановка из списка «ЕП за боссов»), журнал выдач. Своя регистрация событий (`LOOT_OPENED` и др.) и команда `/epbaloot`. Подробности — в разделе «Окно выдачи добычи». |
+| `farewell.lua` | Окно «Итоги пути» (4.0.0, последняя номерная версия): три этапа 0.1.0 -> 1.4 -> 4.0.0 (скриншот `media/v010.tga`, реплика окна 1.4 из рамок Blizzard, итоги) и блок благодарностей. Тексты и список имён — в таблицах `FAREWELL_STAGES`/`FAREWELL_THANKS` в шапке файла. Один раз показывается обновившимся до 4.0.0+ (`pendingFarewell` в `events.lua`, флаг `EPBossAuctionDB.farewellSeen`), «Что нового?» в этот раз открывается после его закрытия. Руками: «Меню» -> «Итоги пути», `/epba farewell`. Грузится перед `events.lua`. |
 | `EPBossAuction.toc` | Манифест: версия, список файлов (порядок загрузки важен!), `SavedVariables`. |
 
 **Правило**: данные — в `core.lua`, сеть — в `comm.lua`, отрисовка — в `ui.lua`.
@@ -80,7 +81,7 @@ Loot Master видит список ставок по каждому предм�
 (объявлена в `.toc`); доступ — `auction:GetDB()` (создаёт таблицу при первом обращении).
 Поля: `settings`, `bids`, `versions`, `signups`, `attendance`, `attendanceMeta`, `reserves`,
 `lootLog`, `diag`, `selectedBoss`, `selectedItem`, `bidsLocked`, `windowScale`, `minimapPos`,
-`helpSeen`, `lastSeenVersion`, `updateNoticeVersion`, `dbVersion`
+`helpSeen`, `farewellSeen`, `lastSeenVersion`, `updateNoticeVersion`, `dbVersion`
 (версия схемы, `auction.DB_VERSION`; при изменении формата данных повышается, а в
 `events.lua` пишется миграция). В 3.5.8 база начата заново: старые отдельные переменные
 (`EPBossAuctionSavedBids` и др.) не читаются. Запись — `SaveData` в `core.lua`, чтение —
@@ -660,6 +661,7 @@ MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **�
 | `/epba bug` | окно с контактами для сообщений об ошибках (то же: кнопка «Меню» -> «Нашли баг?» в шапке главного окна) |
 | `/epba help` | окно «Справка» (то же: кнопка «Меню» в шапке главного окна -> «Справка») |
 | `/epba new` (или `/epba changelog`) | окно «Что нового» с полным списком изменений (`ShowWhatsNewWindow(true)`; без аргумента окно показывается только при новой версии) |
+| `/epba farewell` (или `/epba about`) | окно «Итоги пути» (`farewell.lua`; то же: «Меню» -> «Итоги пути») |
 | `/epbasave` | принудительно сохранить данные |
 | `/epbaupdate` | принудительно обновить EP из EPGP |
 | `/epbazoom+` / `/epbazoom-` / `/epbazoomreset` | масштаб окна |

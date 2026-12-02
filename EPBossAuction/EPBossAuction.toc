@@ -31,4 +31,5 @@ bis_ui.lua
 bis_share.lua
 lootmaster.lua
 options.lua
+farewell.lua
 events.lua
