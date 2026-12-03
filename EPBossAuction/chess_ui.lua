@@ -101,7 +101,7 @@ function auction:CreateChessPanel(frame)
     -- the game status and action buttons remain fixed below the viewport.
     local peerScroll=CreateFrame("ScrollFrame","EPBossAuctionChessPeersScroll",side,"UIPanelScrollFrameTemplate")
     peerScroll:SetPoint("TOPLEFT",hint,"BOTTOMLEFT",0,-7)
-    peerScroll:SetPoint("TOPRIGHT",side,"TOPRIGHT",-26,0)
+    peerScroll:SetPoint("TOPRIGHT",hint,"BOTTOMRIGHT",-16,-7)
     peerScroll:SetHeight(220)
     self.chessPeerScroll=peerScroll
 
