@@ -3,12 +3,12 @@ local auction=EPBossAuction
 
 local BOARD_SIZE=34
 local BOARD_GAP=2
--- Unicode chess-piece glyphs replace temporary letter placeholders.
-local PIECE_GLYPHS={
-    w={k="♔",q="♕",r="♖",b="♗",n="♘",p="♙"},
-    b={k="♚",q="♛",r="♜",b="♝",n="♞",p="♟"}
+-- 4x4 TGA atlas, aligned with the 12 generated Staunton piece textures.
+local PIECE_ATLAS="Interface\\AddOns\\EPBossAuction\\media\\chess\\pieces.tga"
+local PIECE_ATLAS_POS={
+    w={k={0,0},q={1,0},r={2,0},b={0,1},n={1,1},p={2,1}},
+    b={k={0,2},q={1,2},r={2,2},b={0,3},n={1,3},p={2,3}}
 }
-local PIECE_FALLBACK={p="P",n="N",b="B",r="R",q="Q",k="K"}
 
 local function MakeChessButton(self,parent,label,width,handler)
     local button=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate")
@@ -59,9 +59,14 @@ function auction:CreateChessPanel(frame)
             })
             button.displayR=displayR
             button.displayC=displayC
+            button.pieceTexture=button:CreateTexture(nil,"ARTWORK")
+            button.pieceTexture:SetPoint("CENTER",button,"CENTER",0,0)
+            button.pieceTexture:SetSize(BOARD_SIZE-3,BOARD_SIZE-3)
+            button.pieceTexture:SetTexture(PIECE_ATLAS)
+            button.pieceTexture:Hide()
             button.label=button:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
             button.label:SetPoint("CENTER",button,"CENTER",0,0)
-            button.label:SetFont("Fonts\\FRIZQT__.TTF",22,"OUTLINE")
+            button.label:SetFont("Fonts\\FRIZQT__.TTF",16,"OUTLINE")
             button:SetScript("OnClick",function(b)
                 if b.square then auction:ChessBoardClick(b.square) end
             end)
@@ -226,18 +231,24 @@ function auction:RefreshChessPanel()
 
         local piece=board[r] and board[r][c]
         if piece then
-            local glyph=PIECE_GLYPHS[piece.color] and PIECE_GLYPHS[piece.color][piece.type]
-            button.label:SetText(glyph or PIECE_FALLBACK[piece.type] or "?")
-            if piece.color=="w" then
-                button.label:SetTextColor(1.00,0.91,0.68)
+            local pos=PIECE_ATLAS_POS[piece.color] and PIECE_ATLAS_POS[piece.color][piece.type]
+            if pos then
+                local col,row=pos[1],pos[2]
+                button.pieceTexture:SetTexture(PIECE_ATLAS)
+                button.pieceTexture:SetTexCoord(col/4,(col+1)/4,row/4,(row+1)/4)
+                button.pieceTexture:Show()
             else
-                button.label:SetTextColor(0.10,0.09,0.08)
+                button.pieceTexture:Hide()
             end
-        elseif legalTargets[squareName] then
-            button.label:SetText("•")
-            button.label:SetTextColor(0.20,0.90,0.30)
-        else
             button.label:SetText("")
+        else
+            button.pieceTexture:Hide()
+            if legalTargets[squareName] then
+                button.label:SetText("•")
+                button.label:SetTextColor(0.20,0.90,0.30)
+            else
+                button.label:SetText("")
+            end
         end
         local enabled=game and self:ChessCanMove()
         button:EnableMouse(enabled and true or false)
