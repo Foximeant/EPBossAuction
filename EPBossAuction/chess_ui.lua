@@ -149,10 +149,22 @@ function auction:CreateChessPanel(frame)
     sync:SetPoint("TOPLEFT",gameInfo,"BOTTOMLEFT",0,-8)
     self.chessSyncButton=sync
 
+    local drawOffer=MakeChessButton(self,side,"Предложить ничью",136,function()
+        auction:ChessSendDrawOffer()
+    end)
+    drawOffer:SetPoint("LEFT",sync,"RIGHT",6,0)
+    self.chessDrawOfferButton=drawOffer
+
+    local drawClaim=MakeChessButton(self,side,"Тех. ничья",110,function()
+        auction:ChessClaimDraw()
+    end)
+    drawClaim:SetPoint("TOPLEFT",sync,"BOTTOMLEFT",0,-6)
+    self.chessDrawClaimButton=drawClaim
+
     local resign=MakeChessButton(self,side,"Сдаться",78,function()
         auction:ChessResign()
     end)
-    resign:SetPoint("LEFT",sync,"RIGHT",6,0)
+    resign:SetPoint("LEFT",drawClaim,"RIGHT",6,0)
     self.chessResignButton=resign
 
     local footer=panel:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
@@ -170,6 +182,7 @@ function auction:CreateChessPanel(frame)
     self.chessPreview=self.Chess and self.Chess() or nil
     self:CreateChessInvitePopup()
     self:CreateChessPromotionPopup()
+    self:CreateChessDrawPopup()
     self:RefreshChessPanel()
 end
 
@@ -318,6 +331,76 @@ function auction:ChessCancelPromotion()
     self:RefreshChessPanel()
 end
 
+function auction:CreateChessDrawPopup()
+    if self.chessDrawPopup then return self.chessDrawPopup end
+
+    local popup=CreateFrame("Frame","EPBossAuctionChessDrawPopup",UIParent)
+    popup:SetSize(370,142)
+    popup:SetPoint("CENTER",UIParent,"CENTER",0,40)
+    popup:SetFrameStrata("DIALOG")
+    popup:EnableMouse(true)
+    if self.SetupWindow then self:SetupWindow(popup) end
+    if self.SkinPanel then self:SkinPanel(popup) end
+    popup:Hide()
+
+    local title=popup:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    title:SetPoint("TOP",popup,"TOP",0,-16)
+    title:SetText("Предложение ничьей")
+
+    local message=popup:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    message:SetPoint("TOPLEFT",popup,"TOPLEFT",18,-48)
+    message:SetWidth(334)
+    message:SetJustifyH("CENTER")
+    message:SetText("Соперник предлагает завершить партию вничью.")
+    popup.message=message
+
+    local accept=MakeChessButton(self,popup,"Принять",112,function()
+        popup.choiceMade=true
+        auction:ChessAcceptDrawOffer()
+    end)
+    accept:SetPoint("BOTTOM",popup,"BOTTOM",-62,16)
+
+    local decline=MakeChessButton(self,popup,"Отклонить",112,function()
+        popup.choiceMade=true
+        auction:ChessRejectDrawOffer()
+    end)
+    decline:SetPoint("LEFT",accept,"RIGHT",12,0)
+
+    popup:SetScript("OnHide",function(frame)
+        local shouldReject=frame.offerId and not frame.choiceMade
+        frame.offerId=nil
+        frame.offerPly=nil
+        frame.choiceMade=false
+        if shouldReject then auction:ChessRejectDrawOffer() end
+    end)
+
+    self.chessDrawPopup=popup
+    return popup
+end
+
+function auction:ChessShowDrawOfferPopup(opponent,ply)
+    local popup=self.chessDrawPopup or self:CreateChessDrawPopup()
+    if not popup then return false end
+    popup.offerId=self.chess and self.chess.game and self.chess.game.id
+    popup.offerPly=ply
+    popup.choiceMade=false
+    popup.message:SetText("|cffffd45c"..tostring(opponent or "Соперник").."|r предлагает завершить партию вничью.")
+    popup:Show()
+    popup:Raise()
+    return true
+end
+
+function auction:ChessCloseDrawPopup()
+    local popup=self.chessDrawPopup
+    if popup then
+        popup.choiceMade=true
+        popup.offerId=nil
+        popup.offerPly=nil
+        if popup:IsShown() then popup:Hide() end
+    end
+end
+
+
 function auction:RefreshChessPanel()
     local panel=self.chessPanel
     if not panel then return end
@@ -334,6 +417,7 @@ function auction:RefreshChessPanel()
     local board=engine:board()
     local selected=self.chessSelected
     local lastMove=game and game.lastMove or nil
+    local claimReason=game and not game.ended and engine:draw_claim_reason() or nil
     local currentStatus=engine:status()
     local checkSquare=(currentStatus=="check" or currentStatus=="checkmate") and engine:king_square(engine:turn()) or nil
     local legalTargets={}
@@ -425,15 +509,39 @@ function auction:RefreshChessPanel()
         if game.ended and game.endReason=="Мат" then boardState="Мат"
         elseif game.ended and game.endReason=="Пат" then boardState="Пат"
         elseif currentStatus=="check" then boardState="ШАХ" end
+        local drawInfo=""
+        if game.drawOffer and game.drawOffer.from=="local" then
+            drawInfo="\nПредложение ничьей отправлено."
+        elseif game.drawOffer and game.drawOffer.from=="opponent" then
+            drawInfo="\nСоперник предлагает ничью."
+        elseif claimReason and self:ChessCanMove() then
+            drawInfo="\nМожно заявить ничью: "..claimReason.."."
+        end
         self.chessGameInfo:SetText("Соперник: "..tostring(game.opponent)..
-            "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor.."\nСтатус: "..boardState.."\nХодов: "..tostring(game.ply))
+            "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor.."\nСтатус: "..boardState.."\nХодов: "..tostring(game.ply)..drawInfo)
         self.chessSyncButton:Enable()
         if game.ended then
             self.chessResignButton:SetText("Закрыть")
             self.chessResignButton:Enable()
+            self.chessDrawOfferButton:SetText("Предложить ничью")
+            self.chessDrawOfferButton:Disable()
+            self.chessDrawClaimButton:SetText("Тех. ничья")
+            self.chessDrawClaimButton:Disable()
         else
             self.chessResignButton:SetText("Сдаться")
             self.chessResignButton:Enable()
+            if game.drawOffer then
+                self.chessDrawOfferButton:SetText(game.drawOffer.from=="local" and "Ожидаем ответ" or "Входящая ничья")
+                self.chessDrawOfferButton:Disable()
+            else
+                self.chessDrawOfferButton:SetText("Предложить ничью")
+                local canOffer=game.ply>=2 and engine:turn()~=game.color
+                    and game.lastMove and game.lastMove.color==game.color
+                    and not self:ChessIsPaused()
+                self.chessDrawOfferButton:Enable(canOffer and true or false)
+            end
+            self.chessDrawClaimButton:SetText(claimReason and "Заявить ничью" or "Тех. ничья")
+            self.chessDrawClaimButton:Enable(claimReason and self:ChessCanMove() and true or false)
         end
     else
         self.chessStatusText:SetText("Найдите соперника или примите вызов из личного сообщения.")
@@ -441,6 +549,10 @@ function auction:RefreshChessPanel()
         self.chessSyncButton:Disable()
         self.chessResignButton:SetText("Сдаться")
         self.chessResignButton:Disable()
+        self.chessDrawOfferButton:SetText("Предложить ничью")
+        self.chessDrawOfferButton:Disable()
+        self.chessDrawClaimButton:SetText("Тех. ничья")
+        self.chessDrawClaimButton:Disable()
     end
 
     local peers={}
