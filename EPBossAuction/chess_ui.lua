@@ -510,7 +510,9 @@ function auction:RefreshChessPanel()
         elseif game.ended and game.endReason=="Пат" then boardState="Пат"
         elseif currentStatus=="check" then boardState="ШАХ" end
         local drawInfo=""
-        if game.drawOffer and game.drawOffer.from=="local" then
+        if game.drawClaimPending then
+            drawInfo="\nПроверяем право на техническую ничью..."
+        elseif game.drawOffer and game.drawOffer.from=="local" then
             drawInfo="\nПредложение ничьей отправлено."
         elseif game.drawOffer and game.drawOffer.from=="opponent" then
             drawInfo="\nСоперник предлагает ничью."
@@ -529,19 +531,26 @@ function auction:RefreshChessPanel()
             self.chessDrawClaimButton:Disable()
         else
             self.chessResignButton:SetText("Сдаться")
-            self.chessResignButton:Enable()
-            if game.drawOffer then
-                self.chessDrawOfferButton:SetText(game.drawOffer.from=="local" and "Ожидаем ответ" or "Входящая ничья")
-                self.chessDrawOfferButton:Disable()
-            else
+            self.chessResignButton:Enable(not game.drawClaimPending)
+            if game.drawClaimPending then
                 self.chessDrawOfferButton:SetText("Предложить ничью")
-                local canOffer=game.ply>=2 and engine:turn()~=game.color
-                    and game.lastMove and game.lastMove.color==game.color
-                    and not self:ChessIsPaused()
-                self.chessDrawOfferButton:Enable(canOffer and true or false)
+                self.chessDrawOfferButton:Disable()
+                self.chessDrawClaimButton:SetText("Проверяем...")
+                self.chessDrawClaimButton:Disable()
+            else
+                if game.drawOffer then
+                    self.chessDrawOfferButton:SetText(game.drawOffer.from=="local" and "Ожидаем ответ" or "Входящая ничья")
+                    self.chessDrawOfferButton:Disable()
+                else
+                    self.chessDrawOfferButton:SetText("Предложить ничью")
+                    local canOffer=game.ply>=2 and engine:turn()~=game.color
+                        and game.lastMove and game.lastMove.color==game.color
+                        and not self:ChessIsPaused()
+                    self.chessDrawOfferButton:Enable(canOffer and true or false)
+                end
+                self.chessDrawClaimButton:SetText(claimReason and "Заявить ничью" or "Тех. ничья")
+                self.chessDrawClaimButton:Enable(claimReason and self:ChessCanMove() and true or false)
             end
-            self.chessDrawClaimButton:SetText(claimReason and "Заявить ничью" or "Тех. ничья")
-            self.chessDrawClaimButton:Enable(claimReason and self:ChessCanMove() and true or false)
         end
     else
         self.chessStatusText:SetText("Найдите соперника или примите вызов из личного сообщения.")
