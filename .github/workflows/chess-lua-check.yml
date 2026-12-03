@@ -1,0 +1,60 @@
+name: Chess Lua checks
+
+on:
+  push:
+    branches:
+      - feature/chess-test-mvp
+      - main
+  pull_request:
+    branches:
+      - feature/chess-test-mvp
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  chess_texture:
+    name: Build chess texture atlas
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install SVG and TGA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin imagemagick
+      - name: Render transparent TGA atlas
+        run: |
+          rsvg-convert -w 128 -h 128 -o /tmp/chess-pieces.png EPBossAuction/media/chess/pieces.svg
+          convert /tmp/chess-pieces.png -alpha on -depth 8 -define tga:bits-per-pixel=32 -compress RLE EPBossAuction/media/chess/pieces.tga
+          identify -format '%m %wx%h %[channels]\n' EPBossAuction/media/chess/pieces.tga
+          test "$(identify -format '%wx%h' EPBossAuction/media/chess/pieces.tga)" = "128x128"
+      - name: Commit generated TGA
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add EPBossAuction/media/chess/pieces.tga
+          if git diff --cached --quiet; then
+            echo "Chess atlas is already up to date."
+          else
+            git commit -m "Generate chess piece TGA atlas"
+            git push
+          fi
+
+  lua51:
+    name: Lua 5.1 syntax and chess rules
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+      - name: Parse all addon Lua files
+        run: |
+          find EPBossAuction -type f -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+      - name: Test chess rules
+        run: lua5.1 EPBossAuction/tests/chess_engine_test.lua
