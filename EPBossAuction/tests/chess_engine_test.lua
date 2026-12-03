@@ -122,9 +122,59 @@ check(game:in_check(),"fool's mate position is check")
 check(game:in_checkmate(),"fool's mate is a checkmate")
 check(game:status()=="checkmate","status API reports checkmate")
 
--- Fifty-move rule.
-game=EPBossAuction.Chess("4k3/8/8/8/8/8/8/4K3 w - - 100 51")
+-- Dead positions are drawn automatically when mate is impossible.
+game=EPBossAuction.Chess("4k3/8/8/8/8/8/8/4K2B w - - 0 1")
 over,result,reason=game:game_over()
-check(over and reason=="Правило 50 ходов","fifty-move rule is detected")
+check(over and result=="1/2-1/2" and reason:find("Мёртвая позиция",1,true),
+    "king and bishop versus king is a dead position")
+
+game=EPBossAuction.Chess("4k3/8/8/8/8/8/8/2B1K1b1 w - - 0 1")
+check(game:dead_position(),"bishops confined to the same square colour are dead")
+
+-- Threefold repetition is claimable, while fivefold repetition is automatic.
+game=EPBossAuction.Chess()
+local function repeatKnightCycle()
+    move(game,"g1","f3"); move(game,"g8","f6")
+    move(game,"f3","g1"); move(game,"f6","g8")
+end
+repeatKnightCycle()
+check(game:repetition_count()==2,"the initial position has appeared twice")
+check(not game:can_claim_threefold(),"two occurrences do not allow a repetition claim")
+repeatKnightCycle()
+check(game:repetition_count()==3,"the initial position has appeared three times")
+check(game:can_claim_threefold(),"threefold repetition can be claimed")
+over=game:game_over()
+check(not over,"threefold repetition does not end the game automatically")
+repeatKnightCycle()
+repeatKnightCycle()
+check(game:repetition_count()==5,"the initial position has appeared five times")
+over,result,reason=game:game_over()
+check(over and result=="1/2-1/2" and reason=="Пятикратное повторение позиции",
+    "fivefold repetition ends the game automatically")
+
+-- A full resync can preserve known repetition history without counting the
+-- same snapshot twice; a fresh FEN load starts a new history.
+game=EPBossAuction.Chess()
+repeatKnightCycle()
+repeatKnightCycle()
+local snapshot=game:fen()
+check(game:load(snapshot,true,false),"position snapshot loads while preserving history")
+check(game:repetition_count()==3,"resync without a new ply does not count a duplicate")
+check(game:load(snapshot,true,true),"advanced snapshot loads and records the new position")
+check(game:repetition_count()==4,"advanced resync records the position once")
+check(game:load(snapshot),"standalone FEN load starts fresh repetition history")
+check(game:repetition_count()==1,"fresh FEN load has one initial occurrence")
+
+-- Fifty moves per side without a pawn move or capture are claimable, not automatic.
+game=EPBossAuction.Chess("4k2r/8/8/8/8/8/8/R3K3 w - - 100 51")
+check(game:can_claim_fifty_moves(),"fifty-move rule can be claimed at 100 halfmoves")
+over=game:game_over()
+check(not over,"the fifty-move rule is not automatic")
+
+-- Seventy-five moves per side without a pawn move or capture are automatic.
+game=EPBossAuction.Chess("4k2r/8/8/8/8/8/8/R3K3 w - - 150 76")
+over,result,reason=game:game_over()
+check(over and result=="1/2-1/2" and reason=="Правило 75 ходов",
+    "seventy-five-move rule ends the game automatically")
 
 print("EPBossAuction chess engine tests passed.")
