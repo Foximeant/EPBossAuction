@@ -9,6 +9,12 @@ local PIECE_ATLAS_POS={
     w={k={0,0},q={1,0},r={2,0},b={0,1},n={1,1},p={2,1}},
     b={k={0,2},q={1,2},r={2,2},b={0,3},n={1,3},p={2,3}}
 }
+local PROMOTION_CHOICES={
+    {type="q",label="Ферзь"},
+    {type="r",label="Ладья"},
+    {type="b",label="Слон"},
+    {type="n",label="Конь"}
+}
 
 local function MakeChessButton(self,parent,label,width,handler)
     local button=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate")
@@ -97,29 +103,30 @@ function auction:CreateChessPanel(frame)
     hint:SetText("Поиск среди игроков вашей гильдии и текущей группы.")
     self.chessPeerHint=hint
 
+    -- Scrollable peer list. The list grows with the number of online players;
+    -- the game status and action buttons remain fixed below the viewport.
+    local peerScroll=CreateFrame("ScrollFrame","EPBossAuctionChessPeersScroll",side,"UIPanelScrollFrameTemplate")
+    peerScroll:SetPoint("TOPLEFT",hint,"BOTTOMLEFT",0,-7)
+    peerScroll:SetPoint("TOPRIGHT",hint,"BOTTOMRIGHT",-16,-7)
+    peerScroll:SetHeight(220)
+    self.chessPeerScroll=peerScroll
+
+    local peerContent=CreateFrame("Frame",nil,peerScroll)
+    peerContent:SetSize(205,1)
+    peerScroll:SetScrollChild(peerContent)
+    self.chessPeerContent=peerContent
     self.chessPeerRows={}
-    local previous=hint
-    for i=1,9 do
-        local row=CreateFrame("Frame",nil,side)
-        row:SetSize(225,23)
-        row:SetPoint("TOPLEFT",previous,"BOTTOMLEFT",0,-3)
-        local name=row:CreateFontString(nil,"OVERLAY","GameFontHighlight")
-        name:SetPoint("LEFT",row,"LEFT",2,0)
-        name:SetWidth(138)
-        name:SetJustifyH("LEFT")
-        row.nameText=name
-        local invite=MakeChessButton(self,row,"Вызвать",78,function()
-            if row.playerName then auction:ChessChallenge(row.playerName) end
-        end)
-        invite:SetPoint("RIGHT",row,"RIGHT",0,0)
-        row.inviteButton=invite
-        row:Hide()
-        self.chessPeerRows[i]=row
-        previous=row
+
+    local peerScrollBar=_G["EPBossAuctionChessPeersScrollScrollBar"]
+    if peerScrollBar then
+        peerScrollBar:ClearAllPoints()
+        peerScrollBar:SetPoint("TOPRIGHT",peerScroll,"TOPRIGHT",22,-17)
+        peerScrollBar:SetPoint("BOTTOMRIGHT",peerScroll,"BOTTOMRIGHT",22,17)
+        self:SkinScrollBar(peerScrollBar)
     end
 
     local gameTitle=side:CreateFontString(nil,"OVERLAY","GameFontNormal")
-    gameTitle:SetPoint("TOPLEFT",previous,"BOTTOMLEFT",0,-12)
+    gameTitle:SetPoint("TOPLEFT",peerScroll,"BOTTOMLEFT",0,-12)
     gameTitle:SetText("Текущая партия")
     self.chessGameTitle=gameTitle
 
@@ -156,12 +163,33 @@ function auction:CreateChessPanel(frame)
 
     self.chessPreview=self.Chess and self.Chess() or nil
     self:CreateChessInvitePopup()
+    self:CreateChessPromotionPopup()
     self:RefreshChessPanel()
+end
+
+function auction:CreateChessPeerRow(index)
+    local row=CreateFrame("Frame",nil,self.chessPeerContent)
+    row:SetSize(205,23)
+    row:SetPoint("TOPLEFT",self.chessPeerContent,"TOPLEFT",0,-(index-1)*26)
+
+    local name=row:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    name:SetPoint("LEFT",row,"LEFT",2,0)
+    name:SetWidth(112)
+    name:SetJustifyH("LEFT")
+    row.nameText=name
+
+    local invite=MakeChessButton(self,row,"Вызвать",78,function()
+        if row.playerName then auction:ChessChallenge(row.playerName) end
+    end)
+    invite:SetPoint("RIGHT",row,"RIGHT",0,0)
+    row.inviteButton=invite
+    row:Hide()
+    return row
 end
 
 function auction:ChessBoardClick(square)
     local game=self.chess and self.chess.game
-    if not game or not self:ChessCanMove() then return end
+    if not game or not self:ChessCanMove() or self.chessPromotionPending then return end
     local selected=self.chessSelected
     local board=game.engine:board()
     local rank=tonumber(square:sub(2,2))
@@ -176,11 +204,19 @@ function auction:ChessBoardClick(square)
             return
         end
         local chosen
+        local promotionMove=false
         for _,move in ipairs(game.engine:moves({verbose=true})) do
-            if move.from==selected and move.to==square then chosen=move; break end
+            if move.from==selected and move.to==square then
+                if move.promotion then promotionMove=true
+                else chosen=move; break end
+            end
+        end
+        if promotionMove then
+            self:ChessShowPromotionChoice(selected,square)
+            return
         end
         if chosen then
-            self:ChessApplyLocalMove(selected,square,chosen.promotion)
+            self:ChessApplyLocalMove(selected,square,nil)
             self.chessSelected=nil
             self:RefreshChessPanel()
             return
@@ -189,6 +225,90 @@ function auction:ChessBoardClick(square)
 
     if piece and piece.color==game.color then self.chessSelected=square
     else self.chessSelected=nil end
+    self:RefreshChessPanel()
+end
+
+function auction:CreateChessPromotionPopup()
+    if self.chessPromotionPopup then return self.chessPromotionPopup end
+
+    local popup=CreateFrame("Frame","EPBossAuctionChessPromotionPopup",UIParent)
+    popup:SetSize(390,132)
+    popup:SetPoint("CENTER",UIParent,"CENTER",0,0)
+    popup:SetFrameStrata("DIALOG")
+    popup:EnableMouse(true)
+    if self.SetupWindow then self:SetupWindow(popup) end
+    if self.SkinPanel then self:SkinPanel(popup) end
+    popup:Hide()
+
+    local title=popup:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    title:SetPoint("TOP",popup,"TOP",0,-15)
+    title:SetText("Выберите фигуру для превращения")
+
+    local buttons={}
+    for i,choice in ipairs(PROMOTION_CHOICES) do
+        local promotionType=choice.type
+        local button=MakeChessButton(self,popup,choice.label,82,function()
+            local pending=popup.pending
+            if not pending then return end
+            popup.pending=nil
+            auction:ChessClosePromotionPopup()
+
+            local game=auction.chess and auction.chess.game
+            if not game or game.id~=pending.gameId or game.ply~=pending.ply then
+                auction.chessSelected=nil
+                auction:RefreshChessPanel()
+                return
+            end
+
+            local applied,err=auction:ChessApplyLocalMove(pending.from,pending.to,promotionType)
+            auction.chessSelected=nil
+            if not applied and DEFAULT_CHAT_FRAME then
+                DEFAULT_CHAT_FRAME:AddMessage("|cffff5555[EPBA Chess]|r "..tostring(err or "Не удалось выполнить превращение."))
+            end
+            auction:RefreshChessPanel()
+        end)
+        button:SetPoint("TOPLEFT",popup,"TOPLEFT",16+(i-1)*88,-48)
+        buttons[i]=button
+    end
+    popup.choiceButtons=buttons
+
+    local cancel=MakeChessButton(self,popup,"Отмена",78,function()
+        auction:ChessCancelPromotion()
+    end)
+    cancel:SetPoint("BOTTOM",popup,"BOTTOM",0,10)
+    popup.cancelButton=cancel
+
+    self.chessPromotionPopup=popup
+    return popup
+end
+
+function auction:ChessShowPromotionChoice(from,to)
+    local game=self.chess and self.chess.game
+    if not game or not self:ChessCanMove() then return false end
+
+    local popup=self.chessPromotionPopup or self:CreateChessPromotionPopup()
+    if not popup then return false end
+    local pending={from=from,to=to,gameId=game.id,ply=game.ply}
+    self.chessPromotionPending=pending
+    popup.pending=pending
+    popup:Show()
+    popup:Raise()
+    self:RefreshChessPanel()
+    return true
+end
+
+function auction:ChessClosePromotionPopup()
+    self.chessPromotionPending=nil
+    local popup=self.chessPromotionPopup
+    if popup then
+        popup.pending=nil
+        if popup:IsShown() then popup:Hide() end
+    end
+end
+
+function auction:ChessCancelPromotion()
+    self:ChessClosePromotionPopup()
+    self.chessSelected=nil
     self:RefreshChessPanel()
 end
 
@@ -210,7 +330,7 @@ function auction:RefreshChessPanel()
     local currentStatus=engine:status()
     local checkSquare=(currentStatus=="check" or currentStatus=="checkmate") and engine:king_square(engine:turn()) or nil
     local legalTargets={}
-    if game and selected and self:ChessCanMove() then
+    if game and selected and self:ChessCanMove() and not self.chessPromotionPending then
         for _,move in ipairs(engine:moves({verbose=true})) do
             if move.from==selected then legalTargets[move.to]=true end
         end
@@ -258,7 +378,7 @@ function auction:RefreshChessPanel()
                 button.label:SetText("")
             end
         end
-        local enabled=game and self:ChessCanMove()
+        local enabled=game and self:ChessCanMove() and not self.chessPromotionPending
         button:EnableMouse(enabled and true or false)
         button:SetAlpha(enabled and 1 or 0.72)
     end
@@ -311,20 +431,115 @@ function auction:RefreshChessPanel()
         if GetTime()-(peer.seen or 0)<=90 then peers[#peers+1]={name=name,peer=peer} end
     end
     table.sort(peers,function(a,b) return a.name<b.name end)
-    for i,row in ipairs(self.chessPeerRows or {}) do
+    for i=1,math.max(#peers,#(self.chessPeerRows or {})) do
         local item=peers[i]
+        local row=self.chessPeerRows[i]
         if item then
+            if not row then
+                row=self:CreateChessPeerRow(i)
+                self.chessPeerRows[i]=row
+            end
             row.playerName=item.name
             row.nameText:SetText(item.name)
             row.inviteButton:Enable(not game)
             row:Show()
-        else
+        elseif row then
             row.playerName=nil
             row:Hide()
         end
     end
+    if self.chessPeerContent then
+        self.chessPeerContent:SetHeight(math.max(1,#peers*26))
+    end
     if self.chessPeerHint and not state.scanId then
         self.chessPeerHint:SetText("Совместимых игроков онлайн: "..#peers..".")
+    end
+end
+
+
+-- Center-screen audiovisual notice shown when the opponent completes a move.
+function auction:CreateChessMoveNotification()
+    if self.chessMoveNotification then return self.chessMoveNotification end
+
+    local frame=CreateFrame("Frame","EPBossAuctionChessMoveNotification",UIParent)
+    frame:SetSize(460,112)
+    frame:SetPoint("CENTER",UIParent,"CENTER",0,35)
+    frame:SetFrameStrata("DIALOG")
+    frame:EnableMouse(false)
+    if frame.SetBackdrop then
+        frame:SetBackdrop({
+            bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
+            edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",
+            tile=true,tileSize=32,edgeSize=24,
+            insets={left=6,right=6,top=6,bottom=6}
+        })
+        frame:SetBackdropColor(0.035,0.045,0.065,0.96)
+    end
+    frame:Hide()
+
+    local title=frame:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    title:SetPoint("TOP",frame,"TOP",0,-25)
+    title:SetWidth(420)
+    title:SetJustifyH("CENTER")
+    title:SetFont("Fonts\\FRIZQT__.TTF",22,"OUTLINE")
+    title:SetTextColor(1,0.82,0.30)
+    title:SetText("Соперник сделал ход")
+    frame.title=title
+
+    local message=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightLarge")
+    message:SetPoint("TOP",title,"BOTTOM",0,-9)
+    message:SetWidth(420)
+    message:SetJustifyH("CENTER")
+    message:SetText("Теперь ваш ход!")
+    frame.message=message
+
+    frame.elapsed=0
+    frame:SetScript("OnUpdate",function(self,elapsed)
+        if not self:IsShown() then return end
+        self.elapsed=(self.elapsed or 0)+elapsed
+        if self.elapsed>=3.8 then
+            self:Hide()
+            self:SetAlpha(1)
+        elseif self.elapsed>=3.0 then
+            self:SetAlpha(1-(self.elapsed-3.0)/0.8)
+        else
+            self:SetAlpha(1)
+        end
+    end)
+
+    self.chessMoveNotification=frame
+    return frame
+end
+
+function auction:ChessShowOpponentMoveNotification(game)
+    if not game then return end
+    local frame=self.chessMoveNotification or self:CreateChessMoveNotification()
+    if not frame then return end
+
+    frame.title:SetText(tostring(game.opponent or "Соперник").." сделал ход")
+    local status=game.engine:status()
+    if game.ended then
+        if game.endReason=="Мат" then
+            frame.message:SetText("Мат! Партия завершена.")
+        else
+            frame.message:SetText("Партия завершена: "..tostring(game.endReason or game.result or "конец игры"))
+        end
+    elseif status=="check" then
+        frame.message:SetText("|cffff4545Шах!|r Ваш ход.")
+    else
+        frame.message:SetText("Теперь ваш ход!")
+    end
+
+    frame.elapsed=0
+    frame:SetAlpha(1)
+    frame:Show()
+    frame:Raise()
+
+    local general=self.db and self.db.general
+    if general and general.soundEnabled==false then return end
+    local soundFile=(general and general.soundFile) or "Interface\\AddOns\\EPBossAuction\\sounds\\bid.ogg"
+    if type(PlaySoundFile)=="function" then
+        PlaySoundFile(soundFile)
     end
 end
 

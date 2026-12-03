@@ -199,12 +199,14 @@ function auction:Handle_CHESS_ACCEPT(rest,sender)
         return
     end
     self.chess.outgoing[id]=nil
-    if self:ChessStartAndAnnounce(id,sender,"w") then
-        self:Send("CHESS_START;"..id..";b","WHISPER",sender,0,nil,20)
+    local ownColor=math.random(2)==1 and "w" or "b"
+    local opponentColor=ownColor=="w" and "b" or "w"
+    if self:ChessStartAndAnnounce(id,sender,ownColor) then
+        self:Send("CHESS_START;"..id..";"..opponentColor,"WHISPER",sender,0,nil,20)
         -- Repeat status after START: the initial status can arrive before the
         -- invitee has created its game state.
         self:Send("CHESS_COMBAT;"..id..";0;0","WHISPER",sender,0,nil,20)
-        ChatNotice("Партия с "..sender.." началась. Вы играете белыми.")
+        ChatNotice("Партия с "..sender.." началась. Вы играете "..(ownColor=="w" and "белыми" or "чёрными")..".")
     else
         self:Send("CHESS_DECLINE;"..id..";unavailable","WHISPER",sender,0,nil,20)
     end
@@ -213,7 +215,7 @@ end
 function auction:Handle_CHESS_START(rest,sender)
     local id,color=rest:match("^([^;]+);([wb])$")
     local invite=id and self.chess.accepting[id]
-    if not invite or invite.owner~=sender or color~="b" then return end
+    if not invite or invite.owner~=sender or not color then return end
     if GetTime()-invite.created>30 then self.chess.accepting[id]=nil; return end
     self.chess.accepting[id]=nil
     if self.chess.game or InCombat() then
@@ -221,8 +223,8 @@ function auction:Handle_CHESS_START(rest,sender)
         ChatNotice("Вызов отменён: невозможно начать партию во время боя или другой игры.")
         return
     end
-    if self:ChessStartAndAnnounce(id,sender,"b") then
-        ChatNotice("Партия с "..sender.." началась. Вы играете чёрными.")
+    if self:ChessStartAndAnnounce(id,sender,color) then
+        ChatNotice("Партия с "..sender.." началась. Вы играете "..(color=="w" and "белыми" or "чёрными")..".")
     end
 end
 
@@ -333,6 +335,7 @@ function auction:Handle_CHESS_SYNC(rest,sender)
     local id,ply,seq,combat,fen=rest:match("^([^;]+);(%d+);(%d+);([01]);(.+)$")
     local game=self.chess and self.chess.game
     if not game or id~=game.id or sender~=game.opponent or game.ended then return end
+    local previousPly=game.ply or 0
     local ok=game.engine:load(fen)
     if not ok then ChatNotice("Не удалось принять синхронизацию доски."); return end
     game.ply=tonumber(ply)
@@ -340,6 +343,12 @@ function auction:Handle_CHESS_SYNC(rest,sender)
     game.ended=over
     game.result=over and result or nil
     game.endReason=over and reason or nil
+    -- If a move packet was missed while the game was paused, the sync still
+    -- produces the same opponent-turn notification exactly once.
+    if game.ply>previousPly and game.engine:turn()==game.color
+        and self.ChessShowOpponentMoveNotification then
+        self:ChessShowOpponentMoveNotification(game)
+    end
     seq=tonumber(seq)
     if game.remoteCombatSeq==nil or seq>game.remoteCombatSeq then
         game.remoteCombat=(combat=="1")

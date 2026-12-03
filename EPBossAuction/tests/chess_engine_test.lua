@@ -62,6 +62,16 @@ move(game,"a7","a8")
 board=game:board()
 check(board[1][1] and board[1][1].type=="q" and board[1][1].color=="w","default promotion is a queen")
 
+-- An explicit promotion choice must be respected for all four piece types.
+local promotionCases={{"q","q"},{"r","r"},{"b","b"},{"n","n"}}
+for _,case in ipairs(promotionCases) do
+    game=EPBossAuction.Chess("4k3/P7/8/8/8/8/8/4K3 w - - 0 1")
+    move(game,"a7","a8",case[1])
+    board=game:board()
+    check(board[1][1] and board[1][1].type==case[2] and board[1][1].color=="w",
+        "explicit "..case[1].." promotion is applied")
+end
+
 -- Fool's mate, checkmate and stalemate.
 game=EPBossAuction.Chess()
 move(game,"f2","f3"); move(game,"e7","e5")
