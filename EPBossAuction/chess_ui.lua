@@ -3,7 +3,12 @@ local auction=EPBossAuction
 
 local BOARD_SIZE=34
 local BOARD_GAP=2
-local PIECE_LETTERS={p="P",n="N",b="B",r="R",q="Q",k="K"}
+-- Unicode chess-piece glyphs replace temporary letter placeholders.
+local PIECE_GLYPHS={
+    w={k="♔",q="♕",r="♖",b="♗",n="♘",p="♙"},
+    b={k="♚",q="♛",r="♜",b="♝",n="♞",p="♟"}
+}
+local PIECE_FALLBACK={p="P",n="N",b="B",r="R",q="Q",k="K"}
 
 local function MakeChessButton(self,parent,label,width,handler)
     local button=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate")
@@ -56,6 +61,7 @@ function auction:CreateChessPanel(frame)
             button.displayC=displayC
             button.label=button:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
             button.label:SetPoint("CENTER",button,"CENTER",0,0)
+            button.label:SetFont("Fonts\\FRIZQT__.TTF",22,"OUTLINE")
             button:SetScript("OnClick",function(b)
                 if b.square then auction:ChessBoardClick(b.square) end
             end)
@@ -219,11 +225,13 @@ function auction:RefreshChessPanel()
 
         local piece=board[r] and board[r][c]
         if piece then
-            local letter=PIECE_LETTERS[piece.type] or "?"
-            if piece.color=="b" then letter=letter:lower() end
-            button.label:SetText(letter)
-            if piece.color=="w" then button.label:SetTextColor(1,0.94,0.80)
-            else button.label:SetTextColor(0.10,0.09,0.08) end
+            local glyph=PIECE_GLYPHS[piece.color] and PIECE_GLYPHS[piece.color][piece.type]
+            button.label:SetText(glyph or PIECE_FALLBACK[piece.type] or "?")
+            if piece.color=="w" then
+                button.label:SetTextColor(1.00,0.91,0.68)
+            else
+                button.label:SetTextColor(0.10,0.09,0.08)
+            end
         elseif legalTargets[squareName] then
             button.label:SetText("•")
             button.label:SetTextColor(0.20,0.90,0.30)

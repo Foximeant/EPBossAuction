@@ -352,8 +352,14 @@ function auction:ChessChatFilter(frame,event,msg,author,...)
     return false,msg,author,...
 end
 
+local CHESS_CHAT_FILTER_EVENTS = {
+    "CHAT_MSG_WHISPER",
+    "CHAT_MSG_WHISPER_INFORM"
+}
 if ChatFrame_AddMessageEventFilter then
-    ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER",auction.ChessChatFilter)
+    for _, event in ipairs(CHESS_CHAT_FILTER_EVENTS) do
+        ChatFrame_AddMessageEventFilter(event, auction.ChessChatFilter)
+    end
 end
 
 function auction:ChessOnLinkClick(link)
