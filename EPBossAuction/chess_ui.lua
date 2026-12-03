@@ -97,29 +97,30 @@ function auction:CreateChessPanel(frame)
     hint:SetText("Поиск среди игроков вашей гильдии и текущей группы.")
     self.chessPeerHint=hint
 
+    -- Scrollable peer list. The list grows with the number of online players;
+    -- the game status and action buttons remain fixed below the viewport.
+    local peerScroll=CreateFrame("ScrollFrame","EPBossAuctionChessPeersScroll",side,"UIPanelScrollFrameTemplate")
+    peerScroll:SetPoint("TOPLEFT",hint,"BOTTOMLEFT",0,-7)
+    peerScroll:SetPoint("TOPRIGHT",side,"TOPRIGHT",-26,0)
+    peerScroll:SetHeight(220)
+    self.chessPeerScroll=peerScroll
+
+    local peerContent=CreateFrame("Frame",nil,peerScroll)
+    peerContent:SetSize(205,1)
+    peerScroll:SetScrollChild(peerContent)
+    self.chessPeerContent=peerContent
     self.chessPeerRows={}
-    local previous=hint
-    for i=1,9 do
-        local row=CreateFrame("Frame",nil,side)
-        row:SetSize(225,23)
-        row:SetPoint("TOPLEFT",previous,"BOTTOMLEFT",0,-3)
-        local name=row:CreateFontString(nil,"OVERLAY","GameFontHighlight")
-        name:SetPoint("LEFT",row,"LEFT",2,0)
-        name:SetWidth(138)
-        name:SetJustifyH("LEFT")
-        row.nameText=name
-        local invite=MakeChessButton(self,row,"Вызвать",78,function()
-            if row.playerName then auction:ChessChallenge(row.playerName) end
-        end)
-        invite:SetPoint("RIGHT",row,"RIGHT",0,0)
-        row.inviteButton=invite
-        row:Hide()
-        self.chessPeerRows[i]=row
-        previous=row
+
+    local peerScrollBar=_G["EPBossAuctionChessPeersScrollScrollBar"]
+    if peerScrollBar then
+        peerScrollBar:ClearAllPoints()
+        peerScrollBar:SetPoint("TOPRIGHT",peerScroll,"TOPRIGHT",22,-17)
+        peerScrollBar:SetPoint("BOTTOMRIGHT",peerScroll,"BOTTOMRIGHT",22,17)
+        self:SkinScrollBar(peerScrollBar)
     end
 
     local gameTitle=side:CreateFontString(nil,"OVERLAY","GameFontNormal")
-    gameTitle:SetPoint("TOPLEFT",previous,"BOTTOMLEFT",0,-12)
+    gameTitle:SetPoint("TOPLEFT",peerScroll,"BOTTOMLEFT",0,-12)
     gameTitle:SetText("Текущая партия")
     self.chessGameTitle=gameTitle
 
@@ -157,6 +158,26 @@ function auction:CreateChessPanel(frame)
     self.chessPreview=self.Chess and self.Chess() or nil
     self:CreateChessInvitePopup()
     self:RefreshChessPanel()
+end
+
+function auction:CreateChessPeerRow(index)
+    local row=CreateFrame("Frame",nil,self.chessPeerContent)
+    row:SetSize(205,23)
+    row:SetPoint("TOPLEFT",self.chessPeerContent,"TOPLEFT",0,-(index-1)*26)
+
+    local name=row:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    name:SetPoint("LEFT",row,"LEFT",2,0)
+    name:SetWidth(112)
+    name:SetJustifyH("LEFT")
+    row.nameText=name
+
+    local invite=MakeChessButton(self,row,"Вызвать",78,function()
+        if row.playerName then auction:ChessChallenge(row.playerName) end
+    end)
+    invite:SetPoint("RIGHT",row,"RIGHT",0,0)
+    row.inviteButton=invite
+    row:Hide()
+    return row
 end
 
 function auction:ChessBoardClick(square)
@@ -311,17 +332,25 @@ function auction:RefreshChessPanel()
         if GetTime()-(peer.seen or 0)<=90 then peers[#peers+1]={name=name,peer=peer} end
     end
     table.sort(peers,function(a,b) return a.name<b.name end)
-    for i,row in ipairs(self.chessPeerRows or {}) do
+    for i=1,math.max(#peers,#(self.chessPeerRows or {})) do
         local item=peers[i]
+        local row=self.chessPeerRows[i]
         if item then
+            if not row then
+                row=self:CreateChessPeerRow(i)
+                self.chessPeerRows[i]=row
+            end
             row.playerName=item.name
             row.nameText:SetText(item.name)
             row.inviteButton:Enable(not game)
             row:Show()
-        else
+        elseif row then
             row.playerName=nil
             row:Hide()
         end
+    end
+    if self.chessPeerContent then
+        self.chessPeerContent:SetHeight(math.max(1,#peers*26))
     end
     if self.chessPeerHint and not state.scanId then
         self.chessPeerHint:SetText("Совместимых игроков онлайн: "..#peers..".")
