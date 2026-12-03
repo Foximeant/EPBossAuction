@@ -190,8 +190,22 @@ function auction:ChessClaimDraw()
     local reason,rule=game.engine:draw_claim_reason()
     if not rule then return false end
     game.drawClaimPending={ply=game.ply,rule=rule,reason=reason}
+    game.drawOffer=nil
+    if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
     self:Send("CHESS_DRAW_CLAIM;"..game.id..";"..game.ply..";"..rule,
         "WHISPER",game.opponent,0,nil,20)
+    local gameId,claimedPly,claimedRule=game.id,game.ply,rule
+    self:ScheduleTimer(function()
+        local current=auction.chess and auction.chess.game
+        local pending=current and current.drawClaimPending
+        if current and current.id==gameId and pending
+            and pending.ply==claimedPly and pending.rule==claimedRule then
+            current.drawClaimPending=nil
+            ChatNotice("Не удалось получить подтверждение технической ничьей. Запрашиваем синхронизацию.")
+            if auction.RefreshChessPanel then auction:RefreshChessPanel() end
+            auction:ChessRequestSync()
+        end
+    end,6)
     if self.RefreshChessPanel then self:RefreshChessPanel() end
     return true
 end
