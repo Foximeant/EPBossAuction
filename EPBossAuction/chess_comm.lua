@@ -414,14 +414,15 @@ function auction:Handle_CHESS_DRAW_DECLINE(rest,sender)
 end
 
 function auction:Handle_CHESS_DRAW_CLAIM(rest,sender)
-    local id,ply,rule=rest:match("^([^;]+);(%d+);(threefold|fifty)$")
+    local id,ply,rule=rest:match("^([^;]+);(%d+);([^;]+)$")
     local game=self.chess and self.chess.game
     ply=tonumber(ply)
     if not game or game.ended or id~=game.id or sender~=game.opponent
-        or ply~=game.ply or game.engine:turn()==game.color then return end
+        or ply~=game.ply or game.engine:turn()==game.color
+        or (rule~="threefold" and rule~="fifty") then return end
 
-    local valid=rule=="threefold" and game.engine:can_claim_threefold()
-        or rule=="fifty" and game.engine:can_claim_fifty_moves()
+    local valid=(rule=="threefold" and game.engine:can_claim_threefold())
+        or (rule=="fifty" and game.engine:can_claim_fifty_moves())
     if not valid then
         self:ChessRequestSync()
         return
