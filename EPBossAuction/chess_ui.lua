@@ -65,6 +65,12 @@ function auction:CreateChessPanel(frame)
             })
             button.displayR=displayR
             button.displayC=displayC
+            -- The last-move tint sits above the square color but below piece art.
+            button.lastMoveHighlight=button:CreateTexture(nil,"BORDER")
+            button.lastMoveHighlight:SetAllPoints(button)
+            button.lastMoveHighlight:SetTexture("Interface\\Buttons\\WHITE8x8")
+            button.lastMoveHighlight:SetBlendMode("BLEND")
+            button.lastMoveHighlight:Hide()
             button.pieceTexture=button:CreateTexture(nil,"ARTWORK")
             button.pieceTexture:SetPoint("CENTER",button,"CENTER",0,0)
             button.pieceTexture:SetSize(BOARD_SIZE-3,BOARD_SIZE-3)
@@ -327,6 +333,7 @@ function auction:RefreshChessPanel()
 
     local board=engine:board()
     local selected=self.chessSelected
+    local lastMove=game and game.lastMove or nil
     local currentStatus=engine:status()
     local checkSquare=(currentStatus=="check" or currentStatus=="checkmate") and engine:king_square(engine:turn()) or nil
     local legalTargets={}
@@ -346,6 +353,16 @@ function auction:RefreshChessPanel()
         local light=(dr+dc)%2==0
         if light then button:SetBackdropColor(0.76,0.70,0.56,1)
         else button:SetBackdropColor(0.27,0.23,0.20,1) end
+
+        if lastMove and squareName==lastMove.from then
+            button.lastMoveHighlight:SetVertexColor(1.00,0.72,0.12,0.42)
+            button.lastMoveHighlight:Show()
+        elseif lastMove and squareName==lastMove.to then
+            button.lastMoveHighlight:SetVertexColor(1.00,0.82,0.18,0.64)
+            button.lastMoveHighlight:Show()
+        else
+            button.lastMoveHighlight:Hide()
+        end
 
         if squareName==checkSquare then
             button:SetBackdropBorderColor(1.00,0.18,0.16,1)
