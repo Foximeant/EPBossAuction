@@ -154,7 +154,7 @@ end
 function auction:ChessOnCombatEvent(active)
     local game=self.chess and self.chess.game
     if not game or game.ended then return end
-    local now=active and true or InCombat()
+    local now=(active==true)
     local changed=(game.localCombat~=now)
     game.localCombat=now
     if changed then
@@ -354,7 +354,6 @@ end
 
 if ChatFrame_AddMessageEventFilter then
     ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER",auction.ChessChatFilter)
-    ChatFrame_AddMessageEventFilter("CHAT_MSG_WHISPER_INFORM",auction.ChessChatFilter)
 end
 
 function auction:ChessOnLinkClick(link)
