@@ -336,12 +336,13 @@ function auction:Handle_CHESS_SYNC(rest,sender)
     local game=self.chess and self.chess.game
     if not game or id~=game.id or sender~=game.opponent or game.ended then return end
     local previousPly=game.ply or 0
-    local ok=game.engine:load(fen)
+    local newPly=tonumber(ply)
+    local ok=game.engine:load(fen,true,newPly>previousPly)
     if not ok then ChatNotice("Не удалось принять синхронизацию доски."); return end
     -- The snapshot contains the board position, not the move that produced it.
     -- Clear any previous highlight rather than displaying stale coordinates.
     game.lastMove=nil
-    game.ply=tonumber(ply)
+    game.ply=newPly
     local over,result,reason=game.engine:game_over()
     game.ended=over
     game.result=over and result or nil
@@ -363,6 +364,72 @@ function auction:Handle_CHESS_SYNC(rest,sender)
     self.chessSelected=nil
     ChatNotice("Положение доски синхронизировано.")
     if self.RefreshChessPanel then self:RefreshChessPanel() end
+end
+
+function auction:Handle_CHESS_DRAW_OFFER(rest,sender)
+    local id,ply=rest:match("^([^;]+);(%d+)$")
+    local game=self.chess and self.chess.game
+    ply=tonumber(ply)
+    if not game or game.ended or id~=game.id or sender~=game.opponent or ply~=game.ply then return end
+    if game.engine:turn()~=game.color then return end
+
+    -- If both clients independently offered a draw for this position, both
+    -- players have already agreed to the same result.
+    if game.drawOffer and game.drawOffer.from=="local" and game.drawOffer.ply==ply then
+        self:Send("CHESS_DRAW_ACCEPT;"..id..";"..ply,"WHISPER",sender,0,nil,20)
+        self:ChessFinishDraw("Соглашение о ничьей")
+        ChatNotice("Ничья согласована.")
+        return
+    end
+
+    game.drawOffer={from="opponent",ply=ply}
+    if self.ChessShowDrawOfferPopup then
+        self:ChessShowDrawOfferPopup(sender,ply)
+    end
+    ChatNotice(sender.." предлагает ничью.")
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+end
+
+function auction:Handle_CHESS_DRAW_ACCEPT(rest,sender)
+    local id,ply=rest:match("^([^;]+);(%d+)$")
+    local game=self.chess and self.chess.game
+    ply=tonumber(ply)
+    if not game or game.ended or id~=game.id or sender~=game.opponent then return end
+    local offer=game.drawOffer
+    if not offer or offer.from~="local" or offer.ply~=ply or game.ply~=ply then return end
+    self:ChessFinishDraw("Соперник принял предложение ничьей")
+    ChatNotice("Соперник согласился на ничью.")
+end
+
+function auction:Handle_CHESS_DRAW_DECLINE(rest,sender)
+    local id,ply=rest:match("^([^;]+);(%d+)$")
+    local game=self.chess and self.chess.game
+    ply=tonumber(ply)
+    if not game or id~=game.id or sender~=game.opponent then return end
+    local offer=game.drawOffer
+    if not offer or offer.from~="local" or offer.ply~=ply then return end
+    game.drawOffer=nil
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+    ChatNotice(sender.." отклонил предложение ничьей.")
+end
+
+function auction:Handle_CHESS_DRAW_CLAIM(rest,sender)
+    local id,ply,rule=rest:match("^([^;]+);(%d+);(threefold|fifty)$")
+    local game=self.chess and self.chess.game
+    ply=tonumber(ply)
+    if not game or game.ended or id~=game.id or sender~=game.opponent
+        or ply~=game.ply or game.engine:turn()==game.color then return end
+
+    local valid=rule=="threefold" and game.engine:can_claim_threefold()
+        or rule=="fifty" and game.engine:can_claim_fifty_moves()
+    if not valid then
+        self:ChessRequestSync()
+        return
+    end
+
+    local reason=rule=="threefold" and "Троекратное повторение позиции" or "Правило 50 ходов"
+    self:ChessFinishDraw(reason)
+    ChatNotice(sender.." заявил ничью: "..reason..".")
 end
 
 function auction:Handle_CHESS_FINISH(rest,sender)
