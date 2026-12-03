@@ -424,13 +424,40 @@ function auction:Handle_CHESS_DRAW_CLAIM(rest,sender)
     local valid=(rule=="threefold" and game.engine:can_claim_threefold())
         or (rule=="fifty" and game.engine:can_claim_fifty_moves())
     if not valid then
-        self:ChessRequestSync()
+        self:Send("CHESS_DRAW_CLAIM_REJECT;"..id..";"..ply..";"..rule,
+            "WHISPER",sender,0,nil,20)
+        ChatNotice("Не удалось подтвердить техническую ничью соперника.")
         return
     end
 
     local reason=rule=="threefold" and "Троекратное повторение позиции" or "Правило 50 ходов"
+    self:Send("CHESS_DRAW_CLAIM_ACK;"..id..";"..ply..";"..rule,
+        "WHISPER",sender,0,nil,20)
     self:ChessFinishDraw(reason)
     ChatNotice(sender.." заявил ничью: "..reason..".")
+end
+
+function auction:Handle_CHESS_DRAW_CLAIM_ACK(rest,sender)
+    local id,ply,rule=rest:match("^([^;]+);(%d+);([^;]+)$")
+    local game=self.chess and self.chess.game
+    ply=tonumber(ply)
+    local pending=game and game.drawClaimPending
+    if not game or game.ended or id~=game.id or sender~=game.opponent
+        or not pending or pending.ply~=ply or pending.rule~=rule or game.ply~=ply then return end
+    self:ChessFinishDraw(pending.reason)
+    ChatNotice("Техническая ничья подтверждена соперником.")
+end
+
+function auction:Handle_CHESS_DRAW_CLAIM_REJECT(rest,sender)
+    local id,ply,rule=rest:match("^([^;]+);(%d+);([^;]+)$")
+    local game=self.chess and self.chess.game
+    ply=tonumber(ply)
+    local pending=game and game.drawClaimPending
+    if not game or game.ended or id~=game.id or sender~=game.opponent
+        or not pending or pending.ply~=ply or pending.rule~=rule then return end
+    game.drawClaimPending=nil
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+    ChatNotice("Соперник не подтвердил техническую ничью. Партия продолжается.")
 end
 
 function auction:Handle_CHESS_FINISH(rest,sender)
