@@ -9,6 +9,12 @@ local PIECE_ATLAS_POS={
     w={k={0,0},q={1,0},r={2,0},b={0,1},n={1,1},p={2,1}},
     b={k={0,2},q={1,2},r={2,2},b={0,3},n={1,3},p={2,3}}
 }
+local PROMOTION_CHOICES={
+    {type="q",label="Ферзь"},
+    {type="r",label="Ладья"},
+    {type="b",label="Слон"},
+    {type="n",label="Конь"}
+}
 
 local function MakeChessButton(self,parent,label,width,handler)
     local button=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate")
@@ -157,6 +163,7 @@ function auction:CreateChessPanel(frame)
 
     self.chessPreview=self.Chess and self.Chess() or nil
     self:CreateChessInvitePopup()
+    self:CreateChessPromotionPopup()
     self:RefreshChessPanel()
 end
 
@@ -182,7 +189,7 @@ end
 
 function auction:ChessBoardClick(square)
     local game=self.chess and self.chess.game
-    if not game or not self:ChessCanMove() then return end
+    if not game or not self:ChessCanMove() or self.chessPromotionPending then return end
     local selected=self.chessSelected
     local board=game.engine:board()
     local rank=tonumber(square:sub(2,2))
@@ -197,11 +204,19 @@ function auction:ChessBoardClick(square)
             return
         end
         local chosen
+        local promotionMove=false
         for _,move in ipairs(game.engine:moves({verbose=true})) do
-            if move.from==selected and move.to==square then chosen=move; break end
+            if move.from==selected and move.to==square then
+                if move.promotion then promotionMove=true
+                else chosen=move; break end
+            end
+        end
+        if promotionMove then
+            self:ChessShowPromotionChoice(selected,square)
+            return
         end
         if chosen then
-            self:ChessApplyLocalMove(selected,square,chosen.promotion)
+            self:ChessApplyLocalMove(selected,square,nil)
             self.chessSelected=nil
             self:RefreshChessPanel()
             return
@@ -210,6 +225,89 @@ function auction:ChessBoardClick(square)
 
     if piece and piece.color==game.color then self.chessSelected=square
     else self.chessSelected=nil end
+    self:RefreshChessPanel()
+end
+
+function auction:CreateChessPromotionPopup()
+    if self.chessPromotionPopup then return self.chessPromotionPopup end
+
+    local popup=CreateFrame("Frame","EPBossAuctionChessPromotionPopup",UIParent)
+    popup:SetSize(390,132)
+    popup:SetPoint("CENTER",UIParent,"CENTER",0,0)
+    popup:SetFrameStrata("DIALOG")
+    popup:EnableMouse(true)
+    if self.SetupWindow then self:SetupWindow(popup) end
+    if self.SkinPanel then self:SkinPanel(popup) end
+    popup:Hide()
+
+    local title=popup:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    title:SetPoint("TOP",popup,"TOP",0,-15)
+    title:SetText("Выберите фигуру для превращения")
+
+    local buttons={}
+    for i,choice in ipairs(PROMOTION_CHOICES) do
+        local promotionType=choice.type
+        local button=MakeChessButton(self,popup,choice.label,82,function()
+            local pending=popup.pending
+            if not pending then return end
+            popup.pending=nil
+            auction:ChessClosePromotionPopup()
+
+            local game=auction.chess and auction.chess.game
+            if not game or game.id~=pending.gameId or game.ply~=pending.ply then
+                auction.chessSelected=nil
+                auction:RefreshChessPanel()
+                return
+            end
+
+            local applied,err=auction:ChessApplyLocalMove(pending.from,pending.to,promotionType)
+            auction.chessSelected=nil
+            if not applied and DEFAULT_CHAT_FRAME then
+                DEFAULT_CHAT_FRAME:AddMessage("|cffff5555[EPBA Chess]|r "..tostring(err or "Не удалось выполнить превращение."))
+            end
+            auction:RefreshChessPanel()
+        end)
+        button:SetPoint("TOPLEFT",popup,"TOPLEFT",16+(i-1)*88,-48)
+        buttons[i]=button
+    end
+    popup.choiceButtons=buttons
+
+    local cancel=MakeChessButton(self,popup,"Отмена",78,function()
+        auction:ChessCancelPromotion()
+    end)
+    cancel:SetPoint("BOTTOM",popup,"BOTTOM",0,10)
+    popup.cancelButton=cancel
+
+    self.chessPromotionPopup=popup
+    return popup
+end
+
+function auction:ChessShowPromotionChoice(from,to)
+    local game=self.chess and self.chess.game
+    if not game or not self:ChessCanMove() then return false end
+
+    local popup=self.chessPromotionPopup or self:CreateChessPromotionPopup()
+    if not popup then return false end
+    local pending={from=from,to=to,gameId=game.id,ply=game.ply}
+    self.chessPromotionPending=pending
+    popup.pending=pending
+    popup:Show()
+    popup:Raise()
+    return true
+end
+
+function auction:ChessClosePromotionPopup()
+    self.chessPromotionPending=nil
+    local popup=self.chessPromotionPopup
+    if popup then
+        popup.pending=nil
+        if popup:IsShown() then popup:Hide() end
+    end
+end
+
+function auction:ChessCancelPromotion()
+    self:ChessClosePromotionPopup()
+    self.chessSelected=nil
     self:RefreshChessPanel()
 end
 
@@ -231,7 +329,7 @@ function auction:RefreshChessPanel()
     local currentStatus=engine:status()
     local checkSquare=(currentStatus=="check" or currentStatus=="checkmate") and engine:king_square(engine:turn()) or nil
     local legalTargets={}
-    if game and selected and self:ChessCanMove() then
+    if game and selected and self:ChessCanMove() and not self.chessPromotionPending then
         for _,move in ipairs(engine:moves({verbose=true})) do
             if move.from==selected then legalTargets[move.to]=true end
         end
@@ -279,7 +377,7 @@ function auction:RefreshChessPanel()
                 button.label:SetText("")
             end
         end
-        local enabled=game and self:ChessCanMove()
+        local enabled=game and self:ChessCanMove() and not self.chessPromotionPending
         button:EnableMouse(enabled and true or false)
         button:SetAlpha(enabled and 1 or 0.72)
     end
