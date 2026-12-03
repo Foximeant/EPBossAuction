@@ -190,6 +190,10 @@ local function pseudoMoves(s,side)
                         if inside(tr,tc) then
                             local target=b[tr][tc]
                             local ep=s.ep==square(tr,tc)
+                            if ep then
+                                local capturedRow=tr+(side=="w" and 1 or -1)
+                                ep=b[capturedRow][tc]==(enemy=="w" and "P" or "p")
+                            end
                             if (target and sideOf(target)==enemy) or ep then
                                 if tr==lastR then
                                     for _,pr in ipairs(PROMOTIONS) do add(r,c,tr,tc,{promotion=pr,ep=ep}) end
@@ -304,7 +308,6 @@ end
 -- These are unambiguously dead positions: bare kings, one minor piece
 -- only, or bishops confined to one square colour with no other material.
 local function isDeadPosition(s)
-    local bishops={}
     local minorCount=0
     local bishopSquareColor=nil
     local allBishopsSameColor=true
@@ -326,17 +329,9 @@ local function isDeadPosition(s)
         end
     end
     if minorCount<=1 then return true end
-    if minorCount>0 and #bishops==0 and allBishopsSameColor and bishopSquareColor~=nil then
-        -- All remaining material consists only of bishops on the same colour.
-        for r=1,8 do
-            for c=1,8 do
-                local piece=s.board[r][c]
-                if piece and kindOf(piece)=="n" then return false end
-            end
-        end
-        return true
-    end
-    return false
+    -- With bishops restricted to one square colour and no other material,
+    -- checkmate cannot be produced by any legal sequence.
+    return minorCount>1 and allBishopsSameColor and bishopSquareColor~=nil
 end
 
 local function newGame(startFen)
