@@ -150,6 +150,7 @@ function auction:CreateChessPanel(frame)
     end)
 
     self.chessPreview=self.Chess and self.Chess() or nil
+    self:CreateChessInvitePopup()
     self:RefreshChessPanel()
 end
 
@@ -293,5 +294,99 @@ function auction:RefreshChessPanel()
     end
     if self.chessPeerHint and not state.scanId then
         self.chessPeerHint:SetText("Совместимых игроков онлайн: "..#peers..".")
+    end
+end
+
+
+-- Branded invitation modal, shown when CHESS_INVITE is received through the addon protocol.
+function auction:CreateChessInvitePopup()
+    if self.chessInvitePopup then return self.chessInvitePopup end
+
+    local popup=CreateFrame("Frame","EPBossAuctionChessInvitePopup",UIParent)
+    popup:SetSize(340,154)
+    popup:SetPoint("CENTER",UIParent,"CENTER",0,75)
+    if self.SetupWindow then self:SetupWindow(popup) end
+    if self.SkinPanel then self:SkinPanel(popup) end
+    popup:SetMovable(true)
+    popup:EnableMouse(true)
+    popup:RegisterForDrag("LeftButton")
+    popup:SetScript("OnDragStart",popup.StartMoving)
+    popup:SetScript("OnDragStop",popup.StopMovingOrSizing)
+    popup:Hide()
+
+    local title=popup:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    title:SetPoint("TOP",popup,"TOP",0,-14)
+    title:SetTextColor(self.theme.colors.accent[1],self.theme.colors.accent[2],self.theme.colors.accent[3])
+    title:SetText("Шахматный вызов")
+
+    local message=popup:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    message:SetPoint("TOPLEFT",popup,"TOPLEFT",18,-48)
+    message:SetWidth(304)
+    message:SetJustifyH("CENTER")
+    message:SetText("Игрок приглашает вас сыграть в шахматы.")
+    popup.message=message
+
+    local accept=MakeChessButton(self,popup,"Принять",112,function()
+        local id,owner=popup.inviteId,popup.inviteOwner
+        if not id then return end
+        popup.choiceMade=true
+        auction:ChessAcceptInvite(id,owner)
+        popup:Hide()
+    end)
+    accept:SetPoint("BOTTOM",popup,"BOTTOM",-62,18)
+
+    local decline=MakeChessButton(self,popup,"Отклонить",112,function()
+        local id,owner=popup.inviteId,popup.inviteOwner
+        if not id then return end
+        popup.choiceMade=true
+        auction:ChessDeclineInvite(id,owner,"declined")
+        popup:Hide()
+    end)
+    decline:SetPoint("LEFT",accept,"RIGHT",12,0)
+
+    local close=CreateFrame("Button",nil,popup)
+    close:SetSize(20,20)
+    close:SetPoint("TOPRIGHT",popup,"TOPRIGHT",-8,-8)
+    close:SetNormalTexture("Interface\\\\Buttons\\\\UI-Panel-MinimizeButton-Up")
+    close:SetHighlightTexture("Interface\\\\Buttons\\\\UI-Panel-MinimizeButton-Highlight")
+    close:SetScript("OnClick",function()
+        local id,owner=popup.inviteId,popup.inviteOwner
+        popup.choiceMade=true
+        if id then auction:ChessDeclineInvite(id,owner,"declined") end
+        popup:Hide()
+    end)
+
+    popup:SetScript("OnHide",function(frame)
+        local id,owner=frame.inviteId,frame.inviteOwner
+        local shouldDecline=id and not frame.choiceMade
+        frame.inviteId=nil
+        frame.inviteOwner=nil
+        frame.choiceMade=false
+        if shouldDecline then auction:ChessDeclineInvite(id,owner,"declined",true) end
+    end)
+
+    self.chessInvitePopup=popup
+    return popup
+end
+
+function auction:ChessShowInvitePopup(id,owner)
+    local popup=self.chessInvitePopup or self:CreateChessInvitePopup()
+    if not popup then return false end
+    popup.inviteId=id
+    popup.inviteOwner=owner
+    popup.choiceMade=false
+    popup.message:SetText("|cffffd45c"..tostring(owner).."|r приглашает вас сыграть в шахматы.")
+    popup:Show()
+    popup:Raise()
+    return true
+end
+
+function auction:ChessCloseInvitePopup()
+    local popup=self.chessInvitePopup
+    if popup and popup:IsShown() then
+        popup.choiceMade=true
+        popup.inviteId=nil
+        popup.inviteOwner=nil
+        popup:Hide()
     end
 end

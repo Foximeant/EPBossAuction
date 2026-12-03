@@ -1,5 +1,7 @@
 -- EPBossAuction: chess discovery, invites and peer-to-peer protocol.
 local auction=EPBossAuction
+auction.chess = auction.chess or {}
+auction.chess.incoming = auction.chess.incoming or {}
 
 local function PlayerName()
     return UnitName("player") or ""
@@ -70,11 +72,26 @@ function auction:ChessChallenge(target)
     if type(target)~="string" or target=="" or IsSelf(target) then return end
     if self.chess.game then ChatNotice("Сначала завершите текущую партию."); return end
     if InCombat() then ChatNotice("Нельзя отправить вызов во время боя."); return end
+
+    local peer=self.chess.peers and self.chess.peers[target]
+    if not peer or GetTime()-(peer.seen or 0)>90 then
+        ChatNotice("Игрок отсутствует в актуальном списке. Обновите список соперников.")
+        self:ChessRefreshPeers()
+        return
+    end
+    for _,invite in pairs(self.chess.outgoing or {}) do
+        if invite.target==target and GetTime()-invite.created<90 then
+            ChatNotice("Вызов этому игроку уже отправлен.")
+            return
+        end
+    end
+
     local id=NewToken()
     self.chess.outgoing[id]={target=target,created=GetTime()}
-    local message="Вас вызывают на шахматную партию в EPBossAuction. Нажмите [Chess:"..id.."] чтобы принять вызов."
-    SendChatMessage(message,"WHISPER",nil,target)
-    ChatNotice("Вызов отправлен игроку "..target..".")
+    self:Send("CHESS_INVITE;"..id..";"..tostring(self.version or "unknown"),
+        "WHISPER",target,0,"CHESS_INVITE:"..target,15)
+    ChatNotice("Шахматный вызов отправлен игроку "..target.." через EPBossAuction.")
+
     self:ScheduleTimer(function()
         local invite=auction.chess and auction.chess.outgoing[id]
         if invite and GetTime()-invite.created>=90 then
@@ -85,17 +102,75 @@ function auction:ChessChallenge(target)
 end
 
 function auction:ChessAcceptInvite(id,owner)
-    if not id or not owner or owner=="" or IsSelf(owner) then return end
-    if self.chess.game then ChatNotice("Вы уже участвуете в шахматной партии."); return end
-    if InCombat() then ChatNotice("Нельзя принять вызов во время боя."); return end
-    self:ChessOpenTab()
+    local pending=self.chess and self.chess.incoming and self.chess.incoming[id]
+    if not pending or pending.owner~=owner then return false end
+    if GetTime()-pending.created>90 then
+        self.chess.incoming[id]=nil
+        self:ChessCloseInvitePopup()
+        ChatNotice("Срок действия приглашения истёк.")
+        return false
+    end
+    if self.chess.game or InCombat() then
+        self:ChessDeclineInvite(id,owner,"busy")
+        ChatNotice("Приглашение отклонено: вы уже заняты или находитесь в бою.")
+        return false
+    end
+
+    self.chess.incoming[id]=nil
     self.chess.accepting[id]={owner=owner,created=GetTime()}
-    self:Send("CHESS_ACCEPT;"..id,"WHISPER",owner,0,nil,20)
-    ChatNotice("Отправлено принятие вызова игроку "..owner..".")
+    self:ChessCloseInvitePopup()
+    self:Send("CHESS_ACCEPT;"..id,"WHISPER",owner,0,"CHESS_ACCEPT:"..id,20)
+    ChatNotice("Вы приняли шахматный вызов игрока "..owner..".")
     self:ScheduleTimer(function()
-        local pending=auction.chess and auction.chess.accepting[id]
-        if pending and GetTime()-pending.created>=30 then auction.chess.accepting[id]=nil end
+        local accepted=auction.chess and auction.chess.accepting[id]
+        if accepted and GetTime()-accepted.created>=30 then
+            auction.chess.accepting[id]=nil
+            ChatNotice("Время ожидания начала партии истекло.")
+        end
     end,31)
+    return true
+end
+
+function auction:ChessDeclineInvite(id,owner,reason,fromPopup)
+    local pending=self.chess and self.chess.incoming and self.chess.incoming[id]
+    if not pending or (owner and pending.owner~=owner) then return false end
+    owner=pending.owner
+    self.chess.incoming[id]=nil
+    self:Send("CHESS_DECLINE;"..id..";"..tostring(reason or "declined"),
+        "WHISPER",owner,0,"CHESS_DECLINE:"..id,20)
+    if not fromPopup then self:ChessCloseInvitePopup() end
+    ChatNotice("Вы отклонили шахматный вызов игрока "..owner..".")
+    return true
+end
+
+function auction:Handle_CHESS_INVITE(rest,sender)
+    local id,version=rest:match("^([%w]+);([^;]*)$")
+    if not id or not sender or sender=="" or IsSelf(sender) then return end
+    if self.chess.game or InCombat() then
+        self:Send("CHESS_DECLINE;"..id..";busy","WHISPER",sender,0,nil,20)
+        return
+    end
+    if next(self.chess.incoming) then
+        self:Send("CHESS_DECLINE;"..id..";already_invited","WHISPER",sender,0,nil,20)
+        return
+    end
+
+    self.chess.incoming[id]={owner=sender,version=version,created=GetTime()}
+    if not self:ChessShowInvitePopup(id,sender) then
+        self.chess.incoming[id]=nil
+        self:Send("CHESS_DECLINE;"..id..";ui_unavailable","WHISPER",sender,0,nil,20)
+        ChatNotice("Получен вызов от "..sender..", но окно приглашения не удалось открыть.")
+        return
+    end
+    ChatNotice("Игрок "..sender.." приглашает вас на шахматную партию.")
+    self:ScheduleTimer(function()
+        local pending=auction.chess and auction.chess.incoming[id]
+        if pending and GetTime()-pending.created>=90 then
+            auction.chess.incoming[id]=nil
+            auction:ChessCloseInvitePopup()
+            ChatNotice("Приглашение от "..sender.." истекло.")
+        end
+    end,91)
 end
 
 function auction:ChessStartAndAnnounce(id,opponent,color)
@@ -338,50 +413,4 @@ function auction:ChessLogout()
     end
 end
 
--- Turn [Chess:id] into a clickable accept link in incoming/outgoing whispers.
-local LINK_TYPE="epbachess"
-function auction:ChessChatFilter(frame,event,msg,author,...)
-    if (event=="CHAT_MSG_WHISPER" or event=="CHAT_MSG_WHISPER_INFORM")
-        and type(msg)=="string" and msg:find("[Chess:",1,true) then
-        local owner=(event=="CHAT_MSG_WHISPER_INFORM") and PlayerName() or author
-        local new,count=msg:gsub("%[Chess:([%w]+)%]",function(id)
-            return "|cff66ccff|H"..LINK_TYPE..":"..id..":"..tostring(owner).."|h[Принять шахматный вызов]|h|r"
-        end)
-        if count>0 then return false,new,author,... end
-    end
-    return false,msg,author,...
-end
-
-local CHESS_CHAT_FILTER_EVENTS = {
-    "CHAT_MSG_WHISPER",
-    "CHAT_MSG_WHISPER_INFORM"
-}
-if ChatFrame_AddMessageEventFilter then
-    for _, event in ipairs(CHESS_CHAT_FILTER_EVENTS) do
-        ChatFrame_AddMessageEventFilter(event, auction.ChessChatFilter)
-    end
-end
-
-function auction:ChessOnLinkClick(link)
-    local id,owner=link:match("^"..LINK_TYPE..":([%w]+):(.+)$")
-    if not id then return end
-    if ItemRefTooltip then ItemRefTooltip:Hide() end
-    if IsModifiedClick and IsModifiedClick() then
-        local box=ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
-        if box then
-            local value=box:GetText()
-            local clean=value:gsub("|c%x%x%x%x%x%x%x%x|H"..LINK_TYPE..":[^|]*|h(.-)|h|r","%1")
-            if clean~=value then box:SetText(clean) end
-        end
-        return
-    end
-    self:ChessAcceptInvite(id,owner)
-end
-
-if hooksecurefunc then
-    hooksecurefunc("SetItemRef",function(link)
-        if type(link)=="string" and link:sub(1,#LINK_TYPE+1)==LINK_TYPE..":" then
-            auction:ChessOnLinkClick(link)
-        end
-    end)
-end
+-- Chess invitations use addon messages only; no chat filters or item-link hooks are registered.
