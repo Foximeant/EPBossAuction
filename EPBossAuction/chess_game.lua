@@ -55,6 +55,7 @@ function auction:ChessStartGame(id, opponent, color)
     }
     self.chess.game=game
     self.chessSelected=nil
+    if self.ChessClosePromotionPopup then self:ChessClosePromotionPopup() end
     if self.frame then
         self.frame:Show()
         if self.ShowMainTab then self:ShowMainTab("chess") end
@@ -132,6 +133,7 @@ function auction:ChessClearGame(message)
     game.ended=true
     self.chess.game=nil
     self.chessSelected=nil
+    if self.ChessClosePromotionPopup then self:ChessClosePromotionPopup() end
     if self.RefreshChessPanel then self:RefreshChessPanel() end
     if message and DEFAULT_CHAT_FRAME then
         DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[EPBA Chess]|r "..message)
