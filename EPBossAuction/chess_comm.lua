@@ -338,6 +338,9 @@ function auction:Handle_CHESS_SYNC(rest,sender)
     local previousPly=game.ply or 0
     local ok=game.engine:load(fen)
     if not ok then ChatNotice("Не удалось принять синхронизацию доски."); return end
+    -- The snapshot contains the board position, not the move that produced it.
+    -- Clear any previous highlight rather than displaying stale coordinates.
+    game.lastMove=nil
     game.ply=tonumber(ply)
     local over,result,reason=game.engine:game_over()
     game.ended=over
