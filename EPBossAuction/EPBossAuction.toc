@@ -1,7 +1,7 @@
 ## Interface: 30300, 50400
 ## Title: EPBossAuction
 ## Author: Demissa
-## Version: 4.1.0
+## Version: 4.1.2
 ## Notes: Таблица ставок ЕП
 ## SavedVariables: EPBossAuctionDB
 ## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction
