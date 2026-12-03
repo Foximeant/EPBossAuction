@@ -1,6 +1,16 @@
 # Chess piece textures
 
-- `pieces.svg` is the editable 4x4 vector atlas.
-- `pieces.tga` is the transparent 128x128 RGBA texture loaded by the chess UI.
+The chess board uses the transparent TGA atlas `pieces.tga` at runtime.
 
-GitHub Actions renders the SVG to a 32-bit RLE TGA when code is pushed to `feature/chess-test-mvp` or `main`. Cell order: white king/queen/rook, white bishop/knight/pawn, black king/queen/rook, black bishop/knight/pawn. The fourth column is intentionally blank.
+- `pieces.tga`: 256x256 RGBA atlas, 4x4 cells (64x64 each), loaded by `chess_ui.lua`.
+- `white_*.tga` and `black_*.tga`: twelve individual transparent 128x128 piece images, included for alternate UI layouts and future skins.
+- `preview.jpg`: visual reference sheet.
+- `pieces.svg`: earlier editable vector draft; the shipped game texture is the TGA atlas.
+
+Atlas cell order, from the top-left:
+1. White king, queen, rook, blank
+2. White bishop, knight, pawn, blank
+3. Black king, queen, rook, blank
+4. Black bishop, knight, pawn, blank
+
+The atlas is loaded from `Interface\\AddOns\\EPBossAuction\\media\\chess\\pieces.tga`.
