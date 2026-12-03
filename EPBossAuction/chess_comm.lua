@@ -199,12 +199,14 @@ function auction:Handle_CHESS_ACCEPT(rest,sender)
         return
     end
     self.chess.outgoing[id]=nil
-    if self:ChessStartAndAnnounce(id,sender,"w") then
-        self:Send("CHESS_START;"..id..";b","WHISPER",sender,0,nil,20)
+    local ownColor=math.random(2)==1 and "w" or "b"
+    local opponentColor=ownColor=="w" and "b" or "w"
+    if self:ChessStartAndAnnounce(id,sender,ownColor) then
+        self:Send("CHESS_START;"..id..";"..opponentColor,"WHISPER",sender,0,nil,20)
         -- Repeat status after START: the initial status can arrive before the
         -- invitee has created its game state.
         self:Send("CHESS_COMBAT;"..id..";0;0","WHISPER",sender,0,nil,20)
-        ChatNotice("Партия с "..sender.." началась. Вы играете белыми.")
+        ChatNotice("Партия с "..sender.." началась. Вы играете "..(ownColor=="w" and "белыми" or "чёрными")..".")
     else
         self:Send("CHESS_DECLINE;"..id..";unavailable","WHISPER",sender,0,nil,20)
     end
@@ -213,7 +215,7 @@ end
 function auction:Handle_CHESS_START(rest,sender)
     local id,color=rest:match("^([^;]+);([wb])$")
     local invite=id and self.chess.accepting[id]
-    if not invite or invite.owner~=sender or color~="b" then return end
+    if not invite or invite.owner~=sender or not color then return end
     if GetTime()-invite.created>30 then self.chess.accepting[id]=nil; return end
     self.chess.accepting[id]=nil
     if self.chess.game or InCombat() then
@@ -221,8 +223,8 @@ function auction:Handle_CHESS_START(rest,sender)
         ChatNotice("Вызов отменён: невозможно начать партию во время боя или другой игры.")
         return
     end
-    if self:ChessStartAndAnnounce(id,sender,"b") then
-        ChatNotice("Партия с "..sender.." началась. Вы играете чёрными.")
+    if self:ChessStartAndAnnounce(id,sender,color) then
+        ChatNotice("Партия с "..sender.." началась. Вы играете "..(color=="w" and "белыми" or "чёрными")..".")
     end
 end
 
