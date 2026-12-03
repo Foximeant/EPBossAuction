@@ -66,7 +66,7 @@ end
 
 function auction:ChessCanMove()
     local game=self.chess and self.chess.game
-    if not game or game.ended or self:ChessIsPaused() then return false end
+    if not game or game.ended or game.drawClaimPending or self:ChessIsPaused() then return false end
     return game.engine:turn()==game.color
 end
 
@@ -164,6 +164,7 @@ function auction:ChessFinishDraw(reason)
     game.result="1/2-1/2"
     game.endReason=reason or "Ничья"
     game.drawOffer=nil
+    game.drawClaimPending=nil
     if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
     if self.RefreshChessPanel then self:RefreshChessPanel() end
     return true
@@ -188,13 +189,9 @@ function auction:ChessClaimDraw()
     if not game or game.ended or not self:ChessCanMove() then return false end
     local reason,rule=game.engine:draw_claim_reason()
     if not rule then return false end
-    game.ended=true
-    game.result="1/2-1/2"
-    game.endReason=reason
-    game.drawOffer=nil
+    game.drawClaimPending={ply=game.ply,rule=rule,reason=reason}
     self:Send("CHESS_DRAW_CLAIM;"..game.id..";"..game.ply..";"..rule,
         "WHISPER",game.opponent,0,nil,20)
-    if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
     if self.RefreshChessPanel then self:RefreshChessPanel() end
     return true
 end
