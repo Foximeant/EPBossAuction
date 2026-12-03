@@ -336,6 +336,10 @@ function auction:Handle_CHESS_SYNC(rest,sender)
     local ok=game.engine:load(fen)
     if not ok then ChatNotice("Не удалось принять синхронизацию доски."); return end
     game.ply=tonumber(ply)
+    local over,result,reason=game.engine:game_over()
+    game.ended=over
+    game.result=over and result or nil
+    game.endReason=over and reason or nil
     seq=tonumber(seq)
     if game.remoteCombatSeq==nil or seq>game.remoteCombatSeq then
         game.remoteCombat=(combat=="1")

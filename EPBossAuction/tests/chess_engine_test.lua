@@ -73,6 +73,45 @@ game=EPBossAuction.Chess("k7/8/1QK5/8/8/8/8/8 b - - 0 1")
 over,result,reason=game:game_over()
 check(over and result=="1/2-1/2" and reason=="Пат","stalemate is detected")
 
+-- Explicit check detection without checkmate.
+game=EPBossAuction.Chess("4k3/8/8/8/8/8/4Q3/4K3 b - - 0 1")
+check(game:in_check(),"black king is detected in check")
+check(not game:in_checkmate(),"a legal escape means this is not mate")
+check(game:status()=="check","status API reports check")
+check(game:king_square("b")=="e8","king square is exposed for the UI")
+check(game:is_square_attacked("e8","w"),"queen attack on the king square is detected")
+
+-- A king cannot capture a protected queen or move onto an attacked square.
+game=EPBossAuction.Chess("4r1k1/8/8/8/8/8/4q3/4K3 w - - 0 1")
+check(game:in_check(),"white king is checked by the adjacent queen")
+check(game:is_square_attacked("e2","b"),"black rook protects the queen square")
+check(not containsMove(game:moves({verbose=true}),"e1","e2"),
+    "king cannot capture the queen because the square is protected by a rook")
+check(game:move({from="e1",to="e2"})==nil,"illegal king capture of defended queen is rejected")
+
+-- Capturing an undefended queen with the king is legal in chess.
+game=EPBossAuction.Chess("6k1/8/8/8/8/8/4q3/4K3 w - - 0 1")
+check(not game:is_square_attacked("e2","b"),"the enemy queen square is undefended")
+move(game,"e1","e2")
+board=game:board()
+check(board[7][5] and board[7][5].type=="k" and board[7][5].color=="w",
+    "king may capture an undefended queen")
+
+-- A pinned piece cannot move away and expose its own king to check.
+game=EPBossAuction.Chess("k3r3/8/8/8/8/8/4R3/4K3 w - - 0 1")
+check(not game:in_check(),"the white rook currently blocks the attack on its king")
+check(game:move({from="e2",to="d2"})==nil,
+    "pinned rook cannot move away and expose the king")
+move(game,"e2","e3")
+
+-- Fool's mate must be reported as checkmate, not only a generic game over.
+game=EPBossAuction.Chess()
+move(game,"f2","f3"); move(game,"e7","e5")
+move(game,"g2","g4"); move(game,"d8","h4")
+check(game:in_check(),"fool's mate position is check")
+check(game:in_checkmate(),"fool's mate is a checkmate")
+check(game:status()=="checkmate","status API reports checkmate")
+
 -- Fifty-move rule.
 game=EPBossAuction.Chess("4k3/8/8/8/8/8/8/4K3 w - - 100 51")
 over,result,reason=game:game_over()

@@ -72,20 +72,27 @@ end
 function auction:ChessApplyLocalMove(from,to,promotion)
     local game=self.chess and self.chess.game
     if not game or not self:ChessCanMove() then return false,"Сейчас ходить нельзя" end
+
     local move=game.engine:move({from=from,to=to,promotion=promotion})
     if not move then return false,"Недопустимый ход" end
+
     game.ply=game.ply+1
-    if self.RefreshChessPanel then self:RefreshChessPanel() end
     local over,result,reason=game.engine:game_over()
     if over then
         game.ended=true
+        game.result=result
+        game.endReason=reason
+    end
+
+    -- The final move must reach the opponent before the terminal notification.
+    self:Send("CHESS_MOVE;"..game.id..";"..game.ply..";"..move.from..";"..move.to..";"..(move.promotion or "-"),
+        "WHISPER",game.opponent,0,nil,20)
+    if over then
         self:Send("CHESS_FINISH;"..game.id..";"..game.ply..";"..tostring(result)..";"..tostring(reason or "game over"),
             "WHISPER",game.opponent,0,nil,20)
-        if self.RefreshChessPanel then self:RefreshChessPanel() end
-    else
-        self:Send("CHESS_MOVE;"..game.id..";"..game.ply..";"..move.from..";"..move.to..";"..(move.promotion or "-"),
-            "WHISPER",game.opponent,0,nil,20)
     end
+
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
     return true
 end
 
@@ -100,19 +107,22 @@ function auction:ChessApplyRemoteMove(id,ply,from,to,promotion,sender)
         self:ChessRequestSync()
         return false
     end
+
     local move=game.engine:move({from=from,to=to,promotion=promotion~="-" and promotion or nil})
     if not move then
         self:ChessRequestSync()
         return false
     end
+
     game.ply=tonumber(ply)
     game.lastSeen=GetTime()
-    if self.RefreshChessPanel then self:RefreshChessPanel() end
     local over,result,reason=game.engine:game_over()
     if over then
         game.ended=true
-        if self.RefreshChessPanel then self:RefreshChessPanel() end
+        game.result=result
+        game.endReason=reason
     end
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
     return true
 end
 

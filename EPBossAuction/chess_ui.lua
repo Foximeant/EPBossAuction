@@ -207,6 +207,8 @@ function auction:RefreshChessPanel()
 
     local board=engine:board()
     local selected=self.chessSelected
+    local currentStatus=engine:status()
+    local checkSquare=(currentStatus=="check" or currentStatus=="checkmate") and engine:king_square(engine:turn()) or nil
     local legalTargets={}
     if game and selected and self:ChessCanMove() then
         for _,move in ipairs(engine:moves({verbose=true})) do
@@ -225,9 +227,15 @@ function auction:RefreshChessPanel()
         if light then button:SetBackdropColor(0.76,0.70,0.56,1)
         else button:SetBackdropColor(0.27,0.23,0.20,1) end
 
-        if selected==squareName then button:SetBackdropBorderColor(1,0.78,0.12,1)
-        elseif legalTargets[squareName] then button:SetBackdropBorderColor(0.20,0.82,0.30,1)
-        else button:SetBackdropBorderColor(0.06,0.06,0.06,1) end
+        if squareName==checkSquare then
+            button:SetBackdropBorderColor(1.00,0.18,0.16,1)
+        elseif selected==squareName then
+            button:SetBackdropBorderColor(1,0.78,0.12,1)
+        elseif legalTargets[squareName] then
+            button:SetBackdropBorderColor(0.20,0.82,0.30,1)
+        else
+            button:SetBackdropBorderColor(0.06,0.06,0.06,1)
+        end
 
         local piece=board[r] and board[r][c]
         if piece then
@@ -260,16 +268,28 @@ function auction:RefreshChessPanel()
         local turnColor=engine:turn()=="w" and "Белые" or "Чёрные"
         local pause=self:ChessPausedReason()
         if game.ended then
-            self.chessStatusText:SetText("|cffffd45cПартия завершена:|r "..tostring(game.endReason or game.result or "конец игры"))
+            if game.endReason=="Мат" then
+                local winner=game.result=="1-0" and "белые" or (game.result=="0-1" and "чёрные" or "не определён")
+                self.chessStatusText:SetText("|cffff4545МАТ!|r Победили "..winner..".")
+            else
+                self.chessStatusText:SetText("|cffffd45cПартия завершена:|r "..tostring(game.endReason or game.result or "конец игры"))
+            end
         elseif pause then
-            self.chessStatusText:SetText("|cffffaa33Пауза:|r "..pause)
+            local suffix=currentStatus=="check" and " На доске шах." or ""
+            self.chessStatusText:SetText("|cffffaa33Пауза:|r "..pause..suffix)
+        elseif currentStatus=="check" then
+            self.chessStatusText:SetText("|cffff4545ШАХ!|r "..turnColor.." под шахом. Нужно защитить короля.")
         elseif engine:turn()==game.color then
             self.chessStatusText:SetText("Ваш ход. Вы играете за "..myColor..".")
         else
             self.chessStatusText:SetText("Ход соперника. Вы играете за "..myColor..".")
         end
+        local boardState="Игра продолжается"
+        if game.ended and game.endReason=="Мат" then boardState="Мат"
+        elseif game.ended and game.endReason=="Пат" then boardState="Пат"
+        elseif currentStatus=="check" then boardState="ШАХ" end
         self.chessGameInfo:SetText("Соперник: "..tostring(game.opponent)..
-            "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor.."\nХодов: "..tostring(game.ply))
+            "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor.."\nСтатус: "..boardState.."\nХодов: "..tostring(game.ply))
         self.chessSyncButton:Enable()
         if game.ended then
             self.chessResignButton:SetText("Закрыть")

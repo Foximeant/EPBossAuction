@@ -305,9 +305,43 @@ local function newGame(startFen)
         end
         return out
     end
-    function obj:in_check() return inCheck(state,state.turn) end
-    function obj:in_checkmate() return inCheck(state,state.turn) and #legalMoves(state,state.turn)==0 end
-    function obj:in_stalemate() return not inCheck(state,state.turn) and #legalMoves(state,state.turn)==0 end
+    function obj:in_check(side)
+        return inCheck(state,side or state.turn)
+    end
+    function obj:in_checkmate(side)
+        side=side or state.turn
+        return inCheck(state,side) and #legalMoves(state,side)==0
+    end
+    function obj:in_stalemate(side)
+        side=side or state.turn
+        return not inCheck(state,side) and #legalMoves(state,side)==0
+    end
+    function obj:is_square_attacked(name,by)
+        local r,c=coords(name)
+        if not r or (by~="w" and by~="b") then return false end
+        return isAttacked(state,r,c,by)
+    end
+    function obj:king_square(side)
+        side=side or state.turn
+        local king=side=="w" and "K" or "k"
+        for r=1,8 do
+            for c=1,8 do
+                if state.board[r][c]==king then return square(r,c) end
+            end
+        end
+        return nil
+    end
+    function obj:status(side)
+        side=side or state.turn
+        local checked=inCheck(state,side)
+        local count=#legalMoves(state,side)
+        if count==0 then
+            if checked then return "checkmate" end
+            return "stalemate"
+        end
+        if checked then return "check" end
+        return "active"
+    end
     function obj:moves(options)
         local list=legalMoves(state,state.turn)
         if options and options.verbose then return list end
