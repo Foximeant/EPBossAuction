@@ -498,6 +498,8 @@ function auction:RefreshChessPanel()
         elseif pause then
             local suffix=currentStatus=="check" and " На доске шах." or ""
             self.chessStatusText:SetText("|cffffaa33Пауза:|r "..pause..suffix)
+        elseif game.drawClaimPending then
+            self.chessStatusText:SetText("Проверяем техническую ничью с соперником.")
         elseif currentStatus=="check" then
             self.chessStatusText:SetText("|cffff4545ШАХ!|r "..turnColor.." под шахом. Нужно защитить короля.")
         elseif engine:turn()==game.color then
