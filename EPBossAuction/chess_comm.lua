@@ -335,6 +335,7 @@ function auction:Handle_CHESS_SYNC(rest,sender)
     local id,ply,seq,combat,fen=rest:match("^([^;]+);(%d+);(%d+);([01]);(.+)$")
     local game=self.chess and self.chess.game
     if not game or id~=game.id or sender~=game.opponent or game.ended then return end
+    local previousPly=game.ply or 0
     local ok=game.engine:load(fen)
     if not ok then ChatNotice("Не удалось принять синхронизацию доски."); return end
     game.ply=tonumber(ply)
@@ -342,6 +343,12 @@ function auction:Handle_CHESS_SYNC(rest,sender)
     game.ended=over
     game.result=over and result or nil
     game.endReason=over and reason or nil
+    -- If a move packet was missed while the game was paused, the sync still
+    -- produces the same opponent-turn notification exactly once.
+    if game.ply>previousPly and game.engine:turn()==game.color
+        and self.ChessShowOpponentMoveNotification then
+        self:ChessShowOpponentMoveNotification(game)
+    end
     seq=tonumber(seq)
     if game.remoteCombatSeq==nil or seq>game.remoteCombatSeq then
         game.remoteCombat=(combat=="1")
