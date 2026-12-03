@@ -457,6 +457,93 @@ function auction:RefreshChessPanel()
 end
 
 
+-- Center-screen audiovisual notice shown when the opponent completes a move.
+function auction:CreateChessMoveNotification()
+    if self.chessMoveNotification then return self.chessMoveNotification end
+
+    local frame=CreateFrame("Frame","EPBossAuctionChessMoveNotification",UIParent)
+    frame:SetSize(460,112)
+    frame:SetPoint("CENTER",UIParent,"CENTER",0,35)
+    frame:SetFrameStrata("DIALOG")
+    frame:EnableMouse(false)
+    if frame.SetBackdrop then
+        frame:SetBackdrop({
+            bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
+            edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",
+            tile=true,tileSize=32,edgeSize=24,
+            insets={left=6,right=6,top=6,bottom=6}
+        })
+        frame:SetBackdropColor(0.035,0.045,0.065,0.96)
+    end
+    frame:Hide()
+
+    local title=frame:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    title:SetPoint("TOP",frame,"TOP",0,-25)
+    title:SetWidth(420)
+    title:SetJustifyH("CENTER")
+    title:SetFont("Fonts\\FRIZQT__.TTF",22,"OUTLINE")
+    title:SetTextColor(1,0.82,0.30)
+    title:SetText("Соперник сделал ход")
+    frame.title=title
+
+    local message=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightLarge")
+    message:SetPoint("TOP",title,"BOTTOM",0,-9)
+    message:SetWidth(420)
+    message:SetJustifyH("CENTER")
+    message:SetText("Теперь ваш ход!")
+    frame.message=message
+
+    frame.elapsed=0
+    frame:SetScript("OnUpdate",function(self,elapsed)
+        if not self:IsShown() then return end
+        self.elapsed=(self.elapsed or 0)+elapsed
+        if self.elapsed>=3.8 then
+            self:Hide()
+            self:SetAlpha(1)
+        elseif self.elapsed>=3.0 then
+            self:SetAlpha(1-(self.elapsed-3.0)/0.8)
+        else
+            self:SetAlpha(1)
+        end
+    end)
+
+    self.chessMoveNotification=frame
+    return frame
+end
+
+function auction:ChessShowOpponentMoveNotification(game)
+    if not game then return end
+    local frame=self.chessMoveNotification or self:CreateChessMoveNotification()
+    if not frame then return end
+
+    frame.title:SetText(tostring(game.opponent or "Соперник").." сделал ход")
+    local status=game.engine:status()
+    if game.ended then
+        if game.endReason=="Мат" then
+            frame.message:SetText("Мат! Партия завершена.")
+        else
+            frame.message:SetText("Партия завершена: "..tostring(game.endReason or game.result or "конец игры"))
+        end
+    elseif status=="check" then
+        frame.message:SetText("|cffff4545Шах!|r Ваш ход.")
+    else
+        frame.message:SetText("Теперь ваш ход!")
+    end
+
+    frame.elapsed=0
+    frame:SetAlpha(1)
+    frame:Show()
+    frame:Raise()
+
+    local general=self.db and self.db.general
+    if general and general.soundEnabled==false then return end
+    local soundFile=(general and general.soundFile) or "Interface\\AddOns\\EPBossAuction\\sounds\\bid.ogg"
+    if type(PlaySoundFile)=="function" then
+        PlaySoundFile(soundFile)
+    end
+end
+
+
 -- Branded invitation modal, shown when CHESS_INVITE is received through the addon protocol.
 function auction:CreateChessInvitePopup()
     if self.chessInvitePopup then return self.chessInvitePopup end
