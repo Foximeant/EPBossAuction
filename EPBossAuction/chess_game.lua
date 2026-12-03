@@ -201,7 +201,9 @@ function auction:ChessClaimDraw()
         if current and current.id==gameId and pending
             and pending.ply==claimedPly and pending.rule==claimedRule then
             current.drawClaimPending=nil
-            ChatNotice("Не удалось получить подтверждение технической ничьей. Запрашиваем синхронизацию.")
+            if DEFAULT_CHAT_FRAME then
+                DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[EPBA Chess]|r Не удалось получить подтверждение технической ничьей. Запрашиваем синхронизацию.")
+            end
             if auction.RefreshChessPanel then auction:RefreshChessPanel() end
             auction:ChessRequestSync()
         end
