@@ -123,6 +123,9 @@ function auction:ChessApplyRemoteMove(id,ply,from,to,promotion,sender)
         game.result=result
         game.endReason=reason
     end
+    if self.ChessShowOpponentMoveNotification then
+        self:ChessShowOpponentMoveNotification(game)
+    end
     if self.RefreshChessPanel then self:RefreshChessPanel() end
     return true
 end
