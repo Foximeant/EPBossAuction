@@ -254,12 +254,14 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
     -- автосейв (InitAutoSave, раз в 10 сек) не успел сработать.
     elseif event == "PLAYER_LOGOUT" then
         if auction.fullyLoaded then
+            if auction.ChessLogout then auction:ChessLogout() end
             auction:SaveData()
             auction:Debug("Сохранение при выходе")
         end
 
     -- Вышли из боя — показываем отложенное уведомление о новой версии (comm.lua)
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if auction.ChessOnCombatEvent then auction:ChessOnCombatEvent(false) end
         if auction.fullyLoaded then
             auction:FlushPendingUpdatePopup()
             -- Окно, спрятанное на время боя (настройка «Прятать окно в бою»), возвращаем
@@ -270,6 +272,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         end
 
     elseif event == "PLAYER_REGEN_DISABLED" then
+        if auction.ChessOnCombatEvent then auction:ChessOnCombatEvent(true) end
         if auction.fullyLoaded and auction.db.window.hideInCombat and auction.frame and auction.frame:IsShown() then
             auction.hiddenByCombat = true
             auction.frame:Hide()

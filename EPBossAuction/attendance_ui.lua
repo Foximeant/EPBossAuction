@@ -87,6 +87,7 @@ function auction:CreateAttendanceUI(frame)
     self:CreateStatsPanel(frame)      -- вкладка «Статистика» (stats_ui.lua)
     self:CreateFavoritesPanel(frame)  -- вкладка «Избранные предметы» (favorites.lua)
     self:CreateBisPanel(frame)        -- вкладка «BiS» (bis_ui.lua)
+    self:CreateChessPanel(frame)       -- вкладка «Шахматы» (chess_ui.lua)
     self.activeTab = "bids"
     self:UpdateMainTabs()
 end
@@ -108,8 +109,8 @@ local TAB_FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 -- desc — краткое пояснение вкладки (вторая строка тултипа, как у кнопок шапки).
 -- Вкладки, доступные всем игрокам (остальные — только с доступом к Attendance), и вкладки,
 -- повторный клик по которым возвращает на «Ставки» (у игроков без доступа других вкладок нет).
-local PUBLIC_TABS = { bids = true, settings = true, bis = true, favorites = true }
-local TOGGLE_TABS = { settings = true, bis = true, favorites = true }
+local PUBLIC_TABS = { bids = true, settings = true, bis = true, favorites = true, chess = true }
+local TOGGLE_TABS = { settings = true, bis = true, favorites = true, chess = true }
 
 local TAB_DEFS = {
     { key = "bids",       label = "Ставки",     icon = "Interface\\Icons\\INV_Misc_Coin_01",
@@ -124,6 +125,8 @@ local TAB_DEFS = {
       desc = "Все предметы, отмеченные звёздочкой, со всех боссов сразу: ставки на них и возможность поставить прямо отсюда" },
     { key = "bis",        label = "BiS-листы",  icon = "Interface\\Icons\\INV_Helmet_01",
       desc = "Конструктор BiS-листов: лучшие предметы по слотам для класса и специализации, заметки, экспорт и импорт" },
+    { key = "chess",      label = "Шахматы",   icon = "Interface\\Icons\\INV_Misc_ChessBoard",
+      desc = "Шахматные партии один на один с игроками EPBossAuction" },
     { key = "settings",   label = "Настройки",  icon = "Interface\\Icons\\INV_Misc_Gear_01",
       desc = "Окно, миникарта, вид таблицы, звук, правила рейда" },
 }
@@ -270,7 +273,7 @@ function auction:ShowMainTab(tab)
     end
 
     -- Прячем панели всех остальных вкладок
-    local panels = { attendance = self.attendancePanel, reserve = self.reservePanel, stats = self.statsPanel, favorites = self.favPanel, bis = self.bisPanel, settings = self.settingsPanel }
+    local panels = { attendance = self.attendancePanel, reserve = self.reservePanel, stats = self.statsPanel, favorites = self.favPanel, bis = self.bisPanel, chess = self.chessPanel, settings = self.settingsPanel }
     for key, panel in pairs(panels) do
         if key ~= tab and panel then panel:Hide() end
     end
@@ -295,6 +298,9 @@ function auction:ShowMainTab(tab)
         elseif tab == "bis" then
             self.bisPanel:Show()
             self:RefreshBis()
+        elseif tab == "chess" then
+            if self.chessPanel then self.chessPanel:Show() end
+            self:RefreshChessPanel()
         elseif tab == "settings" then
             if self.settingsPanel then self.settingsPanel:Show() end
         else

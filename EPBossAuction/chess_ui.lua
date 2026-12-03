@@ -1,0 +1,289 @@
+-- EPBossAuction: chess tab and board UI.
+local auction=EPBossAuction
+
+local BOARD_SIZE=34
+local BOARD_GAP=2
+local PIECE_LETTERS={p="P",n="N",b="B",r="R",q="Q",k="K"}
+
+local function MakeChessButton(self,parent,label,width,handler)
+    local button=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate")
+    button:SetSize(width,22)
+    button:SetText(label)
+    if self.SkinButton then self:SkinButton(button) end
+    button:SetScript("OnClick",handler)
+    return button
+end
+
+function auction:CreateChessPanel(frame)
+    local panel=CreateFrame("Frame","EPBossAuctionChessPanel",frame)
+    panel:SetPoint("TOPLEFT",frame,"TOPLEFT",15,-44)
+    panel:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-12,14)
+    if self.SkinPanel then self:SkinPanel(panel) end
+    panel:Hide()
+    self.chessPanel=panel
+
+    local header=panel:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    header:SetPoint("TOPLEFT",12,-10)
+    header:SetText("Шахматы")
+
+    local status=panel:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+    status:SetPoint("TOPLEFT",header,"BOTTOMLEFT",0,-7)
+    status:SetWidth(440)
+    status:SetJustifyH("LEFT")
+    status:SetText("Найдите соперника или примите вызов из личного сообщения.")
+    self.chessStatusText=status
+
+    local board=CreateFrame("Frame","EPBossAuctionChessBoard",panel)
+    board:SetSize(8*BOARD_SIZE+7*BOARD_GAP,8*BOARD_SIZE+7*BOARD_GAP)
+    board:SetPoint("TOPLEFT",panel,"TOPLEFT",12,-65)
+    self.chessBoardFrame=board
+    self.chessBoardButtons={}
+
+    for displayR=1,8 do
+        for displayC=1,8 do
+            local button=CreateFrame("Button",nil,board)
+            button:SetSize(BOARD_SIZE,BOARD_SIZE)
+            button:SetPoint("TOPLEFT",board,"TOPLEFT",
+                (displayC-1)*(BOARD_SIZE+BOARD_GAP),
+                -(displayR-1)*(BOARD_SIZE+BOARD_GAP))
+            button:SetBackdrop({
+                bgFile="Interface\\Buttons\\WHITE8x8",
+                edgeFile="Interface\\Buttons\\WHITE8x8",
+                edgeSize=1,
+                insets={left=1,right=1,top=1,bottom=1}
+            })
+            button.displayR=displayR
+            button.displayC=displayC
+            button.label=button:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+            button.label:SetPoint("CENTER",button,"CENTER",0,0)
+            button:SetScript("OnClick",function(b)
+                if b.square then auction:ChessBoardClick(b.square) end
+            end)
+            self.chessBoardButtons[#self.chessBoardButtons+1]=button
+        end
+    end
+
+    local side=CreateFrame("Frame","EPBossAuctionChessSidePanel",panel)
+    side:SetPoint("TOPLEFT",board,"TOPRIGHT",18,0)
+    side:SetPoint("BOTTOMRIGHT",panel,"BOTTOMRIGHT",-10,10)
+    side:SetWidth(235)
+    self.chessSidePanel=side
+
+    local playersTitle=side:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    playersTitle:SetPoint("TOPLEFT",side,"TOPLEFT",0,0)
+    playersTitle:SetText("Игроки с EPBossAuction")
+
+    local refresh=MakeChessButton(self,side,"Обновить список",145,function()
+        auction:ChessRefreshPeers()
+    end)
+    refresh:SetPoint("TOPLEFT",playersTitle,"BOTTOMLEFT",0,-7)
+    self.chessRefreshButton=refresh
+
+    local hint=side:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+    hint:SetPoint("TOPLEFT",refresh,"BOTTOMLEFT",0,-7)
+    hint:SetWidth(225)
+    hint:SetJustifyH("LEFT")
+    hint:SetText("Поиск среди игроков вашей гильдии и текущей группы.")
+    self.chessPeerHint=hint
+
+    self.chessPeerRows={}
+    local previous=hint
+    for i=1,9 do
+        local row=CreateFrame("Frame",nil,side)
+        row:SetSize(225,23)
+        row:SetPoint("TOPLEFT",previous,"BOTTOMLEFT",0,-3)
+        local name=row:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+        name:SetPoint("LEFT",row,"LEFT",2,0)
+        name:SetWidth(138)
+        name:SetJustifyH("LEFT")
+        row.nameText=name
+        local invite=MakeChessButton(self,row,"Вызвать",78,function()
+            if row.playerName then auction:ChessChallenge(row.playerName) end
+        end)
+        invite:SetPoint("RIGHT",row,"RIGHT",0,0)
+        row.inviteButton=invite
+        row:Hide()
+        self.chessPeerRows[i]=row
+        previous=row
+    end
+
+    local gameTitle=side:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    gameTitle:SetPoint("TOPLEFT",previous,"BOTTOMLEFT",0,-12)
+    gameTitle:SetText("Текущая партия")
+    self.chessGameTitle=gameTitle
+
+    local gameInfo=side:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    gameInfo:SetPoint("TOPLEFT",gameTitle,"BOTTOMLEFT",0,-6)
+    gameInfo:SetWidth(225)
+    gameInfo:SetJustifyH("LEFT")
+    gameInfo:SetText("Партия пока не начата.")
+    self.chessGameInfo=gameInfo
+
+    local sync=MakeChessButton(self,side,"Синхр.",72,function()
+        auction:ChessRequestSync()
+    end)
+    sync:SetPoint("TOPLEFT",gameInfo,"BOTTOMLEFT",0,-8)
+    self.chessSyncButton=sync
+
+    local resign=MakeChessButton(self,side,"Сдаться",78,function()
+        auction:ChessResign()
+    end)
+    resign:SetPoint("LEFT",sync,"RIGHT",6,0)
+    self.chessResignButton=resign
+
+    local footer=panel:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+    footer:SetPoint("BOTTOMLEFT",panel,"BOTTOMLEFT",12,6)
+    footer:SetWidth(430)
+    footer:SetJustifyH("LEFT")
+    footer:SetText("Тестовая версия. Ходы блокируются, пока хотя бы один участник находится в бою.")
+    self.chessFooter=footer
+
+    panel:SetScript("OnShow",function()
+        auction:ChessRefreshPeers()
+        auction:RefreshChessPanel()
+    end)
+
+    self.chessPreview=self.Chess and self.Chess() or nil
+    self:RefreshChessPanel()
+end
+
+function auction:ChessBoardClick(square)
+    local game=self.chess and self.chess.game
+    if not game or not self:ChessCanMove() then return end
+    local selected=self.chessSelected
+    local board=game.engine:board()
+    local rank=tonumber(square:sub(2,2))
+    local file=square:sub(1,1):byte()-96
+    local row=9-rank
+    local piece=board[row] and board[row][file]
+
+    if selected then
+        if square==selected then
+            self.chessSelected=nil
+            self:RefreshChessPanel()
+            return
+        end
+        local chosen
+        for _,move in ipairs(game.engine:moves({verbose=true})) do
+            if move.from==selected and move.to==square then chosen=move; break end
+        end
+        if chosen then
+            self:ChessApplyLocalMove(selected,square,chosen.promotion)
+            self.chessSelected=nil
+            self:RefreshChessPanel()
+            return
+        end
+    end
+
+    if piece and piece.color==game.color then self.chessSelected=square
+    else self.chessSelected=nil end
+    self:RefreshChessPanel()
+end
+
+function auction:RefreshChessPanel()
+    local panel=self.chessPanel
+    if not panel then return end
+
+    local state=self.chess or {}
+    local game=state.game
+    local engine=game and game.engine or self.chessPreview
+    if not engine and self.Chess then
+        self.chessPreview=self.Chess()
+        engine=self.chessPreview
+    end
+    if not engine then return end
+
+    local board=engine:board()
+    local selected=self.chessSelected
+    local legalTargets={}
+    if game and selected and self:ChessCanMove() then
+        for _,move in ipairs(engine:moves({verbose=true})) do
+            if move.from==selected then legalTargets[move.to]=true end
+        end
+    end
+
+    for _,button in ipairs(self.chessBoardButtons or {}) do
+        local dr,dc=button.displayR,button.displayC
+        local r,c=dr,dc
+        if game and game.color=="b" then r,c=9-dr,9-dc end
+        local squareName=string.char(96+c)..tostring(9-r)
+        button.square=squareName
+
+        local light=(dr+dc)%2==0
+        if light then button:SetBackdropColor(0.76,0.70,0.56,1)
+        else button:SetBackdropColor(0.27,0.23,0.20,1) end
+
+        if selected==squareName then button:SetBackdropBorderColor(1,0.78,0.12,1)
+        elseif legalTargets[squareName] then button:SetBackdropBorderColor(0.20,0.82,0.30,1)
+        else button:SetBackdropBorderColor(0.06,0.06,0.06,1) end
+
+        local piece=board[r] and board[r][c]
+        if piece then
+            local letter=PIECE_LETTERS[piece.type] or "?"
+            if piece.color=="b" then letter=letter:lower() end
+            button.label:SetText(letter)
+            if piece.color=="w" then button.label:SetTextColor(1,0.94,0.80)
+            else button.label:SetTextColor(0.10,0.09,0.08) end
+        elseif legalTargets[squareName] then
+            button.label:SetText("•")
+            button.label:SetTextColor(0.20,0.90,0.30)
+        else
+            button.label:SetText("")
+        end
+        local enabled=game and self:ChessCanMove()
+        button:EnableMouse(enabled and true or false)
+        button:SetAlpha(enabled and 1 or 0.72)
+    end
+
+    if game then
+        local myColor=game.color=="w" and "Белые" or "Чёрные"
+        local turnColor=engine:turn()=="w" and "Белые" or "Чёрные"
+        local pause=self:ChessPausedReason()
+        if game.ended then
+            self.chessStatusText:SetText("|cffffd45cПартия завершена:|r "..tostring(game.endReason or game.result or "конец игры"))
+        elseif pause then
+            self.chessStatusText:SetText("|cffffaa33Пауза:|r "..pause)
+        elseif engine:turn()==game.color then
+            self.chessStatusText:SetText("Ваш ход. Вы играете за "..myColor..".")
+        else
+            self.chessStatusText:SetText("Ход соперника. Вы играете за "..myColor..".")
+        end
+        self.chessGameInfo:SetText("Соперник: "..tostring(game.opponent)..
+            "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor.."\nХодов: "..tostring(game.ply))
+        self.chessSyncButton:Enable()
+        if game.ended then
+            self.chessResignButton:SetText("Закрыть")
+            self.chessResignButton:Enable()
+        else
+            self.chessResignButton:SetText("Сдаться")
+            self.chessResignButton:Enable()
+        end
+    else
+        self.chessStatusText:SetText("Найдите соперника или примите вызов из личного сообщения.")
+        self.chessGameInfo:SetText("Партия пока не начата.")
+        self.chessSyncButton:Disable()
+        self.chessResignButton:SetText("Сдаться")
+        self.chessResignButton:Disable()
+    end
+
+    local peers={}
+    for name,peer in pairs(state.peers or {}) do
+        if GetTime()-(peer.seen or 0)<=90 then peers[#peers+1]={name=name,peer=peer} end
+    end
+    table.sort(peers,function(a,b) return a.name<b.name end)
+    for i,row in ipairs(self.chessPeerRows or {}) do
+        local item=peers[i]
+        if item then
+            row.playerName=item.name
+            row.nameText:SetText(item.name)
+            row.inviteButton:Enable(not game)
+            row:Show()
+        else
+            row.playerName=nil
+            row:Hide()
+        end
+    end
+    if self.chessPeerHint and not state.scanId then
+        self.chessPeerHint:SetText("Совместимых игроков онлайн: "..#peers..".")
+    end
+end
