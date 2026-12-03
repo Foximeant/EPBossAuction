@@ -77,6 +77,12 @@ function auction:ChessApplyLocalMove(from,to,promotion)
     local move=game.engine:move({from=from,to=to,promotion=promotion})
     if not move then return false,"Недопустимый ход" end
 
+    game.lastMove={
+        from=move.from,
+        to=move.to,
+        promotion=move.promotion,
+        color=move.color
+    }
     game.ply=game.ply+1
     local over,result,reason=game.engine:game_over()
     if over then
@@ -115,6 +121,12 @@ function auction:ChessApplyRemoteMove(id,ply,from,to,promotion,sender)
         return false
     end
 
+    game.lastMove={
+        from=move.from,
+        to=move.to,
+        promotion=move.promotion,
+        color=move.color
+    }
     game.ply=tonumber(ply)
     game.lastSeen=GetTime()
     local over,result,reason=game.engine:game_over()
