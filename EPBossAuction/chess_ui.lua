@@ -293,6 +293,7 @@ function auction:ChessShowPromotionChoice(from,to)
     popup.pending=pending
     popup:Show()
     popup:Raise()
+    self:RefreshChessPanel()
     return true
 end
 
