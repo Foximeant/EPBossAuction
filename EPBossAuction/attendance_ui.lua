@@ -125,7 +125,7 @@ local TAB_DEFS = {
       desc = "Все предметы, отмеченные звёздочкой, со всех боссов сразу: ставки на них и возможность поставить прямо отсюда" },
     { key = "bis",        label = "BiS-листы",  icon = "Interface\\Icons\\INV_Helmet_01",
       desc = "Конструктор BiS-листов: лучшие предметы по слотам для класса и специализации, заметки, экспорт и импорт" },
-    { key = "chess",      label = "Шахматы",   icon = "Interface\\Icons\\INV_Misc_ChessBoard",
+    { key = "chess",      label = "Шахматы",   icon = "Interface\\Icons\\INV_Misc_Dice_01",
       desc = "Шахматные партии один на один с игроками EPBossAuction" },
     { key = "settings",   label = "Настройки",  icon = "Interface\\Icons\\INV_Misc_Gear_01",
       desc = "Окно, миникарта, вид таблицы, звук, правила рейда" },
