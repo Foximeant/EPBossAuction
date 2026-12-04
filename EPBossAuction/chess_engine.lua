@@ -190,6 +190,10 @@ local function pseudoMoves(s,side)
                         if inside(tr,tc) then
                             local target=b[tr][tc]
                             local ep=s.ep==square(tr,tc)
+                            if ep then
+                                local capturedRow=tr+(side=="w" and 1 or -1)
+                                ep=b[capturedRow][tc]==(enemy=="w" and "P" or "p")
+                            end
                             if (target and sideOf(target)==enemy) or ep then
                                 if tr==lastR then
                                     for _,pr in ipairs(PROMOTIONS) do add(r,c,tr,tc,{promotion=pr,ep=ep}) end
@@ -281,18 +285,91 @@ local function toFEN(s)
     return table.concat(rows,"/").." "..s.turn.." "..s.castling.." "..s.ep.." "..s.halfmove.." "..s.fullmove
 end
 
+-- Repetition identity excludes move counters and only keeps an en-passant
+-- target when a legal en-passant capture is actually available.
+local function positionKey(s)
+    local fen=toFEN(s)
+    local placement,turn,castling,ep=fen:match("^(%S+)%s+(%S+)%s+(%S+)%s+(%S+)")
+    if ep~="-" then
+        local hasLegalEnPassant=false
+        for _,move in ipairs(legalMoves(s,s.turn)) do
+            if move.ep then hasLegalEnPassant=true; break end
+        end
+        if not hasLegalEnPassant then ep="-" end
+    end
+    local rights=""
+    for _,right in ipairs({"K","Q","k","q"}) do
+        if castling:find(right,1,true) then rights=rights..right end
+    end
+    if rights=="" then rights="-" end
+    return table.concat({placement,turn,rights,ep}," ")
+end
+
+-- These are unambiguously dead positions: bare kings, one minor piece
+-- only, or bishops confined to one square colour with no other material.
+local function isDeadPosition(s)
+    local minorCount=0
+    local bishopSquareColor=nil
+    local allBishopsSameColor=true
+    for r=1,8 do
+        for c=1,8 do
+            local piece=s.board[r][c]
+            if piece and kindOf(piece)~="k" then
+                local kind=kindOf(piece)
+                if kind~="b" and kind~="n" then return false end
+                minorCount=minorCount+1
+                if kind=="b" then
+                    local squareColor=(r+c)%2
+                    if bishopSquareColor==nil then bishopSquareColor=squareColor
+                    elseif bishopSquareColor~=squareColor then allBishopsSameColor=false end
+                else
+                    allBishopsSameColor=false
+                end
+            end
+        end
+    end
+    if minorCount<=1 then return true end
+    -- With bishops restricted to one square colour and no other material,
+    -- checkmate cannot be produced by any legal sequence.
+    return minorCount>1 and allBishopsSameColor and bishopSquareColor~=nil
+end
+
 local function newGame(startFen)
     local state=parseFEN(startFen or START_FEN)
     if not state then state=parseFEN(START_FEN) end
     local obj={}
-    function obj:load(value)
+    local repetitions={}
+    local function recordPosition()
+        local key=positionKey(state)
+        repetitions[key]=(repetitions[key] or 0)+1
+    end
+    recordPosition()
+    function obj:load(value,preserveHistory,recordLoadedPosition)
         local parsed,err=parseFEN(value)
         if not parsed then return false,err end
         state=parsed
+        if not preserveHistory then
+            repetitions={}
+            recordPosition()
+        elseif recordLoadedPosition then
+            recordPosition()
+        end
         return true
     end
     function obj:fen() return toFEN(state) end
     function obj:turn() return state.turn end
+    function obj:repetition_count()
+        return repetitions[positionKey(state)] or 0
+    end
+    function obj:can_claim_threefold()
+        return self:repetition_count()>=3
+    end
+    function obj:can_claim_fifty_moves()
+        return state.halfmove>=100
+    end
+    function obj:dead_position()
+        return isDeadPosition(state)
+    end
     function obj:board()
         local out={}
         for r=1,8 do
@@ -371,6 +448,7 @@ local function newGame(startFen)
         if not chosen then return nil end
         local color=state.turn
         applyRaw(state,chosen)
+        recordPosition()
         return {from=chosen.from,to=chosen.to,promotion=chosen.promotion,color=color}
     end
     function obj:game_over()
@@ -379,10 +457,26 @@ local function newGame(startFen)
             if inCheck(state,state.turn) then return true,state.turn=="w" and "0-1" or "1-0","Мат"
             else return true,"1/2-1/2","Пат" end
         end
-        if state.halfmove>=100 then return true,"1/2-1/2","Правило 50 ходов" end
+        if isDeadPosition(state) then return true,"1/2-1/2","Мёртвая позиция (недостаточно материала)"
+        end
+        if self:repetition_count()>=5 then
+            return true,"1/2-1/2","Пятикратное повторение позиции"
+        end
+        if state.halfmove>=150 then
+            return true,"1/2-1/2","Правило 75 ходов"
+        end
         return false
     end
-    function obj:reset() state=parseFEN(START_FEN) end
+    function obj:draw_claim_reason()
+        if self:can_claim_threefold() then return "Троекратное повторение позиции","threefold" end
+        if self:can_claim_fifty_moves() then return "Правило 50 ходов","fifty" end
+        return nil
+    end
+    function obj:reset()
+        state=parseFEN(START_FEN)
+        repetitions={}
+        recordPosition()
+    end
     return obj
 end
 

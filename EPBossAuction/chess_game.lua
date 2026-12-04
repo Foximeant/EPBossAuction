@@ -66,7 +66,7 @@ end
 
 function auction:ChessCanMove()
     local game=self.chess and self.chess.game
-    if not game or game.ended or self:ChessIsPaused() then return false end
+    if not game or game.ended or game.drawClaimPending or self:ChessIsPaused() then return false end
     return game.engine:turn()==game.color
 end
 
@@ -77,12 +77,27 @@ function auction:ChessApplyLocalMove(from,to,promotion)
     local move=game.engine:move({from=from,to=to,promotion=promotion})
     if not move then return false,"Недопустимый ход" end
 
+    game.lastMove={
+        from=move.from,
+        to=move.to,
+        promotion=move.promotion,
+        color=move.color
+    }
+    -- Making a move rejects an incoming draw offer under the normal chess rule.
+    if game.drawOffer and game.drawOffer.from=="opponent" then
+        self:Send("CHESS_DRAW_DECLINE;"..game.id..";"..tostring(game.drawOffer.ply),
+            "WHISPER",game.opponent,0,nil,20)
+        game.drawOffer=nil
+        if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
+    end
     game.ply=game.ply+1
     local over,result,reason=game.engine:game_over()
     if over then
         game.ended=true
         game.result=result
         game.endReason=reason
+        game.drawOffer=nil
+        if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
     end
 
     -- The final move must reach the opponent before the terminal notification.
@@ -115,6 +130,16 @@ function auction:ChessApplyRemoteMove(id,ply,from,to,promotion,sender)
         return false
     end
 
+    game.lastMove={
+        from=move.from,
+        to=move.to,
+        promotion=move.promotion,
+        color=move.color
+    }
+    -- An opponent move declines our pending draw offer.
+    if game.drawOffer and game.drawOffer.from=="local" then
+        game.drawOffer=nil
+    end
     game.ply=tonumber(ply)
     game.lastSeen=GetTime()
     local over,result,reason=game.engine:game_over()
@@ -122,10 +147,89 @@ function auction:ChessApplyRemoteMove(id,ply,from,to,promotion,sender)
         game.ended=true
         game.result=result
         game.endReason=reason
+        game.drawOffer=nil
+        if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
     end
     if self.ChessShowOpponentMoveNotification then
         self:ChessShowOpponentMoveNotification(game)
     end
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+    return true
+end
+
+function auction:ChessFinishDraw(reason)
+    local game=self.chess and self.chess.game
+    if not game or game.ended then return false end
+    game.ended=true
+    game.result="1/2-1/2"
+    game.endReason=reason or "Ничья"
+    game.drawOffer=nil
+    game.drawClaimPending=nil
+    if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+    return true
+end
+
+function auction:ChessSendDrawOffer()
+    local game=self.chess and self.chess.game
+    if not game or game.ended or game.drawOffer then return false end
+    if game.ply<2 or game.engine:turn()==game.color
+        or not game.lastMove or game.lastMove.color~=game.color then
+        return false
+    end
+    game.drawOffer={from="local",ply=game.ply}
+    self:Send("CHESS_DRAW_OFFER;"..game.id..";"..game.ply,
+        "WHISPER",game.opponent,0,nil,20)
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+    return true
+end
+
+function auction:ChessClaimDraw()
+    local game=self.chess and self.chess.game
+    if not game or game.ended or not self:ChessCanMove() then return false end
+    local reason,rule=game.engine:draw_claim_reason()
+    if not rule then return false end
+    game.drawClaimPending={ply=game.ply,rule=rule,reason=reason}
+    game.drawOffer=nil
+    if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
+    self:Send("CHESS_DRAW_CLAIM;"..game.id..";"..game.ply..";"..rule,
+        "WHISPER",game.opponent,0,nil,20)
+    local gameId,claimedPly,claimedRule=game.id,game.ply,rule
+    self:ScheduleTimer(function()
+        local current=auction.chess and auction.chess.game
+        local pending=current and current.drawClaimPending
+        if current and current.id==gameId and pending
+            and pending.ply==claimedPly and pending.rule==claimedRule then
+            current.drawClaimPending=nil
+            if DEFAULT_CHAT_FRAME then
+                DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[EPBA Chess]|r Не удалось получить подтверждение технической ничьей. Запрашиваем синхронизацию.")
+            end
+            if auction.RefreshChessPanel then auction:RefreshChessPanel() end
+            auction:ChessRequestSync()
+        end
+    end,6)
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+    return true
+end
+
+function auction:ChessAcceptDrawOffer()
+    local game=self.chess and self.chess.game
+    local offer=game and game.drawOffer
+    if not game or game.ended or not offer or offer.from~="opponent" then return false end
+    self:Send("CHESS_DRAW_ACCEPT;"..game.id..";"..tostring(offer.ply),
+        "WHISPER",game.opponent,0,nil,20)
+    self:ChessFinishDraw("Соглашение о ничьей")
+    return true
+end
+
+function auction:ChessRejectDrawOffer()
+    local game=self.chess and self.chess.game
+    local offer=game and game.drawOffer
+    if not game or game.ended or not offer or offer.from~="opponent" then return false end
+    self:Send("CHESS_DRAW_DECLINE;"..game.id..";"..tostring(offer.ply),
+        "WHISPER",game.opponent,0,nil,20)
+    game.drawOffer=nil
+    if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
     if self.RefreshChessPanel then self:RefreshChessPanel() end
     return true
 end
@@ -137,6 +241,7 @@ function auction:ChessClearGame(message)
     self.chess.game=nil
     self.chessSelected=nil
     if self.ChessClosePromotionPopup then self:ChessClosePromotionPopup() end
+    if self.ChessCloseDrawPopup then self:ChessCloseDrawPopup() end
     if self.RefreshChessPanel then self:RefreshChessPanel() end
     if message and DEFAULT_CHAT_FRAME then
         DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[EPBA Chess]|r "..message)
