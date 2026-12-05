@@ -12,10 +12,12 @@ local auction = EPBossAuction
 -- (настройки -> «ЕП за боссов», окно bossep.lua; хранится в db.lootmaster.bossEP).
 --
 -- Как это работает (и почему прошлая версия не работала):
---   * В 3.3.5a GetMasterLootCandidate принимает ОДИН аргумент — индекс
---     кандидата (а не слот и индекс, как в поздних версиях). Индексы
---     читаются перебором 1..40 БЕЗ остановки на первом nil: пропуски
---     бывают (игрок далеко/оффлайн/не в зоне лута).
+--   * В клиенте 5.4.8 GetMasterLootCandidate(слот, индекс) принимает слот:
+--     список кандидатов у каждого предмета свой (кто может его получить), и
+--     GiveMasterLoot(слот, индекс) берёт индекс именно из списка этого слота.
+--     Поэтому кандидаты хранятся по слотам: lootCandidates[слот][имя] = индекс.
+--     Индексы читаются перебором 1..MAX_RAID_MEMBERS БЕЗ остановки на первом nil:
+--     пропуски бывают (игрок далеко/оффлайн/не в зоне лута).
 --   * Статус «выдан» ставится ТОЛЬКО по событию LOOT_SLOT_CLEARED, а не
 --     сразу после GiveMasterLoot. Если за GIVE_TIMEOUT секунд слот не
 --     очистился — строка возвращается в «не выдан» с пояснением.
@@ -203,15 +205,33 @@ local function ReasonFor(e)
     return e.name or GetItemInfo(e.itemID) or ("item:"..tostring(e.itemID))
 end
 
--- Кандидаты мастер-лута: имя -> индекс. Перебираем все 40 индексов, пропуски допустимы.
-local function BuildCandidates()
+-- Кандидаты мастер-лута для ОДНОГО слота: имя -> индекс. Перебираем все индексы, пропуски допустимы.
+local function SlotCandidates(slot)
     local map = {}
-    if not GetMasterLootCandidate then return map end
-    for i = 1, 40 do
-        local name = GetMasterLootCandidate(i)
+    if not (slot and GetMasterLootCandidate) then return map end
+    for i = 1, (MAX_RAID_MEMBERS or 40) do
+        local name = GetMasterLootCandidate(slot, i)
         if name then map[name] = i end
     end
     return map
+end
+
+-- Кандидаты по слотам: { [слот] = { [имя] = индекс } } — только для ещё не выданных записей
+-- (у выданных слот уже пуст).
+local function BuildCandidates(entries)
+    local bySlot = {}
+    for _, e in ipairs(entries or {}) do
+        if e.slot and not bySlot[e.slot] and (e.status == "open" or e.status == "giving") then
+            bySlot[e.slot] = SlotCandidates(e.slot)
+        end
+    end
+    return bySlot
+end
+
+-- Может ли игрок получить предмет этой записи (по данным ctx.cands, собранным BuildCandidates).
+local function CanReceive(cands, e, name)
+    local map = e.slot and cands[e.slot]
+    return map and name and map[name] and true or false
 end
 
 -- Проверка, что EPGP может выполнить операцию. method — "IncEPBy" или "IncMassEPBy".
@@ -324,7 +344,7 @@ local function ScanLoot()
     local threshold = GetLootThreshold and GetLootThreshold() or 2
     local byItem = GetBossByItem()
     for slot = 1, num do
-        if LootSlotIsItem(slot) then
+        if LootSlotHasItem(slot) then
             local link = GetLootSlotLink(slot)
             local id = ItemIDFromLink(link)
             if id and not auction:LootIsIgnored(id) then
@@ -359,7 +379,7 @@ function auction:LootOnOpened()
         self.lootTest = false
         wipe(self.lootEntries)
     end
-    if not (self:IsLootMaster() and GetNumRaidMembers() > 0) then return end
+    if not (self:IsLootMaster() and IsInRaid()) then return end
 
     local scanned = ScanLoot()
     if #scanned == 0 then return end
@@ -383,7 +403,7 @@ function auction:LootOnOpened()
     end
     AssignBosses(self.lootEntries)
 
-    self.lootCandidates = BuildCandidates()
+    self.lootCandidates = BuildCandidates(self.lootEntries)
     self:RefreshLootWindow()
     self.lootFrame:Show()
     self:LootStartAutoLock()
@@ -507,8 +527,9 @@ function auction:LootGive(e, player, toSelf)
         self:LootOnOpened()
         return
     end
-    self.lootCandidates = BuildCandidates()
-    local index = self.lootCandidates[player]
+    self.lootCandidates = self.lootCandidates or {}
+    self.lootCandidates[e.slot] = SlotCandidates(e.slot)
+    local index = self.lootCandidates[e.slot][player]
     if not index then
         e.err = player.." сейчас не может получить предмет (далеко, оффлайн или не в рейде)"
         self:RefreshLootWindow()
@@ -1031,7 +1052,7 @@ local function FillRow(row, e, ctx)
             local ep = auction:GetPlayerEP(b.player, false)
             local text = string.format("%d. %s|r — %s ЕП%s  |  ЕП: %s", k, auction:FormatColoredName(b.player),
                 auction:FormatNumber(tonumber(b.amount) or 0), b.isOffspec and " (офф)" or "", auction:FormatNumber(ep))
-            if isOpen and not ctx.test and not ctx.cands[b.player] then
+            if isOpen and not ctx.test and not CanReceive(ctx.cands, e, b.player) then
                 text = text.."  |cffff5555(вне лута)|r"
             end
             btn.label:SetText(text)
@@ -1080,8 +1101,8 @@ local function FillRow(row, e, ctx)
     end
 
     -- Кнопки
-    local canGive = isOpen and not e.reserved and e.selected and (ctx.test or ctx.cands[e.selected]) and true or false
-    local canSelf = isOpen and (ctx.test or ctx.cands[ctx.me]) and true or false
+    local canGive = isOpen and not e.reserved and e.selected and (ctx.test or CanReceive(ctx.cands, e, e.selected)) and true or false
+    local canSelf = isOpen and (ctx.test or CanReceive(ctx.cands, e, ctx.me)) and true or false
     row.giveBtn:SetText(status == "giving" and "Выдача..." or "Выдать")
     SetBtn(row.giveBtn, canGive)
     SetBtn(row.selfBtn, canSelf)
@@ -1220,7 +1241,7 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         auction:LootOnSlotCleared(arg1)
     elseif event == "UPDATE_MASTER_LOOT_LIST" then
         if auction.lootFrame and auction.lootFrame:IsShown() and not auction.lootTest then
-            auction.lootCandidates = BuildCandidates()
+            auction.lootCandidates = BuildCandidates(auction.lootEntries)
             auction:RefreshLootWindow()
         end
     end

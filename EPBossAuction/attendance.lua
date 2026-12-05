@@ -258,7 +258,7 @@ function auction:AddAttendanceRecord(bossName, manual)
     local now = time()
 
     local players, mains, count = {}, {}, 0
-    for i = 1, GetNumRaidMembers() do
+    for i = 1, self:GetRaidCount() do
         local name, _, _, _, _, class = GetRaidRosterInfo(i)
         if name then
             players[name] = class or "UNKNOWN"

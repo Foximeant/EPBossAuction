@@ -126,7 +126,7 @@ end
 -- ======================
 function auction:FavoritesRequestData(force)
     if self:IsLootMaster() then return end   -- у ЛМ данные и так полные
-    if GetNumRaidMembers() == 0 and GetNumPartyMembers() == 0 then return end
+    if not IsInGroup() then return end
     local now = GetTime()
     if not force and self._favRequestedAt and (now - self._favRequestedAt) < REQUEST_THROTTLE then return end
     self._favRequestedAt = now

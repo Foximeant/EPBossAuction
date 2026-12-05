@@ -413,7 +413,7 @@ function auction:AnnounceToRaid(message, kind)
     end
     if not (IsInRaid() or IsInGroup()) then return end
     local channel = "RAID"
-    if IsInRaid() and (IsRaidLeader() or IsRaidOfficer()) then
+    if IsInRaid() and self:IsRaidLeaderOrAssistant() then
         channel = "RAID_WARNING"
     end
     SendChatMessage("[EPBA] "..message, channel)

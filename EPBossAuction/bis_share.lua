@@ -95,8 +95,8 @@ end
 
 local function ChannelAvailable(channel)
     if channel == "GUILD" then return IsInGuild() and true or false end
-    if channel == "RAID" then return GetNumRaidMembers() > 0 end
-    if channel == "PARTY" then return GetNumPartyMembers() > 0 and GetNumRaidMembers() == 0 end
+    if channel == "RAID" then return IsInRaid() and true or false end
+    if channel == "PARTY" then return IsInGroup() and not IsInRaid() end
     return true
 end
 

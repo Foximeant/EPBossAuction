@@ -14,7 +14,7 @@ local auction = EPBossAuction
 --       name    = "Название",
 --       author  = "Ник автора",
 --       class   = "WARRIOR",            -- токен класса (RAID_CLASS_COLORS)
---       spec    = 1,                    -- 1..3 (порядок как в auction.bisClasses[..].specs)
+--       spec    = 1,                    -- 1..число специализаций класса (порядок как в auction.bisClasses[..].specs; не совпадает с индексом специализации в игре)
 --       comment = "Заметка к списку",
 --       updated = <unix-время правки>,
 --       slots   = { [1..17] = { items = { itemID, ... (до 3) }, note = "Заметка к слоту" } },
@@ -43,8 +43,11 @@ auction.BIS_MAX_LISTS = 300
 -- ======================
 -- Классы и специализации
 -- ======================
--- Порядок классов = CLASS_SORT_ORDER (07_constants). Иконки специализаций — штатные
--- иконки клиента; если на сервере какой-то нет, интерфейс подставит знак вопроса.
+-- Порядок классов = CLASS_SORT_ORDER клиента 5.4.8 (одиннадцать классов, монах после паладина).
+-- Иконки специализаций — штатные иконки клиента; если какой-то нет, интерфейс подставит знак
+-- вопроса. Индекс специализации здесь — только внутренний номер в списках BiS и в строке экспорта
+-- (он не связан с GetSpecialization): у друида четвёртой стоит «Страж», чтобы старые списки
+-- «Исцеление» (3) остались на месте.
 auction.bisClasses = {
     { token = "WARRIOR", name = "Воин", specs = {
         { name = "Оружие",       icon = "Interface\\Icons\\Ability_Rogue_Eviscerate" },
@@ -58,6 +61,10 @@ auction.bisClasses = {
         { name = "Свет",         icon = "Interface\\Icons\\Spell_Holy_HolyBolt" },
         { name = "Защита",       icon = "Interface\\Icons\\Spell_Holy_DevotionAura" },
         { name = "Возмездие",    icon = "Interface\\Icons\\Spell_Holy_AuraOfLight" } } },
+    { token = "MONK", name = "Монах", specs = {
+        { name = "Хмелевар",     icon = "Interface\\Icons\\Spell_Monk_Brewmaster_Spec" },
+        { name = "Ткач туманов", icon = "Interface\\Icons\\Spell_Monk_Mistweaver_Spec" },
+        { name = "Танцующий с ветром", icon = "Interface\\Icons\\Spell_Monk_Windwalker_Spec" } } },
     { token = "PRIEST", name = "Жрец", specs = {
         { name = "Послушание",   icon = "Interface\\Icons\\Spell_Holy_WordFortitude" },
         { name = "Свет",         icon = "Interface\\Icons\\Spell_Holy_GuardianSpirit" },
@@ -68,8 +75,9 @@ auction.bisClasses = {
         { name = "Исцеление",    icon = "Interface\\Icons\\Spell_Nature_MagicImmunity" } } },
     { token = "DRUID", name = "Друид", specs = {
         { name = "Баланс",       icon = "Interface\\Icons\\Spell_Nature_StarFall" },
-        { name = "Сила зверя",   icon = "Interface\\Icons\\Ability_Racial_BearForm" },
-        { name = "Исцеление",    icon = "Interface\\Icons\\Spell_Nature_HealingTouch" } } },
+        { name = "Сила зверя",   icon = "Interface\\Icons\\Ability_Druid_CatForm" },
+        { name = "Исцеление",    icon = "Interface\\Icons\\Spell_Nature_HealingTouch" },
+        { name = "Страж",        icon = "Interface\\Icons\\Ability_Racial_BearForm" } } },
     { token = "ROGUE", name = "Разбойник", specs = {
         { name = "Убийство",     icon = "Interface\\Icons\\Ability_Rogue_Eviscerate" },
         { name = "Бой",          icon = "Interface\\Icons\\Ability_BackStab" },
@@ -93,6 +101,12 @@ for _, c in ipairs(auction.bisClasses) do classByToken[c.token] = c end
 
 function auction:BisClass(token)
     return classByToken[token]
+end
+
+-- Сколько специализаций у класса (3, у друида 4); 0 для неизвестного класса.
+function auction:BisSpecCount(token)
+    local c = classByToken[token]
+    return c and #c.specs or 0
 end
 
 -- ======================
@@ -159,7 +173,7 @@ local function SanitizeList(list)
     if type(list) ~= "table" then return false end
     if not classByToken[list.class] then return false end
     list.spec = tonumber(list.spec)
-    if not list.spec or list.spec < 1 or list.spec > 3 or list.spec ~= math.floor(list.spec) then return false end
+    if not list.spec or list.spec < 1 or list.spec > auction:BisSpecCount(list.class) or list.spec ~= math.floor(list.spec) then return false end
     list.name = CleanText(list.name, auction.BIS_NAME_LEN)
     if list.name == "" then list.name = "Без названия" end
     list.author = CleanText(list.author, auction.BIS_AUTHOR_LEN)
@@ -261,7 +275,7 @@ function auction:BisCreateList(class, spec, name, author)
     if self:BisListCount() >= self.BIS_MAX_LISTS then
         return nil, "Достигнут предел: "..self.BIS_MAX_LISTS.." списков. Удалите ненужные."
     end
-    if not classByToken[class] or not spec or spec < 1 or spec > 3 then return nil, "Неизвестный класс или специализация" end
+    if not classByToken[class] or not spec or spec < 1 or spec > self:BisSpecCount(class) then return nil, "Неизвестный класс или специализация" end
     local list = {
         class = class, spec = spec,
         name = CleanText(name, self.BIS_NAME_LEN),
@@ -477,7 +491,7 @@ function auction:BisParse(text)
     local cls = fields[4]
     if not classByToken[cls] then return nil, "Неизвестный класс: "..cls end
     local spec = tonumber(fields[5])
-    if not spec or spec < 1 or spec > 3 or spec ~= math.floor(spec) then
+    if not spec or spec < 1 or spec > self:BisSpecCount(cls) or spec ~= math.floor(spec) then
         return nil, "Некорректная специализация"
     end
     local slotParts = { strsplit(";", fields[7]) }

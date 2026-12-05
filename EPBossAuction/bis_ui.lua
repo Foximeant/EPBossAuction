@@ -7,7 +7,7 @@ local auction = EPBossAuction
 --
 -- Четыре экрана в одной панели (состояние — auction.bisState):
 --   classes — 10 иконок классов;
---   specs   — три специализации выбранного класса;
+--   specs   — специализации выбранного класса (три, у друида четыре);
 --   lists   — списки этой специализации (свои и импортированные), «Новый список», «Импорт»;
 --   editor  — слоты экипировки выбранного списка.
 --
@@ -320,11 +320,14 @@ function auction:BuildBisClasses(screen)
     hint:SetWidth(580)
 
     self.bisClassButtons = {}
+    -- 11 классов: 6 в первом ряду и остальные во втором, ряды по центру (ширина панели 618)
+    local perRow, total = 6, #self.bisClasses
     for i, cls in ipairs(self.bisClasses) do
-        local b = MakePickButton(screen, 104, 130, 64)
-        local row = (i <= 5) and 0 or 1
-        local col = (i - 1) % 5 + 1
-        b:SetPoint("TOP", screen, "TOP", (col - 3) * 112, -56 - row * 142)
+        local b = MakePickButton(screen, 94, 130, 64)
+        local row = math.floor((i - 1) / perRow)
+        local col = (i - 1) % perRow + 1
+        local inRow = (row == 0) and math.min(perRow, total) or (total - perRow)
+        b:SetPoint("TOP", screen, "TOP", (col - (inRow + 1) / 2) * 102, -56 - row * 142)
         SetClassIcon(b.icon, cls.token)
         b.name:SetText(cls.name)
         b.name:SetTextColor(ClassRGB(cls.token))
@@ -353,7 +356,7 @@ function auction:BuildBisSpecs(screen)
     title:SetPoint("TOP", screen, "TOP", 0, -18)
     self.bisSpecTitle = title
     self.bisSpecButtons = {}
-    for i = 1, 3 do
+    for i = 1, 4 do   -- у друида четыре специализации; лишние кнопки скрываются в RefreshBisSpecs
         local b = MakePickButton(screen, 150, 160, 64)
         b:SetPoint("TOP", screen, "TOP", (i - 2) * 166, -60)
         b.spec = i
@@ -368,15 +371,25 @@ function auction:RefreshBisSpecs()
     local st = self.bisState
     local cls = self:BisClass(st.class)
     self.bisSpecTitle:SetText("Класс: "..ClassHex(cls.token)..cls.name.."|r. Выберите специализацию")
+    local n = #cls.specs
+    -- 3 специализации — как раньше (шаг 166), 4 — уже, чтобы уместиться в панель
+    local width, step = 150, 166
+    if n > 3 then width, step = 134, 146 end
     for i, b in ipairs(self.bisSpecButtons) do
         local spec = cls.specs[i]
+        if not spec then b:Hide() else b:Show() end
+        if not spec then break end
+        b:SetWidth(width)
+        b.name:SetWidth(width - 8)
+        b:ClearAllPoints()
+        b:SetPoint("TOP", self.bisSpecButtons[1]:GetParent(), "TOP", (i - (n + 1) / 2) * step, -60)
         b.icon:SetTexture(spec.icon)
         if not b.icon:GetTexture() then b.icon:SetTexture(QUESTION) end
         b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         b.name:SetText(spec.name)
-        local n = self:BisCountLists(cls.token, i)
-        b.count:SetText(CountText(n))
-        if n > 0 then b.count:SetTextColor(0.85, 0.85, 0.85) else b.count:SetTextColor(0.5, 0.5, 0.5) end
+        local cnt = self:BisCountLists(cls.token, i)
+        b.count:SetText(CountText(cnt))
+        if cnt > 0 then b.count:SetTextColor(0.85, 0.85, 0.85) else b.count:SetTextColor(0.5, 0.5, 0.5) end
     end
 end
 

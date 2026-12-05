@@ -1,4 +1,4 @@
-## Interface: 30300, 50400
+## Interface: 50400
 ## Title: EPBossAuction
 ## Author: Demissa
 ## Version: 4.0.0
@@ -29,6 +29,10 @@ stats_ui.lua
 bis.lua
 bis_ui.lua
 bis_share.lua
+chess_engine.lua
+chess_game.lua
+chess_ui.lua
+chess_comm.lua
 lootmaster.lua
 options.lua
 farewell.lua

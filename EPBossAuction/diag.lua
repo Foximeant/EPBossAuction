@@ -322,8 +322,9 @@ end
 -- ======================
 local function GroupInfo()
     local g = {}
-    g.nRaid = (type(GetNumRaidMembers) == "function" and GetNumRaidMembers()) or 0
-    g.nParty = (type(GetNumPartyMembers) == "function" and GetNumPartyMembers()) or 0
+    g.nRaid = auction:GetRaidCount()
+    g.nParty = auction:GetPartyCount()
+    g.nGroup = (type(GetNumGroupMembers) == "function" and GetNumGroupMembers()) or 0
     g.isInRaid = (type(IsInRaid) == "function") and (IsInRaid() and true or false) or nil
     g.isInGroup = (type(IsInGroup) == "function") and (IsInGroup() and true or false) or nil
     if g.nRaid > 0 then g.kind = "рейд"
@@ -378,30 +379,27 @@ diag.API_USED = {
     "CanEditOfficerNote", "CloseDropDownMenus", "CreateFrame", "GetAddOnMetadata", "GetBuildInfo",
     "GetCursorPosition", "GetItemIcon", "GetItemInfo", "GetLootMethod", "GetLootSlotInfo",
     "GetLootSlotLink", "GetLootThreshold", "GetMasterLootCandidate", "GetNumLootItems",
-    "GetNumPartyMembers", "GetNumRaidMembers", "GetRaidRosterInfo", "GetTime", "GiveMasterLoot",
+    "GetNumGroupMembers", "GetNumSubgroupMembers", "GetRaidRosterInfo", "GetTime", "GiveMasterLoot",
     "HideUIPanel", "InCombatLockdown", "InterfaceOptionsFrame_OpenToCategory",
     "InterfaceOptions_AddCategory", "IsControlKeyDown", "IsInGroup", "IsInGuild", "IsInRaid",
-    "IsRaidLeader", "IsRaidOfficer", "LootSlotIsItem", "PlaySoundFile", "SendAddonMessage",
+    "LootSlotHasItem", "PlaySoundFile", "RegisterAddonMessagePrefix", "SendAddonMessage",
     "SendChatMessage", "StaticPopup_Show", "UIDropDownMenu_AddButton", "UIDropDownMenu_CreateInfo",
     "UIDropDownMenu_Initialize", "UIDropDownMenu_Refresh", "UIDropDownMenu_SetText",
-    "UIDropDownMenu_SetWidth", "UnitAffectingCombat", "UnitClass", "UnitName",
+    "UIDropDownMenu_SetWidth", "UnitAffectingCombat", "UnitClass", "UnitIsGroupAssistant",
+    "UnitIsGroupLeader", "UnitName",
     "date", "hooksecurefunc", "strlower", "strsplit", "strtrim", "time", "tinsert", "wipe",
     -- нужны самой диагностике
     "debugstack", "geterrorhandler", "seterrorhandler", "GetNetStats", "GetFramerate", "GetNumAddOns",
     "GetAddOnInfo", "IsAddOnLoaded", "GetRealmName", "GetLocale", "UnitLevel", "ScrollingEdit_OnTextChanged",
 }
 diag.GLOBALS_USED = { "UIParent", "DEFAULT_CHAT_FRAME", "SlashCmdList", "StaticPopupDialogs",
-    "UISpecialFrames", "RAID_CLASS_COLORS", "GameTooltip", "ChatFontNormal", "GameFontHighlightSmall" }
--- Эти вызовы в аддоне НЕ защищены проверкой на nil — на клиенте без них будет ошибка Lua.
-diag.NOT_IN_3_3_5 = { IsInRaid = true, IsInGroup = true }
+    "UISpecialFrames", "RAID_CLASS_COLORS", "GameTooltip", "ChatFontNormal", "GameFontHighlightSmall",
+    "MAX_RAID_MEMBERS" }
 
 function diag.MissingAPI()
     local missing = {}
     for _, name in ipairs(diag.API_USED) do
         if type(_G[name]) ~= "function" then missing[#missing + 1] = name end
-    end
-    if auction.apiShims then
-        for name in pairs(auction.apiShims) do missing[#missing + 1] = name end
     end
     for _, name in ipairs(diag.GLOBALS_USED) do
         if _G[name] == nil then missing[#missing + 1] = name end
@@ -419,41 +417,25 @@ local function Check(name, fn) table.insert(diag.checkDefs, { name = name, fn = 
 Check("API клиента: всё ли существует", function()
     local missing = diag.MissingAPI()
     if #missing == 0 then return "ok", "все "..(#diag.API_USED + #diag.GLOBALS_USED).." используемых имён найдены" end
-    local lines, unguarded = {}, false
-    for _, n in ipairs(missing) do
-        if auction.apiShims and auction.apiShims[n] then
-            lines[#lines + 1] = n.." — нет в клиенте, подставлена заглушка из core.lua (на 3.3.5 это норма)"
-        elseif diag.NOT_IN_3_3_5[n] then
-            unguarded = true
-            lines[#lines + 1] = n.." — НЕТ, вызывается без проверки (в 3.3.5 такой функции не было)"
-        else
-            lines[#lines + 1] = n.." — нет"
-        end
-    end
-    local onlyShims = true
-    for _, n in ipairs(missing) do if not (auction.apiShims and auction.apiShims[n]) then onlyShims = false end end
-    if onlyShims then return "info", table.concat(lines, "\n") end
-    return unguarded and "fail" or "warn", table.concat(lines, "\n")
+    local lines = {}
+    for _, n in ipairs(missing) do lines[#lines + 1] = n.." — НЕТ в клиенте (аддон рассчитан на 5.4.8)" end
+    return "fail", table.concat(lines, "\n")
 end)
 
-Check("Группа: IsInRaid/IsInGroup против GetNum*Members", function()
+Check("Группа: IsInRaid/IsInGroup против GetNumGroupMembers", function()
     local g = GroupInfo()
     if g.isInRaid == nil or g.isInGroup == nil then
-        return "warn", "IsInRaid/IsInGroup не существуют на этом клиенте; код аддона их вызывает"
-    end
-    if auction.apiShims and (auction.apiShims.IsInRaid or auction.apiShims.IsInGroup) then
-        return "info", string.format("используются заглушки core.lua (IsInRaid/IsInGroup через GetNum*Members): %s: рейд=%d, группа=%d", g.kind, g.nRaid, g.nParty)
+        return "fail", "IsInRaid/IsInGroup не существуют на этом клиенте; код аддона их вызывает"
     end
     local bad = {}
-    if g.isInRaid ~= (g.nRaid > 0) then
-        bad[#bad + 1] = string.format("IsInRaid()=%s, а GetNumRaidMembers()=%d", tostring(g.isInRaid), g.nRaid)
+    if g.isInGroup ~= (g.nGroup > 0) then
+        bad[#bad + 1] = string.format("IsInGroup()=%s, а GetNumGroupMembers()=%d", tostring(g.isInGroup), g.nGroup)
     end
-    local inGroup = (g.nRaid > 0) or (g.nParty > 0)
-    if g.isInGroup ~= inGroup then
-        bad[#bad + 1] = string.format("IsInGroup()=%s, а рейд=%d группа=%d", tostring(g.isInGroup), g.nRaid, g.nParty)
+    if g.isInRaid and g.nGroup == 0 then
+        bad[#bad + 1] = "IsInRaid()=true, а GetNumGroupMembers()=0"
     end
     if #bad > 0 then return "fail", table.concat(bad, "\n") end
-    return "ok", string.format("%s: рейд=%d, группа=%d", g.kind, g.nRaid, g.nParty)
+    return "ok", string.format("%s: рейд=%d, группа=%d (всего в группе: %d)", g.kind, g.nRaid, g.nParty, g.nGroup)
 end)
 
 Check("Роль ЛМ: IsLootMaster() против GetLootMethod()", function()
@@ -1157,12 +1139,12 @@ function diag.BuildRaid()
     local refName = lmEntry and ("ЛМ "..lmName) or "мои данные"
     local roster = {}
     if type(GetRaidRosterInfo) == "function" then
-        for i = 1, (GetNumRaidMembers() or 0) do
+        for i = 1, auction:GetRaidCount() do
             local name = GetRaidRosterInfo(i)
             if name then roster[#roster + 1] = name end
         end
     else
-        for i = 1, (GetNumPartyMembers() or 0) do local nm = UnitName("party"..i); if nm then roster[#roster + 1] = nm end end
+        for i = 1, auction:GetPartyCount() do local nm = UnitName("party"..i); if nm then roster[#roster + 1] = nm end end
     end
     local answered = 0
     for _ in pairs(r.replies) do answered = answered + 1 end
@@ -1436,8 +1418,8 @@ diag.eventCounts = {}
 local lastEventLog = {}
 local ef = CreateFrame("Frame")
 local EVENTS = {
-    "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD", "RAID_ROSTER_UPDATE",
-    "PARTY_MEMBERS_CHANGED", "PARTY_LOOT_METHOD_CHANGED", "PARTY_CONVERTED_TO_RAID", "LOOT_OPENED",
+    "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE",
+    "PARTY_LOOT_METHOD_CHANGED", "PARTY_CONVERTED_TO_RAID", "LOOT_OPENED",
     "LOOT_CLOSED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
 }
 for _, e in ipairs(EVENTS) do ef:RegisterEvent(e) end

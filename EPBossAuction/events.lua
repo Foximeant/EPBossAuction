@@ -10,18 +10,19 @@ local auction = EPBossAuction
 -- PLAYER_ENTERING_WORLD до этого момента) HandleWorldEnter() из
 -- comm.lua, которая и запускает поиск ЛМ/синхронизацию.
 --
--- GROUP_ROSTER_UPDATE/RAID_ROSTER_UPDATE — самая частая и самая
+-- GROUP_ROSTER_UPDATE — самая частая и самая
 -- "тяжёлая" ветка: дергается при любом изменении состава пати/рейда,
 -- поэтому обёрнута в debounce-таймер (auction.groupRosterTimer, 2 сек),
 -- чтобы не спамить сеть при быстрых цепочках инвайтов/выходов.
 -- ============================================================
 
+-- Клиент 5.x принимает аддон-сообщения только с зарегистрированным префиксом.
+if RegisterAddonMessagePrefix then RegisterAddonMessagePrefix(auction.prefix) end
+
 local f = CreateFrame("Frame")
 f:RegisterEvent("ADDON_LOADED")
 f:RegisterEvent("CHAT_MSG_ADDON")
 f:RegisterEvent("GROUP_ROSTER_UPDATE")
-f:RegisterEvent("RAID_ROSTER_UPDATE")
-f:RegisterEvent("PARTY_MEMBERS_CHANGED")        -- состав обычной группы (до 5 чел.) — RAID_ROSTER_UPDATE его не ловит
 f:RegisterEvent("PARTY_LOOT_METHOD_CHANGED")    -- смена способа лута / назначение ЛМ без изменения состава
 f:RegisterEvent("PLAYER_LOGOUT")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -172,8 +173,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
             auction:HandleMessage(msg, sender)
         end
 
-    elseif event == "GROUP_ROSTER_UPDATE" or event == "RAID_ROSTER_UPDATE"
-        or event == "PARTY_MEMBERS_CHANGED" or event == "PARTY_LOOT_METHOD_CHANGED" then
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LOOT_METHOD_CHANGED" then
         if not auction.fullyLoaded then return end
         auction:CacheRaidClasses()
         if auction.groupRosterTimer then
@@ -254,12 +254,14 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
     -- автосейв (InitAutoSave, раз в 10 сек) не успел сработать.
     elseif event == "PLAYER_LOGOUT" then
         if auction.fullyLoaded then
+            if auction.ChessLogout then auction:ChessLogout() end
             auction:SaveData()
             auction:Debug("Сохранение при выходе")
         end
 
     -- Вышли из боя — показываем отложенное уведомление о новой версии (comm.lua)
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if auction.ChessOnCombatEvent then auction:ChessOnCombatEvent(false) end
         if auction.fullyLoaded then
             auction:FlushPendingUpdatePopup()
             -- Окно, спрятанное на время боя (настройка «Прятать окно в бою»), возвращаем
@@ -270,6 +272,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         end
 
     elseif event == "PLAYER_REGEN_DISABLED" then
+        if auction.ChessOnCombatEvent then auction:ChessOnCombatEvent(true) end
         if auction.fullyLoaded and auction.db.window.hideInCombat and auction.frame and auction.frame:IsShown() then
             auction.hiddenByCombat = true
             auction.frame:Hide()

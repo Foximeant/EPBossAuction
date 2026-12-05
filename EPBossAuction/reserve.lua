@@ -103,8 +103,8 @@ end
 
 -- Канал рассылки в группу: RAID, PARTY или nil, если мы не в группе.
 local function GroupChannel()
-    if GetNumRaidMembers() > 0 then return "RAID" end
-    if GetNumPartyMembers() > 0 then return "PARTY" end
+    if IsInRaid() then return "RAID" end
+    if IsInGroup() then return "PARTY" end
     return nil
 end
 

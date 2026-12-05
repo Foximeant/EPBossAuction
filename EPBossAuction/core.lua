@@ -36,17 +36,28 @@ auction.version = GetAddOnMetadata("EPBossAuction", "Version") or "0.0.0"
 
 auction.debug = true
 
--- Совместимость: IsInRaid/IsInGroup — имена из поздних версий клиента, в оригинальном
--- 3.3.5 их нет, а код аддона их вызывает. Если клиент (Sirus) свои не даёт —
--- подставляем эквиваленты через GetNumRaidMembers/GetNumPartyMembers.
-auction.apiShims = {}   -- какие функции подставлены нами (видно в диагностике)
-if type(IsInRaid) ~= "function" then
-    auction.apiShims.IsInRaid = true
-    function IsInRaid() return GetNumRaidMembers() > 0 end
+-- Состав группы (клиент 5.4.8). GetNumRaidMembers/GetNumPartyMembers удалены в 5.0.4:
+-- GetNumGroupMembers() считает игроков и в обычной группе, и в рейде (0 — вне группы),
+-- поэтому «рейд» и «обычная группа» различаются только через IsInRaid().
+-- Все места аддона, которым нужны эти числа, берут их отсюда.
+
+-- Сколько игроков в рейде (включая меня); 0, если я не в рейде. Индексы GetRaidRosterInfo: 1..это число.
+function auction:GetRaidCount()
+    if not IsInRaid() then return 0 end
+    return GetNumGroupMembers() or 0
 end
-if type(IsInGroup) ~= "function" then
-    auction.apiShims.IsInGroup = true
-    function IsInGroup() return GetNumRaidMembers() > 0 or GetNumPartyMembers() > 0 end
+
+-- Сколько ДРУГИХ игроков в обычной группе (до 4, без меня); 0 в рейде и вне группы.
+-- Юниты: "party1".."partyN".
+function auction:GetPartyCount()
+    if IsInRaid() then return 0 end
+    return GetNumSubgroupMembers() or 0
+end
+
+-- Я лидер рейда/группы или помощник (можно писать в RAID_WARNING). UnitIsGroupAssistant
+-- для лидера возвращает false, поэтому лидера проверяем отдельно.
+function auction:IsRaidLeaderOrAssistant()
+    return (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")) and true or false
 end
 auction.fullyLoaded = false
 auction.pendingWorldEnter = nil
@@ -537,14 +548,14 @@ end
 function auction:CacheRaidClasses()
     local newCache = {}
     if IsInRaid() then
-        for i = 1, GetNumRaidMembers() do
+        for i = 1, self:GetRaidCount() do
             local name, _, _, _, _, class = GetRaidRosterInfo(i)
             if name then
                 newCache[name] = class or "UNKNOWN"
             end
         end
     elseif IsInGroup() then
-        for i = 1, GetNumPartyMembers() do
+        for i = 1, self:GetPartyCount() do
             local unit = "party"..i
             local name = UnitName(unit)
             local _, class = UnitClass(unit)
@@ -857,14 +868,14 @@ function auction:RefreshPlayerEPCache()
     end
 
     if IsInRaid() then
-        for i = 1, GetNumRaidMembers() do
+        for i = 1, self:GetRaidCount() do
             local name = GetRaidRosterInfo(i)
             if name then
                 self:GetPlayerEP(name, true)
             end
         end
     elseif IsInGroup() then
-        for i = 1, GetNumPartyMembers() do
+        for i = 1, self:GetPartyCount() do
             local name = UnitName("party"..i)
             if name then
                 self:GetPlayerEP(name, true)
@@ -879,7 +890,7 @@ end
 function auction:GetRaidKey()
     if not IsInRaid() then return "solo" end
     local names = {}
-    for i = 1, GetNumRaidMembers() do
+    for i = 1, self:GetRaidCount() do
         local name = GetRaidRosterInfo(i)
         if name then table.insert(names, name) end
     end

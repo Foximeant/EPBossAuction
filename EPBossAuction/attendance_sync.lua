@@ -54,6 +54,7 @@ local REQUEST_WAIT = 6                -- сколько ждём недоста�
 local CLASS_CODES = {
     WARRIOR = "0", PALADIN = "1", HUNTER = "2", ROGUE = "3", PRIEST = "4",
     DEATHKNIGHT = "5", SHAMAN = "6", MAGE = "7", WARLOCK = "8", DRUID = "9",
+    MONK = "a",   -- новый класс клиента 5.x
 }
 local CODE_CLASSES = {}
 for token, code in pairs(CLASS_CODES) do CODE_CLASSES[code] = token end
