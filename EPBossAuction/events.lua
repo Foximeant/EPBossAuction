@@ -64,14 +64,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         auction.lastVersions = {}
         auction.signups = (type(db.signups) == "table") and db.signups or {}
         auction:PurgeObsoleteSignups() -- убираем категории, которых больше нет (напр. "валик")
-        -- История посещаемости (вкладка Attendance, attendance.lua)
-        auction.attendance = (type(db.attendance) == "table") and db.attendance or {}
-        -- Метки удалений/очистки для синхронизации посещаемости (attendance.lua)
-        auction.attendanceMeta = { clearedBefore = 0, deleted = {} }
-        if type(db.attendanceMeta) == "table" then
-            auction.attendanceMeta.clearedBefore = tonumber(db.attendanceMeta.clearedBefore) or 0
-            if type(db.attendanceMeta.deleted) == "table" then auction.attendanceMeta.deleted = db.attendanceMeta.deleted end
-        end
+        -- Данные модулей (посещаемость и др.) читают сами модули в onLoad (module.lua)
         auction:RebuildBidData()
 
         if db.selectedBoss and auction.bosses[db.selectedBoss] then
@@ -110,6 +103,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         auction:StartEPUpdates()
         auction:CreateMinimapButton()
         auction.fullyLoaded = true
+        auction:FlushModules()   -- модули, успевшие зарегистрироваться раньше (обычно их нет: они грузятся позже ядра)
 
         -- Справка: новому пользователю (нет EPBossAuctionDB.lastSeenVersion — аддон
         -- ставят впервые) показываем автоматически один раз. Тем, кто обновился с
@@ -254,14 +248,14 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
     -- автосейв (InitAutoSave, раз в 10 сек) не успел сработать.
     elseif event == "PLAYER_LOGOUT" then
         if auction.fullyLoaded then
-            if auction.ChessLogout then auction:ChessLogout() end
+            auction:Fire("PLAYER_LOGOUT")
             auction:SaveData()
             auction:Debug("Сохранение при выходе")
         end
 
     -- Вышли из боя — показываем отложенное уведомление о новой версии (comm.lua)
     elseif event == "PLAYER_REGEN_ENABLED" then
-        if auction.ChessOnCombatEvent then auction:ChessOnCombatEvent(false) end
+        auction:Fire("COMBAT_END")
         if auction.fullyLoaded then
             auction:FlushPendingUpdatePopup()
             -- Окно, спрятанное на время боя (настройка «Прятать окно в бою»), возвращаем
@@ -272,7 +266,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         end
 
     elseif event == "PLAYER_REGEN_DISABLED" then
-        if auction.ChessOnCombatEvent then auction:ChessOnCombatEvent(true) end
+        auction:Fire("COMBAT_START")
         if auction.fullyLoaded and auction.db.window.hideInCombat and auction.frame and auction.frame:IsShown() then
             auction.hiddenByCombat = true
             auction.frame:Hide()

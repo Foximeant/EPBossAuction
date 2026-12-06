@@ -609,3 +609,13 @@ end
 function auction:FavoritesBidsChanged()
     self:FavoritesRefreshSoon()
 end
+
+-- Вкладка главного окна (tabs.lua): видна всем игрокам, повторный клик возвращает на «Ставки».
+auction:RegisterTab({
+    key = "favorites", label = "Избранные предметы", order = 50, public = true, toggle = true,
+    icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1",
+    desc = "Все предметы, отмеченные звёздочкой, со всех боссов сразу: ставки на них и возможность поставить прямо отсюда",
+    create = function(frame) auction:CreateFavoritesPanel(frame) end,
+    getPanel = function() return auction.favPanel end,
+    onShow = function() end,   -- OnShow панели сам обновляет список и запрашивает ставки
+})

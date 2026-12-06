@@ -396,14 +396,7 @@ auction.defaults = {
     },
     -- Белый список предметов (watchlist.lua): [itemID] = true
     watchlist = {},
-    -- Вкладка Attendance (attendance_ui.lua)
-    attendance = {
-        byMain = true,   -- считать посещаемость по мейнам (твинки вместе с мейном)
-    },
-    -- Вкладка «Статистика» (stats_ui.lua)
-    stats = {
-        byMain = true,   -- считать выдачи и ЕП по мейнам (твинки вместе с мейном)
-    },
+    -- Секции настроек модулей (attendance, stats…) добавляют сами модули (RegisterModule, defaults).
     window = {
         scale = 1.0,
         width = 650,
@@ -963,7 +956,7 @@ end
 --   settings          настройки (auction.db)
 --   bids, versions    ставки и версии данных
 --   signups           явка ("хочу бить"/"хочу отдохнуть")
---   attendance, attendanceMeta   история посещаемости и метки удаления
+--   attendance, attendanceMeta   история посещаемости и метки удаления (модуль «Посещаемость»)
 --   reserves          резерв предметов
 --   lootLog           журнал выдач и начислений (вкладка "Статистика")
 --   diag              хвост диагностики прошлой сессии
@@ -1075,8 +1068,6 @@ function auction:SaveData(force)
     db.bids = self.bids
     db.versions = self.dataVersions
     db.signups = self.signups
-    db.attendance = self.attendance
-    db.attendanceMeta = self.attendanceMeta
     db.reserves = self.reserves
     db.selectedBoss = self.selectedBoss
     db.selectedItem = self.selectedItem
@@ -1084,6 +1075,7 @@ function auction:SaveData(force)
     db.minimapPos = self.minimapButtonPosition
     db.bidsLocked = self.bidsLocked
     db.offspecMultiplier = nil   -- устаревший ключ
+    self:Fire("SAVE_DATA", db)   -- модули пишут свои данные (attendance и др.); чужие ключи не трогаем
     self:SaveSettings()
     self.dataDirty = false
     self.lastSaveTime = GetTime()

@@ -1,0 +1,34 @@
+name: Build and publish addon release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Package EPBossAuction and modules
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build release archive
+        run: |
+          archive="EPBossAuction-${GITHUB_REF_NAME}.zip"
+          # ядро и модули — отдельные папки аддонов (EPBossAuction, EPBossAuction_*); тесты лежат
+          # в корне репозитория и в архив не попадают
+          zip -r "$archive" EPBossAuction EPBossAuction_* \
+            -x 'EPBossAuction/DEVELOPER_GUIDE.md' \
+               'EPBossAuction_Chess/CHESS_TESTING.md' \
+               'EPBossAuction_Chess/media/chess/README.md' \
+               'EPBossAuction_Chess/media/chess/README.txt' \
+               'EPBossAuction_Chess/media/chess/preview.jpg'
+          unzip -l "$archive"
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: EPBossAuction-${{ github.ref_name }}.zip
+          generate_release_notes: true

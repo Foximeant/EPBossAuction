@@ -1,0 +1,56 @@
+name: Lua checks
+
+on:
+  push:
+    branches:
+      - feature/chess-test-mvp
+      - main
+  pull_request:
+    branches:
+      - feature/chess-test-mvp
+      - main
+
+jobs:
+  chess_texture:
+    name: Validate chess textures
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+      - name: Validate atlas and individual icons
+        run: |
+          atlas="EPBossAuction_Chess/media/chess/pieces.tga"
+          test -s "$atlas"
+          identify -format '%m %wx%h %[channels]\\n' "$atlas"
+          test "$(identify -format '%wx%h' "$atlas")" = "256x256"
+          identify -format '%[channels]' "$atlas" | grep -q 'a'
+          for color in white black; do
+            for piece in king queen rook bishop knight pawn; do
+              icon="EPBossAuction_Chess/media/chess/${color}_${piece}.tga"
+              test -s "$icon"
+              test "$(identify -format '%wx%h' "$icon")" = "128x128"
+              identify -format '%[channels]' "$icon" | grep -q 'a'
+            done
+          done
+
+  lua51:
+    name: Lua 5.1 syntax, chess rules and smoke tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+      - name: Parse all addon Lua files (core and modules)
+        run: |
+          find EPBossAuction EPBossAuction_* tests -type f -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+      - name: Test chess rules
+        run: lua5.1 tests/chess_engine_test.lua
+      - name: Smoke test (client 5.4.8, core and modules)
+        run: lua5.1 tests/smoke_548.lua

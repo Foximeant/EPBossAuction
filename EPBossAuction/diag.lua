@@ -628,6 +628,7 @@ Check("Данные: явка (signups)", function()
 end)
 
 Check("Данные: посещаемость (attendance)", function()
+    if not auction.modules.attendance then return "info", "модуль «Посещаемость» не установлен" end
     local a = auction.attendance
     if type(a) ~= "table" then return "fail", "auction.attendance не таблица" end
     if #a == 0 then return "info", "записей нет" end
@@ -909,7 +910,16 @@ function diag.BuildSummary()
     add("Выбран босс: %s | предмет: %s", tostring(auction.selectedBoss), tostring(auction.selectedItem))
     local epName = FindEPGP()
     add("EPGP: %s | мой EP: %s", epName or "НЕ НАЙДЕН", tostring(auction.myEP))
-    add("Доступ офицера (Attendance/Резерв/Статистика): %s", YesNo(auction.CanRecordAttendance and auction:CanRecordAttendance()))
+    add("Доступ офицера (Attendance/Резерв/Статистика): %s", YesNo(auction.HasOfficerAccess and auction:HasOfficerAccess()))
+    do
+        local loaded, problems = {}, {}
+        for _, m in ipairs(auction.knownModules or {}) do
+            if auction.modules[m.key] then loaded[#loaded + 1] = m.key
+            elseif auction.moduleProblems[m.key] then problems[#problems + 1] = m.key..": "..auction.moduleProblems[m.key] end
+        end
+        add("Модули (API %s): %s", tostring(auction.MODULE_API), #loaded > 0 and table.concat(loaded, ", ") or "нет")
+        for _, p in ipairs(problems) do add("  проблема модуля — %s", p) end
+    end
     add("Полностью загружен: %s | таймеров в очереди: %d", YesNo(auction.fullyLoaded), #auction.timers)
     add("")
     add("== Данные ==")
@@ -1056,7 +1066,7 @@ function auction:GetDiagnosticsString()
             tostring(auction.version), tostring(v), tostring(b), tostring(GetLocale()),
             g.kind, math.max(g.nRaid, g.nParty),
             isLM == nil and "ОШИБКА" or YesNo(isLM), tostring(l.masterName), tostring(auction.lastLM),
-            YesNo(auction.CanRecordAttendance and auction:CanRecordAttendance()),
+            YesNo(auction.HasOfficerAccess and auction:HasOfficerAccess()),
             tostring(auction.selectedBoss or "—"), cnt, cs, diag.errorTotal, diag.net.outN, diag.net.inN,
             lat and tostring(lat) or "?", #missing, #missing > 0 and (" ("..table.concat(missing, ",", 1, math.min(#missing, 4))..")") or "")
     end)

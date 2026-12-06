@@ -13,7 +13,7 @@ local auction = EPBossAuction
 --
 -- Кто редактирует: только тот, кто может РЕДАКТИРОВАТЬ офицерскую заметку
 -- (то же правило, что у Attendance — HasReserveAccess ниже просто зовёт
--- HasAttendanceAccess, правило доступа живёт в одном месте).
+-- HasOfficerAccess, правило доступа живёт в одном месте).
 --
 -- Структура данных (у тех, у кого есть доступ):
 --   auction.reserves[boss][itemID] = { qty = N, note = "покупатель", t = <unix-время правки>, by = "кто правил" }
@@ -156,9 +156,9 @@ end
 -- Доступ и чтение
 -- ======================
 
--- Единое правило доступа — то же, что у Attendance (см. CanRecordAttendance).
+-- Единое правило доступа — то же, что у Attendance (см. HasOfficerAccess).
 function auction:HasReserveAccess()
-    return self:HasAttendanceAccess()
+    return self:HasOfficerAccess()
 end
 
 function auction:GetReserveEntry(boss, itemID)
@@ -244,7 +244,7 @@ function auction:SetReserve(boss, itemID, qty, note)
     local old = self.reserves[boss][itemID]
     if not old and qty == 0 then return true end
     if not old and self:CountReserveEntries() >= self.RESERVE_MAX_ENTRIES then
-        self:AttendanceSay("Резерв: достигнут предел записей ("..self.RESERVE_MAX_ENTRIES.."). Снимите ненужные.", true)
+        self:Say("Резерв: достигнут предел записей ("..self.RESERVE_MAX_ENTRIES.."). Снимите ненужные.", true)
         return false
     end
 
@@ -298,13 +298,13 @@ function auction:AddReservesFromText(text, preferredBoss)
                 local qty = ((old and old.qty) or 0) + 1
                 if self:SetReserve(boss, itemID, qty) then
                     added = added + 1
-                    self:AttendanceSay("Резерв: «"..tostring(self:GetCachedItemName(itemID, boss)).."» — "..boss.." (копий: "..qty..")")
+                    self:Say("Резерв: «"..tostring(self:GetCachedItemName(itemID, boss)).."» — "..boss.." (копий: "..qty..")")
                 end
             end
         end
     end
     if unknown > 0 then
-        self:AttendanceSay("Резерв: предметов, которых нет в списках боссов аддона: "..unknown, true)
+        self:Say("Резерв: предметов, которых нет в списках боссов аддона: "..unknown, true)
     end
     return added
 end
@@ -431,12 +431,12 @@ function auction:BroadcastReserves()
     for boss, items in pairs(self.reserves) do
         for itemID, e in pairs(items) do
             if e.qty > 0 then
-                self:AttQueueSend(string.format("RES;%s;%s;%d;%d", gen, boss, itemID, e.qty), channel, nil, 2)
+                self:QueueSend(string.format("RES;%s;%s;%d;%d", gen, boss, itemID, e.qty), channel, nil, 2)
                 count = count + 1
             end
         end
     end
-    self:AttQueueSend(string.format("RES_END;%s;%d", gen, count), channel, nil, 2)
+    self:QueueSend(string.format("RES_END;%s;%d", gen, count), channel, nil, 2)
     self:Debug("Резерв: рассылка в "..channel..", записей: "..count)
 end
 
@@ -575,18 +575,18 @@ end
 function auction:StartReserveSync(silent)
     if not self:HasReserveAccess() or not IsInGuild() then return false end
     if self.resSync and GetTime() - self.resSync.started < SYNC_MAX_SECONDS then
-        if not silent then self:AttendanceSay("Резерв: синхронизация уже идёт", true) end
+        if not silent then self:Say("Резерв: синхронизация уже идёт", true) end
         return false
     end
     local sid = string.format("%x", math.random(0x1000, 0xFFFFF))
     local chunks = self.SplitUtf8(BuildDigest(self), CHUNK_BYTES)
     for i, chunk in ipairs(chunks) do
-        self:AttQueueSend(string.format("RES_REQ;%s;%d;%d;%s", sid, i, #chunks, chunk), "GUILD")
+        self:QueueSend(string.format("RES_REQ;%s;%d;%d;%s", sid, i, #chunks, chunk), "GUILD")
     end
     local now = GetTime()
     self.resSync = { sid = sid, started = now, lastActivity = now, added = 0, from = {}, bufs = {}, silent = silent }
     self:ScheduleTimer(function() self:CheckReserveSyncFinished() end, 10)
-    if not silent then self:AttendanceSay("Резерв: запрос на синхронизацию отправлен офицерам") end
+    if not silent then self:Say("Резерв: запрос на синхронизацию отправлен офицерам") end
     return true
 end
 
@@ -604,12 +604,12 @@ function auction:CheckReserveSyncFinished()
     table.sort(names)
     local who = table.concat(names, ", ")
     if s.added > 0 then
-        self:AttendanceSay("Резерв: синхронизация завершена, обновлено записей: "..s.added.." (ответили: "..who..")")
+        self:Say("Резерв: синхронизация завершена, обновлено записей: "..s.added.." (ответили: "..who..")")
     elseif not s.silent then
         if #names == 0 then
-            self:AttendanceSay("Резерв: никто из офицеров не ответил", true)
+            self:Say("Резерв: никто из офицеров не ответил", true)
         else
-            self:AttendanceSay("Резерв: синхронизация завершена, новых записей нет (ответили: "..who..")")
+            self:Say("Резерв: синхронизация завершена, новых записей нет (ответили: "..who..")")
         end
     end
 end
@@ -680,10 +680,10 @@ function auction:RespondToReserveRequest(sender, sid)
         local m = missing[idx]
         local chunks = self.SplitUtf8(self:SerializeReserveEntry(m.boss, m.itemID, m.e), CHUNK_BYTES)
         for i, chunk in ipairs(chunks) do
-            self:AttQueueSend(string.format("RES_REC;%s;%d;%d;%d;%s", sid, idx, i, #chunks, chunk), "WHISPER", sender)
+            self:QueueSend(string.format("RES_REC;%s;%d;%d;%d;%s", sid, idx, i, #chunks, chunk), "WHISPER", sender)
         end
     end
-    self:AttQueueSend(string.format("RES_DONE;%s;%d", sid, total), "WHISPER", sender)
+    self:QueueSend(string.format("RES_DONE;%s;%d", sid, total), "WHISPER", sender)
 end
 
 -- RES_REC: кусок записи от офицера, которому мы слали запрос.

@@ -515,7 +515,7 @@ function auction:CreateUI()
             if GetTime() - (auction.lastResize or 0) > 0.25 then
                 if auction.frame and auction.frame:IsShown() then
                     auction:UpdateScrollFrameSize()
-                    if auction.RefreshAttendance then auction:RefreshAttendance() end
+                    auction:Fire("WINDOW_RESIZED")   -- модули перерисовывают таблицы под новую ширину
                     auction:RequestRefresh()
                 end
             end
@@ -547,6 +547,9 @@ function auction:CreateUI()
             return
         elseif msg == "new" or msg == "changelog" then
             auction:ShowWhatsNewWindow(true)
+            return
+        elseif msg == "modules" or msg == "module" then
+            auction:ShowModulesWindow()   -- module.lua
             return
         elseif msg == "farewell" or msg == "about" then
             auction:ShowFarewellWindow()   -- farewell.lua
@@ -588,8 +591,8 @@ function auction:CreateUI()
     SlashCmdList["EPBA_OPTIONS"] = function()
         auction:OpenOptions()
     end
-    -- Вкладки "Ставки"/"Attendance" и панель посещаемости (attendance.lua)
-    self:CreateAttendanceUI(frame)
+    -- Вкладки главного окна и их панели (tabs.lua); вкладки модулей добавляются при их подключении
+    self:CreateTabs(frame)
 
     frame:SetScript("OnShow", function()
         auction:UpdateMainTabs()
@@ -1210,7 +1213,7 @@ function auction:ShowBidsTooltip(itemID, bossName)
         local offspecMark = bid.isOffspec and " (O)" or ""
         GameTooltip:AddLine(string.format("%s|r - %s EP%s", coloredName, self:FormatNumber(bid.amount), offspecMark))
         -- Посещаемость за 30 дней (только при доступе к Attendance, у остальных GetAttendancePercentFor вернёт nil)
-        local attendancePct = self:GetAttendancePercentFor(bid.player)
+        local attendancePct = self.GetAttendancePercentFor and self:GetAttendancePercentFor(bid.player)   -- модуль «Посещаемость»
         local attendanceText = attendancePct and string.format("   |cff9fd0ffПосещаемость: %d%%|r", attendancePct) or ""
         GameTooltip:AddLine(string.format("  EP: %s%s|r%s", epColor, self:FormatNumber(ep), attendanceText), 0.8, 0.8, 0.8)
         GameTooltip:AddLine(" ")

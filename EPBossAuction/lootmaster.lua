@@ -668,7 +668,7 @@ function auction:LootDoMass(data)
     end
     self.lootMassAwarded[data.boss] = time()
     self:LootJournalAddMass(data.boss, data.amount, data.n)   -- для статистики (stats.lua)
-    if LS().snapshotWithMass then
+    if LS().snapshotWithMass and self.RecordAttendanceManual then   -- модуль «Посещаемость»
         pcall(self.RecordAttendanceManual, self, data.boss)   -- снимок посещаемости вместе с начислением
     end
     Say(string.format("Рейду начислено %s ЕП за: %s.", self:FormatNumber(data.amount), data.boss))
@@ -693,12 +693,16 @@ StaticPopupDialogs["EPBA_LOOT_MASS"] = {
 
 -- Снимок посещаемости на выбранном боссе (кнопка «Создать снимок»). Записью и
 -- сообщениями о результате (нет доступа, не в рейде, дубль за 5 минут) занимается
--- RecordAttendanceManual из attendance.lua. В тестовом режиме ничего не пишет.
+-- RecordAttendanceManual из модуля «Посещаемость» (EPBossAuction_Attendance). В тестовом режиме ничего не пишет.
 function auction:LootSnapshot()
     local boss = self.lootBoss
     if not boss then return end
     if self.lootTest then
-        self:AttendanceSay("Тест: снимок посещаемости не записывается")
+        self:Say("Тест: снимок посещаемости не записывается")
+        return
+    end
+    if not self.RecordAttendanceManual then
+        self:Say("Снимок посещаемости: модуль «Посещаемость» не установлен (/epba modules)", true)
         return
     end
     self:RecordAttendanceManual(boss)

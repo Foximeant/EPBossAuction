@@ -757,6 +757,13 @@ function auction:CreateSettingsPanel(frame)
     resetButton:ClearAllPoints()
     resetButton:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -14, 12)
 
+    -- Модули (module.lua): какие установлены, где взять остальные
+    local modulesButton = H.MakeButton(self, panel, "Модули", 90, 0, 0, function()
+        auction:ShowModulesWindow()
+    end)
+    modulesButton:ClearAllPoints()
+    modulesButton:SetPoint("RIGHT", resetButton, "LEFT", -8, 0)
+
     ShowPage(auction.settingsPageKey or "main")
     self:RefreshSettings()
 end

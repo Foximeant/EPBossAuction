@@ -31,7 +31,7 @@ function auction:GetDiagnosticsString()
         tostring(clientVersion), tostring(clientBuild),
         group,
         self:IsLootMaster() and "да" or "нет",
-        self:CanRecordAttendance() and "да" or "нет",
+        self:HasOfficerAccess() and "да" or "нет",
         self.selectedBoss or "—")
 end
 
