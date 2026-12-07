@@ -334,7 +334,7 @@ local function isDeadPosition(s)
     return minorCount>1 and allBishopsSameColor and bishopSquareColor~=nil
 end
 
-local function newGame(startFen)
+local function newGame(startFen,repetitionHistory)
     local state=parseFEN(startFen or START_FEN)
     if not state then state=parseFEN(START_FEN) end
     local obj={}
@@ -343,7 +343,16 @@ local function newGame(startFen)
         local key=positionKey(state)
         repetitions[key]=(repetitions[key] or 0)+1
     end
-    recordPosition()
+    if type(repetitionHistory)=="table" then
+        for key,count in pairs(repetitionHistory) do
+            if type(key)=="string" and type(count)=="number" then repetitions[key]=count end
+        end
+    else
+        recordPosition()
+    end
+    function obj:clone()
+        return newGame(toFEN(state),repetitions)
+    end
     function obj:load(value,preserveHistory,recordLoadedPosition)
         local parsed,err=parseFEN(value)
         if not parsed then return false,err end

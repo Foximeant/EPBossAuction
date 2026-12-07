@@ -100,8 +100,14 @@ function auction:CreateChessGamePanel(frame)
     refresh:SetPoint("TOPLEFT",playersTitle,"BOTTOMLEFT",0,-7)
     self.chessRefreshButton=refresh
 
+    local botButton=MakeChessButton(self,side,"Играть с ботом",145,function()
+        auction:ChessOpenBotSetup()
+    end)
+    botButton:SetPoint("TOPLEFT",refresh,"BOTTOMLEFT",0,-5)
+    self.chessBotButton=botButton
+
     local hint=side:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
-    hint:SetPoint("TOPLEFT",refresh,"BOTTOMLEFT",0,-7)
+    hint:SetPoint("TOPLEFT",botButton,"BOTTOMLEFT",0,-6)
     hint:SetWidth(225)
     hint:SetJustifyH("LEFT")
     hint:SetText("Поиск среди игроков вашей гильдии и текущей группы.")
@@ -112,7 +118,7 @@ function auction:CreateChessGamePanel(frame)
     local peerScroll=CreateFrame("ScrollFrame","EPBossAuctionChessPeersScroll",side,"UIPanelScrollFrameTemplate")
     peerScroll:SetPoint("TOPLEFT",hint,"BOTTOMLEFT",0,-7)
     peerScroll:SetPoint("TOPRIGHT",hint,"BOTTOMRIGHT",-16,-7)
-    peerScroll:SetHeight(220)
+    peerScroll:SetHeight(178)
     self.chessPeerScroll=peerScroll
 
     local peerContent=CreateFrame("Frame",nil,peerScroll)
@@ -160,7 +166,11 @@ function auction:CreateChessGamePanel(frame)
     self.chessDrawClaimButton=drawClaim
 
     local resign=MakeChessButton(self,side,"Сдаться",78,function()
-        auction:ChessResign()
+        if auction.chess and auction.chess.botGame then
+            auction:ChessBotResign()
+        else
+            auction:ChessResign()
+        end
     end)
     resign:SetPoint("LEFT",drawClaim,"RIGHT",6,0)
     self.chessResignButton=resign
@@ -180,6 +190,7 @@ function auction:CreateChessGamePanel(frame)
     self:CreateChessInvitePopup()
     self:CreateChessPromotionPopup()
     self:CreateChessDrawPopup()
+    self:CreateChessBotSetupPopup()
     self:RefreshChessPanel()
     return panel
 end
@@ -205,7 +216,7 @@ function auction:CreateChessPeerRow(index)
 end
 
 function auction:ChessBoardClick(square)
-    local game=self.chess and self.chess.game
+    local game=self.chess and (self.chess.game or self.chess.botGame)
     if not game or not self:ChessCanMove() or self.chessPromotionPending then return end
     local selected=self.chessSelected
     local board=game.engine:board()
@@ -270,7 +281,7 @@ function auction:CreateChessPromotionPopup()
             popup.pending=nil
             auction:ChessClosePromotionPopup()
 
-            local game=auction.chess and auction.chess.game
+            local game=auction.chess and (auction.chess.game or auction.chess.botGame)
             if not game or game.id~=pending.gameId or game.ply~=pending.ply then
                 auction.chessSelected=nil
                 auction:RefreshChessPanel()
@@ -300,7 +311,7 @@ function auction:CreateChessPromotionPopup()
 end
 
 function auction:ChessShowPromotionChoice(from,to)
-    local game=self.chess and self.chess.game
+    local game=self.chess and (self.chess.game or self.chess.botGame)
     if not game or not self:ChessCanMove() then return false end
 
     local popup=self.chessPromotionPopup or self:CreateChessPromotionPopup()
@@ -327,6 +338,104 @@ function auction:ChessCancelPromotion()
     self:ChessClosePromotionPopup()
     self.chessSelected=nil
     self:RefreshChessPanel()
+end
+
+function auction:CreateChessBotSetupPopup()
+    if self.chessBotSetupPopup then return self.chessBotSetupPopup end
+
+    local popup=CreateFrame("Frame","EPBossAuctionChessBotSetupPopup",UIParent)
+    popup:SetSize(390,214)
+    popup:SetPoint("CENTER",UIParent,"CENTER",0,35)
+    popup:SetFrameStrata("DIALOG")
+    popup:EnableMouse(true)
+    if self.SetupWindow then self:SetupWindow(popup) end
+    if self.SkinPanel then self:SkinPanel(popup) end
+    popup:Hide()
+
+    local title=popup:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    title:SetPoint("TOP",popup,"TOP",0,-15)
+    title:SetText("Новая партия с компьютером")
+
+    local colorLabel=popup:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    colorLabel:SetPoint("TOPLEFT",popup,"TOPLEFT",20,-48)
+    colorLabel:SetText("Ваш цвет:")
+
+    local white=MakeChessButton(self,popup,"Белыми",104,function()
+        auction.chessBotSetupColor="w"
+        auction:RefreshChessBotSetupPopup()
+    end)
+    white:SetPoint("LEFT",colorLabel,"RIGHT",12,0)
+    popup.whiteButton=white
+
+    local black=MakeChessButton(self,popup,"Чёрными",104,function()
+        auction.chessBotSetupColor="b"
+        auction:RefreshChessBotSetupPopup()
+    end)
+    black:SetPoint("LEFT",white,"RIGHT",8,0)
+    popup.blackButton=black
+
+    local levelLabel=popup:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    levelLabel:SetPoint("TOPLEFT",popup,"TOPLEFT",20,-91)
+    levelLabel:SetText("Сложность:")
+
+    local easy=MakeChessButton(self,popup,"Лёгкая",98,function()
+        auction.chessBotSetupLevel="easy"
+        auction:RefreshChessBotSetupPopup()
+    end)
+    easy:SetPoint("TOPLEFT",popup,"TOPLEFT",20,-116)
+    popup.easyButton=easy
+
+    local medium=MakeChessButton(self,popup,"Средняя",98,function()
+        auction.chessBotSetupLevel="medium"
+        auction:RefreshChessBotSetupPopup()
+    end)
+    medium:SetPoint("LEFT",easy,"RIGHT",8,0)
+    popup.mediumButton=medium
+
+    local hard=MakeChessButton(self,popup,"Сложная",98,function()
+        auction.chessBotSetupLevel="hard"
+        auction:RefreshChessBotSetupPopup()
+    end)
+    hard:SetPoint("LEFT",medium,"RIGHT",8,0)
+    popup.hardButton=hard
+
+    local start=MakeChessButton(self,popup,"Начать",112,function()
+        local ok=auction:ChessStartBotGame(auction.chessBotSetupColor,auction.chessBotSetupLevel)
+        if ok then popup:Hide() end
+    end)
+    start:SetPoint("BOTTOMLEFT",popup,"BOTTOMLEFT",65,15)
+    popup.startButton=start
+
+    local cancel=MakeChessButton(self,popup,"Отмена",112,function()
+        popup:Hide()
+    end)
+    cancel:SetPoint("LEFT",start,"RIGHT",12,0)
+    popup.cancelButton=cancel
+
+    self.chessBotSetupPopup=popup
+    return popup
+end
+
+function auction:RefreshChessBotSetupPopup()
+    local popup=self.chessBotSetupPopup
+    if not popup then return end
+    local color=self.chessBotSetupColor or "w"
+    local level=self.chessBotSetupLevel or "medium"
+    popup.whiteButton:SetText(color=="w" and "✓ Белыми" or "Белыми")
+    popup.blackButton:SetText(color=="b" and "✓ Чёрными" or "Чёрными")
+    popup.easyButton:SetText(level=="easy" and "✓ Лёгкая" or "Лёгкая")
+    popup.mediumButton:SetText(level=="medium" and "✓ Средняя" or "Средняя")
+    popup.hardButton:SetText(level=="hard" and "✓ Сложная" or "Сложная")
+end
+
+function auction:ChessOpenBotSetup()
+    local game=self.chess and self.chess.botGame
+    self.chessBotSetupColor=game and game.color or "w"
+    self.chessBotSetupLevel=game and game.level or "medium"
+    local popup=self.chessBotSetupPopup or self:CreateChessBotSetupPopup()
+    self:RefreshChessBotSetupPopup()
+    popup:Show()
+    popup:Raise()
 end
 
 function auction:CreateChessDrawPopup()
@@ -404,7 +513,8 @@ function auction:RefreshChessPanel()
     if not panel then return end
 
     local state=self.chess or {}
-    local game=state.game
+    local game=state.game or state.botGame
+    local isBotGame=game and game.mode=="bot" or false
     local engine=game and game.engine or self.chessPreview
     if not engine and self.Chess then
         self.chessPreview=self.Chess()
@@ -502,6 +612,8 @@ function auction:RefreshChessPanel()
             self.chessStatusText:SetText("|cffff4545ШАХ!|r "..turnColor.." под шахом. Нужно защитить короля.")
         elseif engine:turn()==game.color then
             self.chessStatusText:SetText("Ваш ход. Вы играете за "..myColor..".")
+        elseif isBotGame then
+            self.chessStatusText:SetText("Компьютер думает. Вы играете за "..myColor..".")
         else
             self.chessStatusText:SetText("Ход соперника. Вы играете за "..myColor..".")
         end
@@ -519,9 +631,16 @@ function auction:RefreshChessPanel()
         elseif claimReason and self:ChessCanMove() then
             drawInfo="\nМожно заявить ничью: "..claimReason.."."
         end
-        self.chessGameInfo:SetText("Соперник: "..tostring(game.opponent)..
-            "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor.."\nСтатус: "..boardState.."\nХодов: "..tostring(game.ply)..drawInfo)
-        self.chessSyncButton:Enable()
+        if isBotGame then
+            self.chessGameInfo:SetText("Соперник: Компьютер"..
+                "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor..
+                "\nСложность: "..auction.ChessBot.levelLabel(game.level)..
+                "\nСтатус: "..boardState.."\nХодов: "..tostring(game.ply))
+        else
+            self.chessGameInfo:SetText("Соперник: "..tostring(game.opponent)..
+                "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor.."\nСтатус: "..boardState.."\nХодов: "..tostring(game.ply)..drawInfo)
+        end
+        if isBotGame then self.chessSyncButton:Disable() else self.chessSyncButton:Enable() end
         if game.ended then
             self.chessResignButton:SetText("Закрыть")
             self.chessResignButton:Enable()
@@ -532,7 +651,12 @@ function auction:RefreshChessPanel()
         else
             self.chessResignButton:SetText("Сдаться")
             self.chessResignButton:Enable(not game.drawClaimPending)
-            if game.drawClaimPending then
+            if isBotGame then
+                self.chessDrawOfferButton:SetText("Предложить ничью")
+                self.chessDrawOfferButton:Disable()
+                self.chessDrawClaimButton:SetText("Тех. ничья")
+                self.chessDrawClaimButton:Disable()
+            elseif game.drawClaimPending then
                 self.chessDrawOfferButton:SetText("Предложить ничью")
                 self.chessDrawOfferButton:Disable()
                 self.chessDrawClaimButton:SetText("Проверяем...")
@@ -591,6 +715,10 @@ function auction:RefreshChessPanel()
     end
     if self.chessPeerHint and not state.scanId then
         self.chessPeerHint:SetText("Совместимых игроков онлайн: "..#peers..".")
+    end
+    if self.chessBotButton then
+        self.chessBotButton:SetText(isBotGame and "Новая партия с ботом" or "Играть с ботом")
+        if state.game then self.chessBotButton:Disable() else self.chessBotButton:Enable() end
     end
 end
 

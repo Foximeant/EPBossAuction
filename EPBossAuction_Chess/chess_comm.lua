@@ -71,7 +71,7 @@ end
 
 function auction:ChessChallenge(target)
     if type(target)~="string" or target=="" or IsSelf(target) then return end
-    if self.chess.game then ChatNotice("Сначала завершите текущую партию."); return end
+    if self.chess.game or self.chess.botGame then ChatNotice("Сначала завершите текущую партию."); return end
     if InCombat() then ChatNotice("Нельзя отправить вызов во время боя."); return end
 
     local peer=self.chess.peers and self.chess.peers[target]
@@ -111,7 +111,7 @@ function auction:ChessAcceptInvite(id,owner)
         ChatNotice("Срок действия приглашения истёк.")
         return false
     end
-    if self.chess.game or InCombat() then
+    if self.chess.game or self.chess.botGame or InCombat() then
         self:ChessDeclineInvite(id,owner,"busy")
         ChatNotice("Приглашение отклонено: вы уже заняты или находитесь в бою.")
         return false
@@ -147,7 +147,7 @@ end
 function auction:Handle_CHESS_INVITE(rest,sender)
     local id,version=rest:match("^([%w]+);([^;]*)$")
     if not id or not sender or sender=="" or IsSelf(sender) then return end
-    if self.chess.game or InCombat() then
+    if self.chess.game or self.chess.botGame or InCombat() then
         self:Send("CHESS_DECLINE;"..id..";busy","WHISPER",sender,0,nil,20)
         return
     end
@@ -193,7 +193,7 @@ function auction:Handle_CHESS_ACCEPT(rest,sender)
     local invite=id and self.chess.outgoing[id]
     if not invite or invite.target~=sender then return end
     if GetTime()-invite.created>90 then self.chess.outgoing[id]=nil; return end
-    if self.chess.game or InCombat() then
+    if self.chess.game or self.chess.botGame or InCombat() then
         self:Send("CHESS_DECLINE;"..id..";busy","WHISPER",sender,0,nil,20)
         self.chess.outgoing[id]=nil
         ChatNotice("Вызов не принят: вы уже заняты или находитесь в бою.")
@@ -219,7 +219,7 @@ function auction:Handle_CHESS_START(rest,sender)
     if not invite or invite.owner~=sender or not color then return end
     if GetTime()-invite.created>30 then self.chess.accepting[id]=nil; return end
     self.chess.accepting[id]=nil
-    if self.chess.game or InCombat() then
+    if self.chess.game or self.chess.botGame or InCombat() then
         self:Send("CHESS_DECLINE;"..id..";busy","WHISPER",sender,0,nil,20)
         ChatNotice("Вызов отменён: невозможно начать партию во время боя или другой игры.")
         return

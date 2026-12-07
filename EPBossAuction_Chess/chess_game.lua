@@ -15,8 +15,9 @@ end
 
 function auction:ChessIsPaused()
     local state=self.chess
-    local game=state and state.game
+    local game=state and (state.game or state.botGame)
     if not game then return true end
+    if game.mode=="bot" then return LocalCombat() end
     if LocalCombat() or game.localCombat then return true end
     if game.remoteCombat==nil then return true end
     if game.remoteCombat then return true end
@@ -26,8 +27,12 @@ function auction:ChessIsPaused()
 end
 
 function auction:ChessPausedReason()
-    local game=self.chess and self.chess.game
+    local game=self.chess and (self.chess.game or self.chess.botGame)
     if not game then return "Партия не начата" end
+    if game.mode=="bot" then
+        if LocalCombat() then return "вы находитесь в бою" end
+        return nil
+    end
     if LocalCombat() or game.localCombat then return "вы находитесь в бою" end
     if game.remoteCombat==nil then return "ожидаем состояние соперника" end
     if game.remoteCombat then return "соперник находится в бою" end
@@ -37,7 +42,7 @@ function auction:ChessPausedReason()
 end
 
 function auction:ChessStartGame(id, opponent, color)
-    if not self.Chess or self.chess.game then return false end
+    if not self.Chess or self.chess.game or self.chess.botGame then return false end
     if LocalCombat() then return false end
     local game={
         id=id,
@@ -66,13 +71,102 @@ function auction:ChessStartGame(id, opponent, color)
 end
 
 function auction:ChessCanMove()
-    local game=self.chess and self.chess.game
+    local game=self.chess and (self.chess.game or self.chess.botGame)
     if not game or game.ended or game.drawClaimPending or self:ChessIsPaused() then return false end
     return game.engine:turn()==game.color
 end
 
+function auction:ChessStartBotGame(color,level)
+    if not self.Chess or not self.ChessBot or self.chess.game then return false end
+    if color~="w" and color~="b" then color="w" end
+    if level~="easy" and level~="medium" and level~="hard" then level="medium" end
+    if LocalCombat() then
+        if DEFAULT_CHAT_FRAME then
+            DEFAULT_CHAT_FRAME:AddMessage("|cffff5555[EPBA Chess]|r Нельзя начать шахматы в бою.")
+        end
+        return false
+    end
+
+    local token=tostring(time())..string.format("%04x",math.random(0,65535))
+    local game={
+        id="bot-"..token,
+        mode="bot",
+        opponent="Компьютер",
+        color=color,
+        level=level,
+        engine=self.Chess(),
+        ply=0,
+        ended=false
+    }
+    self.chess.botGame=game
+    self.chessSelected=nil
+    if self.ChessClosePromotionPopup then self:ChessClosePromotionPopup() end
+    if self.frame then
+        self.frame:Show()
+        if self.ShowMainTab then self:ShowMainTab("minigames") end
+        if self.OpenMiniGame then self:OpenMiniGame("chess") end
+    end
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+
+    if color=="b" then
+        local gameId=game.id
+        self:ScheduleTimer(function()
+            local current=auction.chess and auction.chess.botGame
+            if current and current.id==gameId then auction:ChessBotPlayMove() end
+        end,0.35)
+    end
+    return true
+end
+
+function auction:ChessBotPlayMove()
+    local game=self.chess and self.chess.botGame
+    if not game or game.ended or game.engine:turn()==game.color or LocalCombat() then return false end
+    local move=self.ChessBot and self.ChessBot.choose(game.engine,game.level)
+    if not move then
+        local over,result,reason=game.engine:game_over()
+        if over then
+            game.ended=true
+            game.result=result
+            game.endReason=reason
+            if self.RefreshChessPanel then self:RefreshChessPanel() end
+        end
+        return false
+    end
+
+    local applied=game.engine:move({from=move.from,to=move.to,promotion=move.promotion})
+    if not applied then return false end
+    game.lastMove={
+        from=applied.from,to=applied.to,promotion=applied.promotion,color=applied.color
+    }
+    game.ply=game.ply+1
+    local over,result,reason=game.engine:game_over()
+    if over then
+        game.ended=true
+        game.result=result
+        game.endReason=reason
+    end
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+    return true
+end
+
+function auction:ChessBotResign()
+    local game=self.chess and self.chess.botGame
+    if not game then return false end
+    if game.ended then
+        self.chess.botGame=nil
+        self.chessSelected=nil
+        if self.ChessClosePromotionPopup then self:ChessClosePromotionPopup() end
+    else
+        game.ended=true
+        game.result=game.color=="w" and "0-1" or "1-0"
+        game.endReason="Вы сдались. Победил компьютер"
+    end
+    if self.RefreshChessPanel then self:RefreshChessPanel() end
+    return true
+end
+
 function auction:ChessApplyLocalMove(from,to,promotion)
-    local game=self.chess and self.chess.game
+    local game=self.chess and (self.chess.game or self.chess.botGame)
     if not game or not self:ChessCanMove() then return false,"Сейчас ходить нельзя" end
 
     local move=game.engine:move({from=from,to=to,promotion=promotion})
@@ -84,6 +178,26 @@ function auction:ChessApplyLocalMove(from,to,promotion)
         promotion=move.promotion,
         color=move.color
     }
+
+    if game.mode=="bot" then
+        game.ply=game.ply+1
+        local over,result,reason=game.engine:game_over()
+        if over then
+            game.ended=true
+            game.result=result
+            game.endReason=reason
+        else
+            local gameId=game.id
+            self:ScheduleTimer(function()
+                local current=auction.chess and auction.chess.botGame
+                if current and current.id==gameId and not current.ended then
+                    auction:ChessBotPlayMove()
+                end
+            end,0.35)
+        end
+        if self.RefreshChessPanel then self:RefreshChessPanel() end
+        return true
+    end
     -- Making a move rejects an incoming draw offer under the normal chess rule.
     if game.drawOffer and game.drawOffer.from=="opponent" then
         self:Send("CHESS_DRAW_DECLINE;"..game.id..";"..tostring(game.drawOffer.ply),
