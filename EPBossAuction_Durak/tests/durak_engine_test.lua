@@ -42,6 +42,8 @@ check(#state.hands[1] == 6 and #state.hands[2] == 6, "six cards are dealt to eac
 check(#state.stock == 24, "two-player stock contains 24 cards")
 check(state.trumpCard == state.stock[1], "trump is the bottom card of the stock")
 check(state.trumpSuit == select(1, E.cardInfo(state.trumpCard)), "trump suit is exposed")
+check(E.cardRankLabel(E.cardId(1, 6)) == "6", "rank label does not depend on font suit glyphs")
+check(E.cardRankLabel(E.cardId(2, 10)) == "10", "two-digit rank label is preserved")
 check(state.attacker >= 1 and state.attacker <= 2, "first attacker is selected")
 local lowestTrump, lowestPlayer = nil, nil
 for player = 1, #state.players do

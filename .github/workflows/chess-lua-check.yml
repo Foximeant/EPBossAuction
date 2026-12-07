@@ -37,6 +37,10 @@ jobs:
               identify -format '%[channels]' "$icon" | grep -q 'a'
             done
           done
+          suits="EPBossAuction_Durak/media/suits.tga"
+          test -s "$suits"
+          test "$(identify -format '%wx%h' "$suits")" = "64x16"
+          identify -format '%[channels]' "$suits" | grep -q 'a'
 
   lua51:
     name: Lua 5.1 syntax, chess and Durak rules

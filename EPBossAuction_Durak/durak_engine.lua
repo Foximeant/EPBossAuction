@@ -29,6 +29,12 @@ function Engine.cardInfo(card)
     return suit, rank
 end
 
+function Engine.cardRankLabel(card)
+    local suit, rank = Engine.cardInfo(card)
+    if not suit then return "?" end
+    return tostring(RANK_LABELS[rank])
+end
+
 function Engine.cardLabel(card)
     local suit, rank = Engine.cardInfo(card)
     if not suit then return "?" end

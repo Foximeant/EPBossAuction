@@ -14,6 +14,26 @@ local function MakeButton(self, parent, label, width, onClick)
     return button
 end
 
+local SUIT_ATLAS = "Interface\\AddOns\\EPBossAuction_Durak\\media\\suits.tga"
+
+local function SetCardFace(button, card)
+    local suit = select(1, Engine.cardInfo(card))
+    button.card = card
+    button.text:SetText(Engine.cardRankLabel(card))
+    if suit then
+        local left = (suit - 1) / 4
+        button.suitIcon:SetTexCoord(left, left + 0.25, 0, 1)
+        button.suitIcon:Show()
+    else
+        button.suitIcon:Hide()
+    end
+    if suit == 1 or suit == 2 then
+        button.text:SetTextColor(0.75, 0.10, 0.12, 1)
+    else
+        button.text:SetTextColor(0.08, 0.08, 0.08, 1)
+    end
+end
+
 local function MakeCardButton(parent, card, onClick)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(CARD_WIDTH, CARD_HEIGHT)
@@ -25,18 +45,22 @@ local function MakeCardButton(parent, card, onClick)
     })
     button:SetBackdropColor(0.92, 0.90, 0.82, 1)
     button:SetBackdropBorderColor(0.18, 0.16, 0.14, 1)
+
     local text = button:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    text:SetPoint("CENTER", button, "CENTER", 0, 0)
-    text:SetText(Engine.cardLabel(card))
-    local suit = select(1, Engine.cardInfo(card))
-    if suit == 1 or suit == 2 then
-        text:SetTextColor(0.75, 0.10, 0.12, 1)
-    else
-        text:SetTextColor(0.08, 0.08, 0.08, 1)
-    end
-    button.card = card
+    text:SetPoint("CENTER", button, "CENTER", -8, 0)
+    text:SetWidth(23)
+    text:SetJustifyH("RIGHT")
+
+    local suitIcon = button:CreateTexture(nil, "OVERLAY")
+    suitIcon:SetSize(16, 16)
+    suitIcon:SetPoint("CENTER", button, "CENTER", 10, 0)
+    suitIcon:SetTexture(SUIT_ATLAS)
+
     button.text = text
+    button.suitIcon = suitIcon
+    button.card = card
     button:SetScript("OnClick", onClick)
+    SetCardFace(button, card)
     return button
 end
 
@@ -254,6 +278,11 @@ function auction:CreateDurakGamePanel(parent)
     trump:SetWidth(650)
     trump:SetJustifyH("LEFT")
     self.durakTrumpText = trump
+    local trumpIcon = game:CreateTexture(nil, "OVERLAY")
+    trumpIcon:SetSize(16, 16)
+    trumpIcon:SetPoint("LEFT", trump, "LEFT", 68, 0)
+    trumpIcon:SetTexture(SUIT_ATLAS)
+    self.durakTrumpIcon = trumpIcon
 
     local tableTitle = game:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     tableTitle:SetPoint("TOPLEFT", trump, "BOTTOMLEFT", 0, -12)
@@ -423,9 +452,17 @@ function auction:RefreshDurakPanel()
         playerLines[#playerLines + 1] = player.name.." ("..tostring(player.count)..")"..suffix
     end
     self.durakPlayersText:SetText("Игроки: "..table.concat(playerLines, "   •   "))
-    self.durakTrumpText:SetText("Козырь: "..Engine.cardLabel(view.trumpCard)
+    self.durakTrumpText:SetText("Козырь: "..Engine.cardRankLabel(view.trumpCard)
         .."   |   В колоде: "..tostring(view.stockCount)
         .."   |   В сбросе: "..tostring(view.discardCount))
+    local trumpSuit = select(1, Engine.cardInfo(view.trumpCard))
+    if trumpSuit then
+        local left = (trumpSuit - 1) / 4
+        self.durakTrumpIcon:SetTexCoord(left, left + 0.25, 0, 1)
+        self.durakTrumpIcon:Show()
+    else
+        self.durakTrumpIcon:Hide()
+    end
 
     if view.finished then
         if view.durak then
@@ -454,15 +491,11 @@ function auction:RefreshDurakPanel()
         local row = self.durakTableRows[i] or self:CreateDurakTableRow(i)
         self.durakTableRows[i] = row
         row.tableIndex = i
-        row.attackCard.card = entry.attack
-        row.attackCard.text:SetText(Engine.cardLabel(entry.attack))
-        row.attackCard.text:SetTextColor(0.1, 0.1, 0.1, 1)
+        SetCardFace(row.attackCard, entry.attack)
         SetCardEnabled(row.attackCard, myIndex == view.defender and not entry.defense, self.durakSelectedTable == i)
 
         if entry.defense then
-            row.defenseCard.card = entry.defense
-            row.defenseCard.text:SetText(Engine.cardLabel(entry.defense))
-            row.defenseCard.text:SetTextColor(0.1, 0.1, 0.1, 1)
+            SetCardFace(row.defenseCard, entry.defense)
             row.defenseCard:Show()
         else
             row.defenseCard.text:SetText("—")
@@ -497,14 +530,7 @@ function auction:RefreshDurakPanel()
             end)
             self.durakHandButtons[i] = button
         end
-        button.card = card
-        button.text:SetText(Engine.cardLabel(card))
-        local suit = select(1, Engine.cardInfo(card))
-        if suit == 1 or suit == 2 then
-            button.text:SetTextColor(0.75, 0.10, 0.12, 1)
-        else
-            button.text:SetTextColor(0.08, 0.08, 0.08, 1)
-        end
+        SetCardFace(button, card)
         button:ClearAllPoints()
         button:SetPoint("TOPLEFT", self.durakHandContent, "TOPLEFT", (i - 1) * (CARD_WIDTH + CARD_GAP), 0)
 
