@@ -1,4 +1,4 @@
-## Interface: 30300, 50400
+## Interface: 50400
 ## Title: EPBossAuction
 ## Author: Demissa
 ## Version: 4.1.4
