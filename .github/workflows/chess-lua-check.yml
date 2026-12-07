@@ -53,3 +53,5 @@ jobs:
           find EPBossAuction* -type f -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
       - name: Test chess rules
         run: lua5.1 EPBossAuction/tests/chess_engine_test.lua
+      - name: Test Durak rules
+        run: lua5.1 EPBossAuction_Durak/tests/durak_engine_test.lua
