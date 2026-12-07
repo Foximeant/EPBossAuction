@@ -269,6 +269,22 @@ function Engine.maxAttackCards(state)
     return math.min(Engine.MAX_ATTACK, tonumber(state.defenderInitialHand) or 0)
 end
 
+-- Return an index only when there is exactly one uncovered attack card.
+-- This lets the UI select it automatically without guessing when several
+-- attacks need to be defended.
+function Engine.singleUncoveredIndex(tableCards)
+    local found = nil
+    local count = 0
+    for index, entry in ipairs(tableCards or {}) do
+        if not entry.defense then
+            found = index
+            count = count + 1
+            if count > 1 then return nil end
+        end
+    end
+    return count == 1 and found or nil
+end
+
 function Engine.canBeat(state, attackCard, defenseCard)
     local attackSuit, attackRank = Engine.cardInfo(attackCard)
     local defenseSuit, defenseRank = Engine.cardInfo(defenseCard)

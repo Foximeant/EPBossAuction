@@ -78,8 +78,45 @@ state = fresh()
 check(E.applyAction(state, 1, "ATTACK", E.cardId(3, 8)), "second round attack starts")
 check(not E.canBeat(state, E.cardId(3, 8), E.cardId(2, 14)), "non-trump cannot beat a non-trump of another suit")
 check(E.canBeat(state, E.cardId(3, 8), E.cardId(4, 6)), "trump beats a non-trump")
+check(E.canBeat({ trumpSuit = 1 }, E.cardId(3, 8), E.cardId(1, 6)),
+    "six of hearts beats eight of clubs when hearts are trump")
+check(E.canBeat({ trumpSuit = 1 }, E.cardId(2, 14), E.cardId(1, 6)),
+    "low trump beats a high card of another suit")
 check(E.canBeat(state, E.cardId(4, 6), E.cardId(4, 14)), "higher trump beats lower trump")
 check(not E.canBeat(state, E.cardId(4, 14), E.cardId(1, 14)), "non-trump cannot beat trump")
+
+-- Full defender action: the low trump from the reported screenshot is legal.
+state = fresh()
+state.trumpSuit = 1
+state.hands[2] = { E.cardId(1, 6) }
+check(E.applyAction(state, 1, "ATTACK", E.cardId(3, 8)),
+    "attacker lays eight of clubs against hearts as trump")
+check(E.applyAction(state, 2, "DEFEND", 1, E.cardId(1, 6)),
+    "six of hearts is accepted as a trump defence against eight of clubs")
+check(state.table[1].defense == E.cardId(1, 6),
+    "low heart is recorded as a successful defence")
+
+for trumpSuit = 1, 4 do
+    for attackSuit = 1, 4 do
+        if attackSuit ~= trumpSuit then
+            for attackRank = 6, 14 do
+                for trumpRank = 6, 14 do
+                    check(E.canBeat({ trumpSuit = trumpSuit },
+                        E.cardId(attackSuit, attackRank), E.cardId(trumpSuit, trumpRank)),
+                        "any trump beats every non-trump, independent of rank")
+                end
+            end
+        end
+    end
+end
+check(E.singleUncoveredIndex({ {attack=1,defense=nil} }) == 1,
+    "single uncovered attack is selected automatically")
+check(E.singleUncoveredIndex({ {attack=1,defense=nil}, {attack=2,defense=3} }) == 1,
+    "one uncovered attack is selected even if other attacks are already covered")
+check(E.singleUncoveredIndex({ {attack=1,defense=nil}, {attack=2,defense=nil} }) == nil,
+    "multiple uncovered attacks require a manual selection")
+check(E.singleUncoveredIndex({ {attack=1,defense=2} }) == nil,
+    "no card is selected when all attacks are covered")
 
 -- A card may be thrown in only when its rank is already on the table.
 state = fresh()

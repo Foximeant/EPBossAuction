@@ -472,7 +472,7 @@ function auction:RefreshDurakPanel()
             self.durakStatusText:SetText("|cff66ccffПартия завершена.|r "..tostring(view.endReason or ""))
         end
     elseif myIndex == view.defender then
-        self.durakStatusText:SetText("|cffffd45cВы защищаетесь.|r Побейте карты или возьмите их.")
+        self.durakStatusText:SetText("|cffffd45cВы защищаетесь.|r Козырь бьёт любую некозырную карту.")
     elseif myIndex == view.attacker then
         if #view.table == 0 then
             self.durakStatusText:SetText("Ваш ход: положите первую карту атаки.")
@@ -487,6 +487,19 @@ function auction:RefreshDurakPanel()
         self.durakStatusText:SetText("Вы можете подкинуть карту того же достоинства, что уже лежит на столе.")
     end
 
+    -- When only one attack card is still uncovered, select it automatically.
+    -- With multiple uncovered attacks, keep a valid manual selection or ask
+    -- the defender to choose which one to cover.
+    if myIndex == view.defender and not view.finished then
+        local selected = self.durakSelectedTable
+        local selectedEntry = selected and view.table[selected] or nil
+        if not selectedEntry or selectedEntry.defense then
+            self.durakSelectedTable = Engine.singleUncoveredIndex(view.table)
+        end
+    else
+        self.durakSelectedTable = nil
+    end
+
     for i, entry in ipairs(view.table or {}) do
         local row = self.durakTableRows[i] or self:CreateDurakTableRow(i)
         self.durakTableRows[i] = row
@@ -499,15 +512,22 @@ function auction:RefreshDurakPanel()
             row.defenseCard:Show()
         else
             row.defenseCard.text:SetText("—")
+            row.defenseCard.text:SetTextColor(0.42, 0.40, 0.36, 1)
             row.defenseCard.card = nil
+            row.defenseCard.suitIcon:Hide()
             row.defenseCard:Show()
         end
         row:Show()
     end
     for i = #(view.table or {}) + 1, #self.durakTableRows do self.durakTableRows[i]:Hide() end
     self.durakTableContent:SetWidth(math.max(1, #(view.table or {}) * 152))
-    self.durakTableHint:SetText(#view.table == 0 and "Стол пуст. Атакующий кладёт первую карту."
-        or "Нажмите на непобитую карту атаки, затем выберите карту на руке, чтобы отбиться.")
+    if #view.table == 0 then
+        self.durakTableHint:SetText("Стол пуст. Атакующий кладёт первую карту.")
+    elseif self.durakSelectedTable then
+        self.durakTableHint:SetText("Карта атаки выбрана. Нажмите подходящую карту на руке, чтобы отбиться.")
+    else
+        self.durakTableHint:SetText("Выберите непобитую карту на столе, затем карту с руки. Козырь бьёт любую некозырную карту.")
+    end
 
     for i, card in ipairs(hand) do
         local button = self.durakHandButtons[i]
