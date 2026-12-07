@@ -1,0 +1,12 @@
+## Interface: 30300
+## Title: EPBossAuction: BiS-листы
+## Author: Demissa
+## Version: 4.1.4
+## Notes: Конструктор BiS-листов, экспорт и обмен
+## Dependencies: EPBossAuction
+## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction_BiS
+## X-Sirus-Category 8
+bis.lua
+bis_ui.lua
+bis_share.lua
+module.lua

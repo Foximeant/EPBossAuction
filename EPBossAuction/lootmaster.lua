@@ -647,8 +647,8 @@ function auction:LootDoMass(data)
     end
     self.lootMassAwarded[data.boss] = time()
     self:LootJournalAddMass(data.boss, data.amount, data.n)   -- для статистики (stats.lua)
-    if LS().snapshotWithMass then
-        pcall(self.RecordAttendanceManual, self, data.boss)   -- снимок посещаемости вместе с начислением
+    if LS().snapshotWithMass and type(self.RecordAttendanceManual) == "function" then
+        pcall(self.RecordAttendanceManual, self, data.boss)   -- снимок посещаемости, если установлен модуль
     end
     Say(string.format("Рейду начислено %s ЕП за: %s.", self:FormatNumber(data.amount), data.boss))
     self:ScheduleTimer(function() auction:CheckAndUpdateEP() end, 2)
@@ -677,7 +677,11 @@ function auction:LootSnapshot()
     local boss = self.lootBoss
     if not boss then return end
     if self.lootTest then
-        self:AttendanceSay("Тест: снимок посещаемости не записывается")
+        self:Say("Тест: снимок посещаемости не записывается")
+        return
+    end
+    if type(self.RecordAttendanceManual) ~= "function" then
+        self:Say("Для записи посещаемости установите модуль EPBossAuction_Attendance.", true)
         return
     end
     self:RecordAttendanceManual(boss)
@@ -959,6 +963,7 @@ function auction:CreateLootWindow()
     snapHint:SetWidth(COL_R_W)
     snapHint:SetJustifyH("LEFT")
     snapHint:SetTextColor(0.6, 0.6, 0.6)
+    f.snapHint = snapHint
     snapHint:SetText("Записывает состав рейда как килл босса, выбранного слева.")
 
     local scroll = CreateFrame("ScrollFrame", "EPBossAuctionLootScroll", f, "UIPanelScrollFrameTemplate")
@@ -1102,6 +1107,18 @@ function auction:RefreshLootWindow()
     local me = UnitName("player")
     local test = self.lootTest
     local cands = test and {} or (self.lootCandidates or {})
+
+    -- Attendance — необязательный модуль: не показываем кнопку снимка, если его нет.
+    if f.snapBtn then
+        local hasAttendance = type(self.RecordAttendanceManual) == "function"
+        if hasAttendance then
+            f.snapBtn:Show()
+            f.snapHint:SetText("Записывает состав рейда как килл босса, выбранного слева.")
+        else
+            f.snapBtn:Hide()
+            f.snapHint:SetText("Для записи посещаемости установите модуль EPBossAuction_Attendance.")
+        end
+    end
 
     -- Модель: ставки, резерв, выбранный победитель (без дублирования между копиями)
     local taken = {}

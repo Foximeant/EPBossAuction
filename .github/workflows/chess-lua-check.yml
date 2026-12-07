@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/chess-test-mvp
+      - feature/chess-last-move-highlight
       - main
   pull_request:
     branches:
@@ -23,14 +24,14 @@ jobs:
           sudo apt-get install -y imagemagick
       - name: Validate atlas and individual icons
         run: |
-          atlas="EPBossAuction/media/chess/pieces.tga"
+          atlas="EPBossAuction_Chess/media/chess/pieces.tga"
           test -s "$atlas"
           identify -format '%m %wx%h %[channels]\\n' "$atlas"
           test "$(identify -format '%wx%h' "$atlas")" = "256x256"
           identify -format '%[channels]' "$atlas" | grep -q 'a'
           for color in white black; do
             for piece in king queen rook bishop knight pawn; do
-              icon="EPBossAuction/media/chess/${color}_${piece}.tga"
+              icon="EPBossAuction_Chess/media/chess/${color}_${piece}.tga"
               test -s "$icon"
               test "$(identify -format '%wx%h' "$icon")" = "128x128"
               identify -format '%[channels]' "$icon" | grep -q 'a'
@@ -49,6 +50,6 @@ jobs:
           sudo apt-get install -y lua5.1
       - name: Parse all addon Lua files
         run: |
-          find EPBossAuction -type f -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+          find EPBossAuction* -type f -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
       - name: Test chess rules
         run: lua5.1 EPBossAuction/tests/chess_engine_test.lua

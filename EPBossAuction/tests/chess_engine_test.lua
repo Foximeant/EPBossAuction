@@ -1,6 +1,6 @@
 -- Standalone rules tests for EPBossAuction chess_engine.lua.
 EPBossAuction={}
-dofile("EPBossAuction/chess_engine.lua")
+dofile("EPBossAuction_Chess/chess_engine.lua")
 
 local function check(condition,message)
     if not condition then error("FAILED: "..message,2) end

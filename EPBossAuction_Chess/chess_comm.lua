@@ -65,7 +65,7 @@ end
 
 function auction:ChessOpenTab()
     if self.frame and not self.frame:IsShown() then self.frame:Show() end
-    if self.ShowMainTab then self:ShowMainTab("chess") end
+    if self.ShowMainTab then self:ShowMainTab("minigames") end
 end
 
 function auction:ChessChallenge(target)

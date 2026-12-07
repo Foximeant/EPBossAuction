@@ -1,0 +1,11 @@
+## Interface: 30300
+## Title: EPBossAuction: Статистика
+## Author: Demissa
+## Version: 4.1.4
+## Notes: Статистика добычи и расходов ЕП
+## Dependencies: EPBossAuction
+## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction_Stats
+## X-Sirus-Category 8
+stats.lua
+stats_ui.lua
+module.lua

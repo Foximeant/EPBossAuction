@@ -1064,14 +1064,14 @@ function auction:SaveData(force)
     db.bids = self.bids
     db.versions = self.dataVersions
     db.signups = self.signups
-    db.attendance = self.attendance
-    db.attendanceMeta = self.attendanceMeta
     db.reserves = self.reserves
     db.selectedBoss = self.selectedBoss
     db.selectedItem = self.selectedItem
     db.windowScale = self.windowScale
     db.minimapPos = self.minimapButtonPosition
     db.bidsLocked = self.bidsLocked
+    -- Дополнительные данные сохраняют владельцы модулей через SAVE_DATA.
+    if self.Fire then self:Fire("SAVE_DATA", db) end
     db.offspecMultiplier = nil   -- устаревший ключ
     self:SaveSettings()
     self.dataDirty = false

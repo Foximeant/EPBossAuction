@@ -1,4 +1,4 @@
-## Interface: 30300, 50400
+## Interface: 30300
 ## Title: EPBossAuction
 ## Author: Demissa
 ## Version: 4.1.4
@@ -9,6 +9,11 @@
 core.lua
 changelog.lua
 theme.lua
+util.lua
+ui_helpers.lua
+module.lua
+tabs.lua
+lootlog.lua
 epgp.lua
 comm.lua
 minimap.lua
@@ -16,23 +21,10 @@ ui.lua
 contacts.lua
 diag.lua
 help.lua
-attendance.lua
-attendance_sync.lua
-attendance_ui.lua
 reserve.lua
-reserve_ui.lua
 watchlist.lua
 favorites.lua
 bossep.lua
-stats.lua
-stats_ui.lua
-bis.lua
-bis_ui.lua
-bis_share.lua
-chess_engine.lua
-chess_game.lua
-chess_ui.lua
-chess_comm.lua
 lootmaster.lua
 options.lua
 farewell.lua

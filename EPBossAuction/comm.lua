@@ -251,7 +251,7 @@ function auction:HandleWorldEnter()
         self:UpdateMyEP()
         self:LootRemindPending()   -- ЛМ: напомнить о выданных, но не списанных (lootmaster.lua)
         self:BroadcastMyVersion()
-        self:ScheduleAttendanceAutoSync()   -- один раз за сессию, через 25 сек (attendance_sync.lua)
+        self:Fire("WORLD_ENTER_SYNC")   -- модули подписываются на синхронизацию при входе в мир
         self:ScheduleReserveAutoSync()      -- то же для резерва, через 30 сек (reserve.lua)
     end, 2)
 

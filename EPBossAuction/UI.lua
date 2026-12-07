@@ -515,7 +515,7 @@ function auction:CreateUI()
             if GetTime() - (auction.lastResize or 0) > 0.25 then
                 if auction.frame and auction.frame:IsShown() then
                     auction:UpdateScrollFrameSize()
-                    if auction.RefreshAttendance then auction:RefreshAttendance() end
+                    if auction.Fire then auction:Fire("WINDOW_RESIZED") end
                     auction:RequestRefresh()
                 end
             end
@@ -589,7 +589,7 @@ function auction:CreateUI()
         auction:OpenOptions()
     end
     -- Вкладки "Ставки"/"Attendance" и панель посещаемости (attendance.lua)
-    self:CreateAttendanceUI(frame)
+    self:CreateTabs(frame)
 
     frame:SetScript("OnShow", function()
         auction:UpdateMainTabs()

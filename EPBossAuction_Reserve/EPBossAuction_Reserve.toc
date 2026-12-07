@@ -1,0 +1,10 @@
+## Interface: 30300
+## Title: EPBossAuction: Резерв
+## Author: Demissa
+## Version: 4.1.4
+## Notes: Вкладка управления резервом предметов
+## Dependencies: EPBossAuction
+## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction_Reserve
+## X-Sirus-Category 8
+reserve_ui.lua
+module.lua

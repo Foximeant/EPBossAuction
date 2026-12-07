@@ -92,51 +92,11 @@ end
 -- 2. Журнал
 -- ======================
 
--- Таблица журнала (создаётся, если её нет).
-function auction:GetLootLog()
-    local db = self:GetDB()
-    if type(db.lootLog) ~= "table" then db.lootLog = {} end
-    return db.lootLog
-end
-
--- Уникальный id записи: время и 16 бит случайности.
-function auction:NewLootLogID()
-    return string.format("%x-%04x", time(), math.random(0, 0xFFFF))
-end
-
--- Что-то изменилось в журнале: обновляем вкладку (если открыта).
-function auction:StatsChanged()
-    self.statsRevision = (self.statsRevision or 0) + 1
-    if self.RefreshStats then self:RefreshStats() end
-end
-
--- Добавляет запись в конец журнала (проставляет id и ЛМ), обрезает до
--- STATS_MAX_RECORDS. Возвращает саму запись.
-function auction:StatsAddRecord(rec)
-    local log = self:GetLootLog()
-    rec.id = rec.id or self:NewLootLogID()
-    rec.lm = rec.lm or UnitName("player")
-    log[#log + 1] = rec
-    while #log > self.STATS_MAX_RECORDS do table.remove(log, 1) end
-    self:StatsChanged()
-    return rec
-end
-
--- Массовое начисление ЕП рейду (зовёт lootmaster.lua после успешного IncMassEPBy).
--- Тестовый режим окна добычи в журнал не пишет.
-function auction:LootJournalAddMass(boss, amount, n)
-    if self.lootTest then return end
-    self:StatsAddRecord({
-        kind = "mass", t = time(), boss = boss,
-        amount = tonumber(amount) or 0, n = tonumber(n),
-    })
-end
-
 -- Полная очистка журнала на этом клиенте.
 function auction:ClearLootLog()
     self:GetDB().lootLog = {}
     self:StatsChanged()
-    self:AttendanceSay("Статистика: журнал выдач очищен")
+    self:Say("Статистика: журнал выдач очищен")
 end
 
 -- Подтверждение очистки.
