@@ -267,3 +267,10 @@ function auction:ShowModulesWindow()
     end
     self.modulesFrame:Show()
 end
+
+
+-- Окно статуса установленных дополнительных модулей.
+SLASH_EPBA_MODULES1 = "/epbamodules"
+SlashCmdList["EPBA_MODULES"] = function()
+    if auction.ShowModulesWindow then auction:ShowModulesWindow() end
+end

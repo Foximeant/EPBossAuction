@@ -703,10 +703,25 @@ function auction:CreateSettingsPanel(frame)
         function() return LS().clearBidsAfterCharge == true end,
         function(state) LS().clearBidsAfterCharge = state; Commit() end,
         "Если в окне добычи не осталось других копий этого предмета, остальные ставки на него будут убраны у всех.")
-    Check(right, "EPBASetSnapshotMass", "Снимок посещаемости при начислении",
+    local snapshotMassBox = Check(right, "EPBASetSnapshotMass", "Снимок посещаемости при начислении",
         function() return LS().snapshotWithMass == true end,
         function(state) LS().snapshotWithMass = state; Commit() end,
-        "Вместе с массовым начислением ЕП будет записан снимок посещаемости босса (как кнопка «Создать снимок»).")
+        "Требуется модуль EPBossAuction_Attendance. Вместе с массовым начислением ЕП будет записан снимок посещаемости босса.")
+
+    local function UpdateSnapshotMassAvailability()
+        local available = auction.IsModuleLoaded and auction:IsModuleLoaded("attendance")
+        if available then
+            snapshotMassBox:Enable()
+            snapshotMassBox:SetAlpha(1)
+        else
+            snapshotMassBox:Disable()
+            snapshotMassBox:SetAlpha(0.45)
+        end
+    end
+    UpdateSnapshotMassAvailability()
+    auction:RegisterCallback("MODULE_LOADED", function(key)
+        if key == "attendance" then UpdateSnapshotMassAvailability() end
+    end, "options")
     Dropdown(right, "EPBASetAutoLock", "Автоблок ставок:", {
             { value = 0,   text = "Выключено" },
             { value = 30,  text = "Через 30 сек" },

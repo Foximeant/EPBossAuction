@@ -17,7 +17,7 @@ lootlog.lua
 epgp.lua
 comm.lua
 minimap.lua
-ui.lua
+UI.lua
 contacts.lua
 diag.lua
 help.lua
