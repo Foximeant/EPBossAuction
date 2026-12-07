@@ -25,21 +25,14 @@ local function MakeChessButton(self,parent,label,width,handler)
     return button
 end
 
-function auction:CreateMiniGamesPanel(frame)
-    local panel=CreateFrame("Frame","EPBossAuctionMiniGamesPanel",frame)
-    panel:SetPoint("TOPLEFT",frame,"TOPLEFT",15,-44)
-    panel:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-12,14)
-    if self.SkinPanel then self:SkinPanel(panel) end
+function auction:CreateChessGamePanel(frame)
+    local panel=CreateFrame("Frame","EPBossAuctionChessGamePanel",frame)
+    panel:SetAllPoints(frame)
     panel:Hide()
-    self.miniGamesPanel=panel
-    self.chessPanel=panel -- compatibility alias for chess internals
+    self.chessPanel=panel
 
-    local header=panel:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
-    header:SetPoint("TOPLEFT",12,-10)
-    header:SetText("Мини-Игры")
-
-    local gameHeader=panel:CreateFontString(nil,"OVERLAY","GameFontNormal")
-    gameHeader:SetPoint("TOPLEFT",header,"BOTTOMLEFT",0,-6)
+    local gameHeader=panel:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
+    gameHeader:SetPoint("TOPLEFT",panel,"TOPLEFT",12,-10)
     gameHeader:SetText("Шахматы")
 
     local status=panel:CreateFontString(nil,"OVERLAY","GameFontHighlight")
@@ -51,7 +44,7 @@ function auction:CreateMiniGamesPanel(frame)
 
     local board=CreateFrame("Frame","EPBossAuctionChessBoard",panel)
     board:SetSize(8*BOARD_SIZE+7*BOARD_GAP,8*BOARD_SIZE+7*BOARD_GAP)
-    board:SetPoint("TOPLEFT",panel,"TOPLEFT",12,-87)
+    board:SetPoint("TOPLEFT",panel,"TOPLEFT",12,-65)
     self.chessBoardFrame=board
     self.chessBoardButtons={}
 
@@ -189,6 +182,7 @@ function auction:CreateMiniGamesPanel(frame)
     self:CreateChessPromotionPopup()
     self:CreateChessDrawPopup()
     self:RefreshChessPanel()
+    return panel
 end
 
 function auction:CreateChessPeerRow(index)
@@ -407,7 +401,7 @@ end
 
 
 function auction:RefreshChessPanel()
-    local panel=self.miniGamesPanel
+    local panel=self.chessPanel
     if not panel then return end
 
     local state=self.chess or {}

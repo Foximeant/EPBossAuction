@@ -59,6 +59,7 @@ function auction:ChessStartGame(id, opponent, color)
     if self.frame then
         self.frame:Show()
         if self.ShowMainTab then self:ShowMainTab("minigames") end
+        if self.OpenMiniGame then self:OpenMiniGame("chess") end
     end
     if self.RefreshChessPanel then self:RefreshChessPanel() end
     return true

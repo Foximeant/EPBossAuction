@@ -1,9 +1,9 @@
 ## Interface: 30300
-## Title: EPBossAuction: Мини-Игры
+## Title: EPBossAuction: Шахматы
 ## Author: Demissa
 ## Version: 4.1.4
-## Notes: Мини-игры EPBossAuction, включая шахматы
-## Dependencies: EPBossAuction
+## Notes: Шахматный модуль EPBossAuction
+## Dependencies: EPBossAuction, EPBossAuction_MiniGames
 ## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction_Chess
 ## X-Sirus-Category 8
 chess_engine.lua

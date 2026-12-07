@@ -5,6 +5,20 @@ auction:RegisterModule("chess", {
     api = auction.MODULE_API,
     title = "Шахматы",
     version = GetAddOnMetadata("EPBossAuction_Chess", "Version"),
+    onLoad = function()
+        auction:RegisterMiniGame({
+            key = "chess",
+            title = "Шахматы",
+            description = "Партия один на один, шах, мат, рокировка, превращение и ничьи.",
+            order = 10,
+            create = function(frame) return auction:CreateChessGamePanel(frame) end,
+            getPanel = function() return auction.chessPanel end,
+            onShow = function()
+                if auction.ChessRefreshPeers then auction:ChessRefreshPeers() end
+                if auction.RefreshChessPanel then auction:RefreshChessPanel() end
+            end,
+        })
+    end,
     callbacks = {
         PLAYER_LOGOUT = function()
             if auction.ChessLogout then auction:ChessLogout() end
@@ -15,15 +29,5 @@ auction:RegisterModule("chess", {
         COMBAT_END = function()
             if auction.ChessOnCombatEvent then auction:ChessOnCombatEvent(false) end
         end,
-    },
-    tabs = {
-        {
-            key = "minigames", label = "Мини-Игры", order = 70, public = true, toggle = true,
-            icon = "Interface\\Icons\\INV_Misc_Dice_01",
-            desc = "Мини-игры. Сейчас доступна игра в шахматы",
-            create = function(frame) auction:CreateMiniGamesPanel(frame) end,
-            getPanel = function() return auction.miniGamesPanel end,
-            onShow = function() if auction.RefreshChessPanel then auction:RefreshChessPanel() end end,
-        },
     },
 })

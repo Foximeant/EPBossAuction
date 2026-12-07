@@ -126,9 +126,19 @@ auction.knownModules = {
         end,
     },
     {
+        key = "minigames", folder = "EPBossAuction_MiniGames",
+        title = "Мини-Игры", who = "все",
+        desc = "Общий каталог игровых модулей: шахматы, карточные игры и другие мини-игры.",
+    },
+    {
         key = "chess", folder = "EPBossAuction_Chess",
         title = "Шахматы", who = "все",
         desc = "Шахматные партии один на один с игроками EPBossAuction.",
+    },
+    {
+        key = "durak", folder = "EPBossAuction_Durak",
+        title = "Подкидной дурак", who = "все",
+        desc = "Классический подкидной дурак с колодой 36 карт и игрой до шести участников.",
     },
 }
 
