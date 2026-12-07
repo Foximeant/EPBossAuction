@@ -309,7 +309,7 @@ function Bot.choose(engine,level)
     local depth=LEVELS[level].depth
     local ordered=orderedMoves(engine,moves)
     local bestScore=-math.huge
-    local best={}
+    local bestMove=nil
     local alpha,beta=-math.huge,math.huge
     local context={nodes=0,limit=MAX_NODES}
 
@@ -317,18 +317,22 @@ function Bot.choose(engine,level)
         local child=engine:clone()
         if child:move({from=move.from,to=move.to,promotion=move.promotion}) then
             local score=search(child,depth-1,alpha,beta,perspective,context,1)
-            if score>bestScore then bestScore=score; best={move}
-            elseif score==bestScore then best[#best+1]=move end
-            if bestScore>alpha then alpha=bestScore end
+            -- A score equal to alpha may be only a fail-low bound from a
+            -- pruned branch, not a proven equal position. Keep the earlier
+            -- (better ordered) move instead of randomizing among false ties.
+            if score>bestScore then
+                bestScore=score
+                bestMove=move
+                if bestScore>alpha then alpha=bestScore end
+            end
             if context.nodes>=context.limit then break end
         end
     end
-    if #best==0 then
+    if not bestMove then
         local move=moves[math.random(#moves)]
         return {from=move.from,to=move.to,promotion=move.promotion}
     end
-    local chosen=best[math.random(#best)]
-    return {from=chosen.from,to=chosen.to,promotion=chosen.promotion}
+    return {from=bestMove.from,to=bestMove.to,promotion=bestMove.promotion}
 end
 
 return Bot
