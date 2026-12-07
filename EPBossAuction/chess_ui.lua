@@ -1,4 +1,4 @@
--- EPBossAuction: chess tab and board UI.
+-- EPBossAuction: mini-games panel (currently Chess) and board UI.
 local auction=EPBossAuction
 
 local BOARD_SIZE=34
@@ -25,20 +25,25 @@ local function MakeChessButton(self,parent,label,width,handler)
     return button
 end
 
-function auction:CreateChessPanel(frame)
-    local panel=CreateFrame("Frame","EPBossAuctionChessPanel",frame)
+function auction:CreateMiniGamesPanel(frame)
+    local panel=CreateFrame("Frame","EPBossAuctionMiniGamesPanel",frame)
     panel:SetPoint("TOPLEFT",frame,"TOPLEFT",15,-44)
     panel:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-12,14)
     if self.SkinPanel then self:SkinPanel(panel) end
     panel:Hide()
-    self.chessPanel=panel
+    self.miniGamesPanel=panel
+    self.chessPanel=panel -- compatibility alias for chess internals
 
     local header=panel:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
     header:SetPoint("TOPLEFT",12,-10)
-    header:SetText("Шахматы")
+    header:SetText("Мини-Игры")
+
+    local gameHeader=panel:CreateFontString(nil,"OVERLAY","GameFontNormal")
+    gameHeader:SetPoint("TOPLEFT",header,"BOTTOMLEFT",0,-6)
+    gameHeader:SetText("Шахматы")
 
     local status=panel:CreateFontString(nil,"OVERLAY","GameFontHighlight")
-    status:SetPoint("TOPLEFT",header,"BOTTOMLEFT",0,-7)
+    status:SetPoint("TOPLEFT",gameHeader,"BOTTOMLEFT",0,-5)
     status:SetWidth(440)
     status:SetJustifyH("LEFT")
     status:SetText("Найдите соперника или примите вызов из личного сообщения.")
@@ -46,7 +51,7 @@ function auction:CreateChessPanel(frame)
 
     local board=CreateFrame("Frame","EPBossAuctionChessBoard",panel)
     board:SetSize(8*BOARD_SIZE+7*BOARD_GAP,8*BOARD_SIZE+7*BOARD_GAP)
-    board:SetPoint("TOPLEFT",panel,"TOPLEFT",12,-65)
+    board:SetPoint("TOPLEFT",panel,"TOPLEFT",12,-87)
     self.chessBoardFrame=board
     self.chessBoardButtons={}
 
@@ -402,7 +407,7 @@ end
 
 
 function auction:RefreshChessPanel()
-    local panel=self.chessPanel
+    local panel=self.miniGamesPanel
     if not panel then return end
 
     local state=self.chess or {}
