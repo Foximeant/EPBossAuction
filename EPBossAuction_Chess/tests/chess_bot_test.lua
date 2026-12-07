@@ -39,6 +39,21 @@ end
 
 -- Tactical test: take an undefended queen instead of playing a quiet move.
 game=EPBossAuction.Chess("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1")
+local captureFound=false
+for _,candidate in ipairs(game:moves({verbose=true})) do
+    if candidate.from=="d1" and candidate.to=="d5" then captureFound=true end
+end
+check(captureFound,"rules engine generates rook capture of the free queen")
+local captureProbe=game:clone()
+check(captureProbe:move("d1d5")~=nil,"rules engine accepts the free queen capture")
+local blunderProbe=game:clone()
+check(blunderProbe:move("d1d3")~=nil,"rules engine accepts the test blunder")
+local blunderReplies=blunderProbe:moves({verbose=true})
+local queenCanTakeRook=false
+for _,candidate in ipairs(blunderReplies) do
+    if candidate.from=="d5" and candidate.to=="d3" then queenCanTakeRook=true end
+end
+check(queenCanTakeRook,"rules engine allows the black queen to capture a rook left on d3")
 local queenCapture=EPBossAuction.ChessBot.choose(game,"medium")
 check(queenCapture.from=="d1" and queenCapture.to=="d5",
     "medium bot takes an undefended queen (chose "..tostring(queenCapture.from)..tostring(queenCapture.to)..")")
