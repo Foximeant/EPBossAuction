@@ -87,7 +87,7 @@ function auction:CreateMiniGamesPanel(frame)
     local back = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
     back:SetSize(132, 24)
     back:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
-    back:SetText("← К списку игр")
+    back:SetText("Назад к играм")
     if self.SkinButton then self:SkinButton(back) end
     back:SetScript("OnClick", function() auction:BackToMiniGames() end)
     self.miniGamesBackButton = back

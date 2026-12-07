@@ -118,7 +118,7 @@ function auction:CreateChessGamePanel(frame)
     local peerScroll=CreateFrame("ScrollFrame","EPBossAuctionChessPeersScroll",side,"UIPanelScrollFrameTemplate")
     peerScroll:SetPoint("TOPLEFT",hint,"BOTTOMLEFT",0,-7)
     peerScroll:SetPoint("TOPRIGHT",hint,"BOTTOMRIGHT",-16,-7)
-    peerScroll:SetHeight(178)
+    peerScroll:SetHeight(142)
     self.chessPeerScroll=peerScroll
 
     local peerContent=CreateFrame("Frame",nil,peerScroll)
@@ -150,19 +150,16 @@ function auction:CreateChessGamePanel(frame)
     local sync=MakeChessButton(self,side,"Синхр.",72,function()
         auction:ChessRequestSync()
     end)
-    sync:SetPoint("TOPLEFT",gameInfo,"BOTTOMLEFT",0,-8)
     self.chessSyncButton=sync
 
     local drawOffer=MakeChessButton(self,side,"Предложить ничью",136,function()
         auction:ChessSendDrawOffer()
     end)
-    drawOffer:SetPoint("LEFT",sync,"RIGHT",6,0)
     self.chessDrawOfferButton=drawOffer
 
     local drawClaim=MakeChessButton(self,side,"Тех. ничья",110,function()
         auction:ChessClaimDraw()
     end)
-    drawClaim:SetPoint("TOPLEFT",sync,"BOTTOMLEFT",0,-6)
     self.chessDrawClaimButton=drawClaim
 
     local resign=MakeChessButton(self,side,"Сдаться",78,function()
@@ -172,14 +169,13 @@ function auction:CreateChessGamePanel(frame)
             auction:ChessResign()
         end
     end)
-    resign:SetPoint("LEFT",drawClaim,"RIGHT",6,0)
     self.chessResignButton=resign
 
     local footer=panel:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
     footer:SetPoint("BOTTOMLEFT",panel,"BOTTOMLEFT",12,6)
-    footer:SetWidth(430)
+    footer:SetWidth(8*BOARD_SIZE+7*BOARD_GAP)
     footer:SetJustifyH("LEFT")
-    footer:SetText("Тестовая версия. Ходы блокируются, пока хотя бы один участник находится в бою.")
+    footer:SetText("PvP: ходы на паузе во время боя.")
     self.chessFooter=footer
 
     panel:SetScript("OnShow",function()
@@ -421,11 +417,11 @@ function auction:RefreshChessBotSetupPopup()
     if not popup then return end
     local color=self.chessBotSetupColor or "w"
     local level=self.chessBotSetupLevel or "medium"
-    popup.whiteButton:SetText(color=="w" and "✓ Белыми" or "Белыми")
-    popup.blackButton:SetText(color=="b" and "✓ Чёрными" or "Чёрными")
-    popup.easyButton:SetText(level=="easy" and "✓ Лёгкая" or "Лёгкая")
-    popup.mediumButton:SetText(level=="medium" and "✓ Средняя" or "Средняя")
-    popup.hardButton:SetText(level=="hard" and "✓ Сложная" or "Сложная")
+    popup.whiteButton:SetText(color=="w" and "[X] Белыми" or "Белыми")
+    popup.blackButton:SetText(color=="b" and "[X] Чёрными" or "Чёрными")
+    popup.easyButton:SetText(level=="easy" and "[X] Лёгкая" or "Лёгкая")
+    popup.mediumButton:SetText(level=="medium" and "[X] Средняя" or "Средняя")
+    popup.hardButton:SetText(level=="hard" and "[X] Сложная" or "Сложная")
 end
 
 function auction:ChessOpenBotSetup()
@@ -581,7 +577,7 @@ function auction:RefreshChessPanel()
         else
             button.pieceTexture:Hide()
             if legalTargets[squareName] then
-                button.label:SetText("•")
+                button.label:SetText("o")
                 button.label:SetTextColor(0.20,0.90,0.30)
             else
                 button.label:SetText("")
@@ -632,48 +628,72 @@ function auction:RefreshChessPanel()
             drawInfo="\nМожно заявить ничью: "..claimReason.."."
         end
         if isBotGame then
-            self.chessGameInfo:SetText("Соперник: Компьютер"..
-                "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor..
-                "\nСложность: "..auction.ChessBot.levelLabel(game.level)..
-                "\nСтатус: "..boardState.."\nХодов: "..tostring(game.ply))
+            self.chessGameInfo:SetText("Компьютер: "..auction.ChessBot.levelLabel(game.level)..
+                "\nВы: "..myColor.." | Ход: "..turnColor..
+                "\nИгра: "..boardState.." ("..tostring(game.ply)..")")
+            self.chessSyncButton:Hide()
+            self.chessDrawOfferButton:Hide()
+            self.chessDrawClaimButton:Hide()
+            self.chessResignButton:ClearAllPoints()
+            self.chessResignButton:SetPoint("TOPLEFT",self.chessGameInfo,"BOTTOMLEFT",0,-7)
+            self.chessResignButton:Show()
+            if game.ended then
+                self.chessResignButton:SetText("Закрыть")
+                self.chessResignButton:Enable()
+            else
+                self.chessResignButton:SetText("Сдаться")
+                self.chessResignButton:Enable()
+            end
         else
             self.chessGameInfo:SetText("Соперник: "..tostring(game.opponent)..
-                "\nВаш цвет: "..myColor.."\nСейчас ходят: "..turnColor.."\nСтатус: "..boardState.."\nХодов: "..tostring(game.ply)..drawInfo)
-        end
-        if isBotGame then self.chessSyncButton:Disable() else self.chessSyncButton:Enable() end
-        if game.ended then
-            self.chessResignButton:SetText("Закрыть")
-            self.chessResignButton:Enable()
-            self.chessDrawOfferButton:SetText("Предложить ничью")
-            self.chessDrawOfferButton:Disable()
-            self.chessDrawClaimButton:SetText("Тех. ничья")
-            self.chessDrawClaimButton:Disable()
-        else
-            self.chessResignButton:SetText("Сдаться")
-            self.chessResignButton:Enable(not game.drawClaimPending)
-            if isBotGame then
-                self.chessDrawOfferButton:SetText("Предложить ничью")
-                self.chessDrawOfferButton:Disable()
-                self.chessDrawClaimButton:SetText("Тех. ничья")
-                self.chessDrawClaimButton:Disable()
-            elseif game.drawClaimPending then
-                self.chessDrawOfferButton:SetText("Предложить ничью")
-                self.chessDrawOfferButton:Disable()
-                self.chessDrawClaimButton:SetText("Проверяем...")
-                self.chessDrawClaimButton:Disable()
+                "\nВы: "..myColor.." | Ход: "..turnColor..
+                "\nИгра: "..boardState.." ("..tostring(game.ply)..")"..drawInfo)
+
+            self.chessSyncButton:ClearAllPoints()
+            self.chessSyncButton:SetPoint("TOPLEFT",self.chessGameInfo,"BOTTOMLEFT",0,-7)
+            self.chessDrawOfferButton:ClearAllPoints()
+            self.chessDrawOfferButton:SetPoint("LEFT",self.chessSyncButton,"RIGHT",6,0)
+            self.chessDrawClaimButton:ClearAllPoints()
+            self.chessDrawClaimButton:SetPoint("TOPLEFT",self.chessSyncButton,"BOTTOMLEFT",0,-6)
+            self.chessResignButton:ClearAllPoints()
+            self.chessResignButton:SetPoint("LEFT",self.chessDrawClaimButton,"RIGHT",6,0)
+
+            if game.ended then
+                self.chessSyncButton:Hide()
+                self.chessDrawOfferButton:Hide()
+                self.chessDrawClaimButton:Hide()
+                self.chessResignButton:Show()
+                self.chessResignButton:SetText("Закрыть")
+                self.chessResignButton:Enable()
             else
-                if game.drawOffer then
-                    self.chessDrawOfferButton:SetText(game.drawOffer.from=="local" and "Ожидаем ответ" or "Входящая ничья")
-                    self.chessDrawOfferButton:Disable()
-                else
+                self.chessSyncButton:Show()
+                self.chessSyncButton:Enable()
+                self.chessDrawOfferButton:Show()
+                self.chessDrawClaimButton:Show()
+                self.chessResignButton:Show()
+                self.chessResignButton:SetText("Сдаться")
+                self.chessResignButton:Enable(not game.drawClaimPending)
+
+                if game.drawClaimPending then
                     self.chessDrawOfferButton:SetText("Предложить ничью")
-                    local canOffer=game.ply>=2 and engine:turn()~=game.color
-                        and game.lastMove and game.lastMove.color==game.color
-                        and not self:ChessIsPaused()
-                    self.chessDrawOfferButton:Enable(canOffer and true or false)
+                    self.chessDrawOfferButton:Disable()
+                    self.chessDrawClaimButton:SetText("Проверяем...")
+                    self.chessDrawClaimButton:Disable()
+                else
+                    if game.drawOffer then
+                        self.chessDrawOfferButton:SetText(game.drawOffer.from=="local" and "Ожидаем ответ" or "Входящая ничья")
+                        self.chessDrawOfferButton:Disable()
+                    else
+                        self.chessDrawOfferButton:SetText("Предложить ничью")
+                        local canOffer=game.ply>=2 and engine:turn()~=game.color
+                            and game.lastMove and game.lastMove.color==game.color
+                            and not self:ChessIsPaused()
+                        if canOffer then self.chessDrawOfferButton:Enable() else self.chessDrawOfferButton:Disable() end
+                    end
+                    self.chessDrawClaimButton:SetText(claimReason and "Заявить ничью" or "Тех. ничья")
+                    if claimReason and self:ChessCanMove() then self.chessDrawClaimButton:Enable()
+                    else self.chessDrawClaimButton:Disable() end
                 end
-                self.chessDrawClaimButton:SetText(claimReason and "Заявить ничью" or "Тех. ничья")
-                self.chessDrawClaimButton:Enable(claimReason and self:ChessCanMove() and true or false)
             end
         end
     else
@@ -686,6 +706,10 @@ function auction:RefreshChessPanel()
         self.chessDrawOfferButton:Disable()
         self.chessDrawClaimButton:SetText("Тех. ничья")
         self.chessDrawClaimButton:Disable()
+        self.chessSyncButton:Hide()
+        self.chessDrawOfferButton:Hide()
+        self.chessDrawClaimButton:Hide()
+        self.chessResignButton:Hide()
     end
 
     local peers={}

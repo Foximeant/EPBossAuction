@@ -37,6 +37,22 @@ for _,level in ipairs({"easy","medium","hard"}) do
     check(applied~=nil,level.." bot move is accepted by the rules engine")
 end
 
+-- Tactical test: take an undefended queen instead of playing a quiet move.
+game=EPBossAuction.Chess("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1")
+local queenCapture=EPBossAuction.ChessBot.choose(game,"medium")
+check(queenCapture.from=="d1" and queenCapture.to=="d5",
+    "medium bot takes an undefended queen")
+
+-- Tactical test: find a forced mate in one.
+game=EPBossAuction.Chess("7k/8/5KQ1/8/8/8/8/8 w - - 0 1")
+local mateMove=EPBossAuction.ChessBot.choose(game,"medium")
+local mateProbe=game:clone()
+check(mateProbe:move({from=mateMove.from,to=mateMove.to,promotion=mateMove.promotion})~=nil,
+    "mate candidate is a legal move")
+local mateOver,mateResult,mateReason=mateProbe:game_over()
+check(mateOver and mateResult=="1-0" and mateReason=="Мат",
+    "medium bot finds checkmate in one")
+
 -- The bot can move as either color and sees the current side to move.
 game=EPBossAuction.Chess()
 check(game:move("e2e4")~=nil,"white opening move is applied")
