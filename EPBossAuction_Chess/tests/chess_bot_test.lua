@@ -1,5 +1,6 @@
 -- Standalone tests for the local chess opponent.
 EPBossAuction={}
+local auction=EPBossAuction
 dofile("EPBossAuction_Chess/chess_engine.lua")
 dofile("EPBossAuction_Chess/chess_bot.lua")
 
