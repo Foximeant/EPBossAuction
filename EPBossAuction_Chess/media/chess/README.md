@@ -13,4 +13,4 @@ Atlas cell order, from the top-left:
 3. Black king, queen, rook, blank
 4. Black bishop, knight, pawn, blank
 
-The atlas is loaded from `Interface\\AddOns\\EPBossAuction\\media\\chess\\pieces.tga`.
+The atlas is loaded from `Interface\\AddOns\\EPBossAuction_Chess\\media\\chess\\pieces.tga`.

@@ -1,7 +1,7 @@
 EPBossAuction chess piece texture pack
 
-Install this folder into the EPBossAuction addon folder so that the atlas ends up at:
-Interface/AddOns/EPBossAuction/media/chess/pieces.tga
+Install this folder into the EPBossAuction_Chess addon folder so that the atlas ends up at:
+Interface/AddOns/EPBossAuction_Chess/media/chess/pieces.tga
 
 Main atlas: pieces.tga (256x256, 32-bit TGA with alpha, 4x4 cells of 64x64).
 Cell layout from the top-left corner:
