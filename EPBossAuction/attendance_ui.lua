@@ -1,11 +1,11 @@
 local auction = EPBossAuction
 
 -- ============================================================
--- attendance_ui.lua — вкладка Attendance: интерфейс
+-- attendance_ui.lua — вкладки главного окна и панель Attendance
 -- ============================================================
--- Что здесь: вкладки главного окна (квадратные кнопки с иконками слева от окна:
--- "Ставки" / "Attendance" / "Резерв" / "Статистика"), панель вкладки
--- Attendance, окно с текстом отчёта. Данные и подсчёт — в attendance.lua,
+-- Здесь находятся основные вкладки аддона и интерфейс посещаемости.
+-- Остальные разделы создаются в своих UI-модулях и подключаются через
+-- CreateAttendanceUI. Данные и подсчёт Attendance — в attendance.lua,
 -- сеть — в attendance_sync.lua.
 --
 -- Панель Attendance занимает ту же область, что левая панель и таблица ставок
@@ -78,7 +78,7 @@ end
 -- Вкладки главного окна
 -- ======================
 
--- Создаёт вкладки и панель Attendance. Вызывается один раз из CreateUI (ui.lua),
+-- Создаёт вкладки и панели разделов. Вызывается один раз из CreateUI (ui.lua),
 -- когда левая панель и таблица ставок уже созданы.
 function auction:CreateAttendanceUI(frame)
     self:CreateMainTabs(frame)
@@ -87,7 +87,7 @@ function auction:CreateAttendanceUI(frame)
     self:CreateStatsPanel(frame)      -- вкладка «Статистика» (stats_ui.lua)
     self:CreateFavoritesPanel(frame)  -- вкладка «Избранные предметы» (favorites.lua)
     self:CreateBisPanel(frame)        -- вкладка «BiS» (bis_ui.lua)
-    self:CreateChessPanel(frame)       -- вкладка «Шахматы» (chess_ui.lua)
+    self:CreateMiniGamesPanel(frame)   -- раздел «Мини-Игры» (chess_ui.lua)
     self.activeTab = "bids"
     self:UpdateMainTabs()
 end
@@ -108,9 +108,9 @@ local TAB_FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 
 -- desc — краткое пояснение вкладки (вторая строка тултипа, как у кнопок шапки).
 -- Вкладки, доступные всем игрокам (остальные — только с доступом к Attendance), и вкладки,
--- повторный клик по которым возвращает на «Ставки» (у игроков без доступа других вкладок нет).
-local PUBLIC_TABS = { bids = true, settings = true, bis = true, favorites = true, chess = true }
-local TOGGLE_TABS = { settings = true, bis = true, favorites = true, chess = true }
+-- повторный клик по которым возвращает на «Ставки».
+local PUBLIC_TABS = { bids = true, settings = true, bis = true, favorites = true, minigames = true }
+local TOGGLE_TABS = { settings = true, bis = true, favorites = true, minigames = true }
 
 local TAB_DEFS = {
     { key = "bids",       label = "Ставки",     icon = "Interface\\Icons\\INV_Misc_Coin_01",
@@ -125,8 +125,8 @@ local TAB_DEFS = {
       desc = "Все предметы, отмеченные звёздочкой, со всех боссов сразу: ставки на них и возможность поставить прямо отсюда" },
     { key = "bis",        label = "BiS-листы",  icon = "Interface\\Icons\\INV_Helmet_01",
       desc = "Конструктор BiS-листов: лучшие предметы по слотам для класса и специализации, заметки, экспорт и импорт" },
-    { key = "chess",      label = "Шахматы",   icon = "Interface\\Icons\\INV_Misc_Dice_01",
-      desc = "Шахматные партии один на один с игроками EPBossAuction" },
+    { key = "minigames",  label = "Мини-Игры", icon = "Interface\\Icons\\INV_Misc_Dice_01",
+      desc = "Раздел мини-игр; сейчас доступна игра в шахматы" },
     { key = "settings",   label = "Настройки",  icon = "Interface\\Icons\\INV_Misc_Gear_01",
       desc = "Окно, миникарта, вид таблицы, звук, правила рейда" },
 }
@@ -179,8 +179,7 @@ function auction:CreateMainTabs(frame)
         tab.label = def.label
         tab.desc = def.desc
         tab:SetScript("OnClick", function()
-            -- Шестерёнка работает как переключатель: повторный клик возвращает на «Ставки»
-            -- (у игроков без доступа других вкладок нет, вернуться больше нечем).
+            -- Для переключаемых вкладок повторный клик возвращает на «Ставки».
             if TOGGLE_TABS[def.key] and auction.activeTab == def.key then
                 auction:ShowMainTab("bids")
             else
@@ -260,9 +259,8 @@ function auction:UpdateMainTabs()
     end
 end
 
--- Переключает содержимое окна: "bids" (левая панель + таблица ставок), "attendance",
--- "reserve", "stats" или "settings" (одна панель на всю ширину). Без доступа на
--- Attendance/Резерв/Статистику не пускает; «Настройки» открыты всем.
+-- Переключает содержимое главного окна. Вкладки, не перечисленные в PUBLIC_TABS,
+-- доступны только игрокам с доступом к Attendance.
 function auction:ShowMainTab(tab)
     if not PUBLIC_TABS[tab] and not self:HasAttendanceAccess() then tab = "bids" end
     self.activeTab = tab
@@ -273,7 +271,7 @@ function auction:ShowMainTab(tab)
     end
 
     -- Прячем панели всех остальных вкладок
-    local panels = { attendance = self.attendancePanel, reserve = self.reservePanel, stats = self.statsPanel, favorites = self.favPanel, bis = self.bisPanel, chess = self.chessPanel, settings = self.settingsPanel }
+    local panels = { attendance = self.attendancePanel, reserve = self.reservePanel, stats = self.statsPanel, favorites = self.favPanel, bis = self.bisPanel, minigames = self.miniGamesPanel, settings = self.settingsPanel }
     for key, panel in pairs(panels) do
         if key ~= tab and panel then panel:Hide() end
     end
@@ -298,8 +296,8 @@ function auction:ShowMainTab(tab)
         elseif tab == "bis" then
             self.bisPanel:Show()
             self:RefreshBis()
-        elseif tab == "chess" then
-            if self.chessPanel then self.chessPanel:Show() end
+        elseif tab == "minigames" then
+            if self.miniGamesPanel then self.miniGamesPanel:Show() end
             self:RefreshChessPanel()
         elseif tab == "settings" then
             if self.settingsPanel then self.settingsPanel:Show() end
