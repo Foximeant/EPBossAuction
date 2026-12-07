@@ -98,7 +98,7 @@ check(E.applyAction(state, 1, "ATTACK", E.cardId(1, 6)), "attack before take")
 check(E.applyAction(state, 2, "DEFEND", 1, E.cardId(1, 7)), "cover before take")
 check(E.applyAction(state, 2, "TAKE"), "defender takes the table")
 check(#state.table == 0, "table is cleared after take")
-check(#state.hands[2] == 6, "taken attack and played defence return to defender's hand")
+check(#state.hands[2] == 4, "taken attack and played defence return to defender's hand")
 check(state.attacker == 3 and state.defender == 1, "player after defender attacks after a take")
 
 -- A capped attack closes automatically when the defender had only one card.

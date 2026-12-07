@@ -317,9 +317,6 @@ function auction:CreateDurakGamePanel(parent)
     self.durakFooter = footer
 
     panel:SetScript("OnShow", function()
-        if not auction.durak.lobby and not auction.durak.game then
-            auction:DurakRefreshPeers()
-        end
         auction:RefreshDurakPanel()
     end)
 

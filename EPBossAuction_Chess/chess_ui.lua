@@ -173,7 +173,6 @@ function auction:CreateChessGamePanel(frame)
     self.chessFooter=footer
 
     panel:SetScript("OnShow",function()
-        auction:ChessRefreshPeers()
         auction:RefreshChessPanel()
     end)
 
