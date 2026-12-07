@@ -88,6 +88,37 @@ local timers={}
 auction.ScheduleTimer=function(self,callback,delay)
     timers[#timers+1]={callback=callback,delay=delay}
 end
+local function pumpTimers(limit)
+    local count=0
+    while #timers>0 and count<(limit or 1000) do
+        local entry=table.remove(timers,1)
+        entry.callback()
+        count=count+1
+    end
+    return count
+end
+
+-- The medium search yields to the timer queue instead of running in one call.
+local asyncFinished=false
+local asyncMove=nil
+local asyncTask=auction.ChessBot.start(auction.ChessBot and EPBossAuction.Chess(),"medium",function(move)
+    asyncFinished=true
+    asyncMove=move
+end,{sliceNodes=32,interval=0.01})
+check(not asyncFinished and #timers==1,"async bot does not compute during the caller's frame")
+table.remove(timers,1).callback()
+check(not asyncFinished and #timers==1,"bot yields after one small search slice")
+pumpTimers()
+check(asyncFinished and asyncMove~=nil,"async bot completes after multiple scheduled slices")
+assertLegal(EPBossAuction.Chess(),asyncMove,"async bot")
+
+local cancelCalled=false
+local cancelledTask=auction.ChessBot.start(EPBossAuction.Chess(),"medium",function()
+    cancelCalled=true
+end,{sliceNodes=32,interval=0.01})
+cancelledTask:Cancel()
+pumpTimers()
+check(not cancelCalled,"cancelled background search never calls completion")
 
 check(auction:ChessStartBotGame("w","easy"),"start local game as White")
 check(auction.chess.botGame~=nil and auction.chess.game==nil,"bot game is separate from PvP")
@@ -97,6 +128,8 @@ check(not auction:ChessCanMove(),"player waits while the bot has the move")
 check(#timers==1 and timers[1].delay>0,"bot response is scheduled")
 local firstTimer=table.remove(timers,1)
 firstTimer.callback()
+check(auction.chess.botGame.botThinking,"bot enters thinking state without blocking")
+pumpTimers()
 check(auction.chess.botGame.ply==2,"bot response increments the local ply")
 check(auction:ChessCanMove(),"player can move again after the bot reply")
 
@@ -104,6 +137,8 @@ check(auction:ChessStartBotGame("b","medium"),"start a fresh local game as Black
 check(not auction:ChessCanMove(),"computer has the opening move when player chooses Black")
 check(#timers==1,"computer opening move is scheduled")
 table.remove(timers,1).callback()
+check(auction.chess.botGame.botThinking,"computer opening move is asynchronous")
+pumpTimers()
 check(auction.chess.botGame.ply==1,"computer makes the opening move")
 check(auction:ChessCanMove(),"Black player can move after the computer opening")
 check(auction:ChessBotResign(),"player can resign from the local game")

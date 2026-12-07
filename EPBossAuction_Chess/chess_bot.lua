@@ -6,6 +6,8 @@ auction.ChessBot=Bot
 
 local PIECE_VALUE={p=100,n=320,b=335,r=500,q=900,k=0}
 local MAX_NODES=9000
+local DEFAULT_SLICE_NODES=16
+local DEFAULT_SLICE_DELAY=0.005
 local QUIESCENCE_DEPTH=4
 
 local function sign(color)
@@ -200,8 +202,15 @@ local function isCapture(engine,move)
     return board[9-rank] and board[9-rank][file] and true or false
 end
 
-local function quiescence(engine,alpha,beta,perspective,context,ply,remaining)
+local function visitNode(context)
     context.nodes=context.nodes+1
+    if context.sliceNodes and context.nodes%context.sliceNodes==0 then
+        coroutine.yield(context.nodes)
+    end
+end
+
+local function quiescence(engine,alpha,beta,perspective,context,ply,remaining)
+    visitNode(context)
     if context.nodes>=context.limit then return evaluate(engine,perspective) end
     local terminal=terminalScore(engine,perspective,ply)
     if terminal~=nil then return terminal end
@@ -256,7 +265,7 @@ local function quiescence(engine,alpha,beta,perspective,context,ply,remaining)
 end
 
 local function search(engine,depth,alpha,beta,perspective,context,ply)
-    context.nodes=context.nodes+1
+    visitNode(context)
     if context.nodes>=context.limit then return evaluate(engine,perspective) end
     local terminal=terminalScore(engine,perspective,ply)
     if terminal~=nil then return terminal end
@@ -295,7 +304,8 @@ function Bot.levelLabel(level)
     return def and def.label or LEVELS.medium.label
 end
 
-function Bot.choose(engine,level)
+function Bot.choose(engine,level,options)
+    options=options or {}
     if not engine or type(engine.moves)~="function" then return nil end
     local moves=engine:moves({verbose=true})
     if #moves==0 then return nil end
@@ -311,7 +321,7 @@ function Bot.choose(engine,level)
     local bestScore=-math.huge
     local bestMove=nil
     local alpha,beta=-math.huge,math.huge
-    local context={nodes=0,limit=MAX_NODES}
+    local context={nodes=0,limit=MAX_NODES,sliceNodes=options.sliceNodes}
 
     for _,move in ipairs(ordered) do
         local child=engine:clone()
@@ -334,5 +344,47 @@ function Bot.choose(engine,level)
     end
     return {from=bestMove.from,to=bestMove.to,promotion=bestMove.promotion}
 end
+
+-- Run the CPU-heavy search in short coroutine slices so the WoW 3.3.5a
+-- client can render frames and process input while the computer is thinking.
+function Bot.start(engine,level,onComplete,options)
+    options=options or {}
+    local finished=false
+    local task={cancelled=false}
+
+    function task:Cancel()
+        self.cancelled=true
+    end
+
+    local co=coroutine.create(function()
+        return Bot.choose(engine,level,{
+            sliceNodes=options.sliceNodes or DEFAULT_SLICE_NODES
+        })
+    end)
+
+    local function resumeSlice()
+        if task.cancelled or finished then return end
+        local ok,result=coroutine.resume(co)
+        if not ok then
+            finished=true
+            task.error=result
+            if onComplete then onComplete(nil,result) end
+            return
+        end
+        if coroutine.status(co)=="dead" then
+            finished=true
+            task.result=result
+            if onComplete then onComplete(result) end
+            return
+        end
+        if options.onProgress then options.onProgress(result) end
+        auction:ScheduleTimer(resumeSlice,options.interval or DEFAULT_SLICE_DELAY)
+    end
+
+    task.coroutine=co
+    auction:ScheduleTimer(resumeSlice,0)
+    return task
+end
+
 
 return Bot

@@ -78,6 +78,9 @@ end
 
 function auction:ChessStartBotGame(color,level)
     if not self.Chess or not self.ChessBot or self.chess.game then return false end
+    if self.chess.botGame and self.chess.botGame.botTask then
+        self.chess.botGame.botTask:Cancel()
+    end
     if color~="w" and color~="b" then color="w" end
     if level~="easy" and level~="medium" and level~="hard" then level="medium" end
     if LocalCombat() then
@@ -96,7 +99,8 @@ function auction:ChessStartBotGame(color,level)
         level=level,
         engine=self.Chess(),
         ply=0,
-        ended=false
+        ended=false,
+        botThinking=false
     }
     self.chess.botGame=game
     self.chessSelected=nil
@@ -120,38 +124,84 @@ end
 
 function auction:ChessBotPlayMove()
     local game=self.chess and self.chess.botGame
-    if not game or game.ended or game.engine:turn()==game.color or LocalCombat() then return false end
-    local move=self.ChessBot and self.ChessBot.choose(game.engine,game.level)
-    if not move then
-        local over,result,reason=game.engine:game_over()
-        if over then
-            game.ended=true
-            game.result=result
-            game.endReason=reason
-            if self.RefreshChessPanel then self:RefreshChessPanel() end
-        end
-        return false
-    end
+    if not game or game.ended or game.botThinking
+        or game.engine:turn()==game.color or LocalCombat() then return false end
 
-    local applied=game.engine:move({from=move.from,to=move.to,promotion=move.promotion})
-    if not applied then return false end
-    game.lastMove={
-        from=applied.from,to=applied.to,promotion=applied.promotion,color=applied.color
-    }
-    game.ply=game.ply+1
-    local over,result,reason=game.engine:game_over()
-    if over then
-        game.ended=true
-        game.result=result
-        game.endReason=reason
-    end
+    game.botThinking=true
+    local gameId=game.id
     if self.RefreshChessPanel then self:RefreshChessPanel() end
+
+    game.botTask=self.ChessBot.start(game.engine,game.level,function(move,err)
+        local current=auction.chess and auction.chess.botGame
+        if not current or current.id~=gameId then return end
+        current.botTask=nil
+        current.botThinking=false
+        if current.ended then
+            if auction.RefreshChessPanel then auction:RefreshChessPanel() end
+            return
+        end
+        if err then
+            current.ended=true
+            current.endReason="Ошибка расчёта компьютера"
+            if DEFAULT_CHAT_FRAME then
+                DEFAULT_CHAT_FRAME:AddMessage("|cffff5555[EPBA Chess]|r Ошибка бота: "..tostring(err))
+            end
+            if auction.RefreshChessPanel then auction:RefreshChessPanel() end
+            return
+        end
+        if not move then
+            local over,result,reason=current.engine:game_over()
+            if over then
+                current.ended=true
+                current.result=result
+                current.endReason=reason
+            end
+            if auction.RefreshChessPanel then auction:RefreshChessPanel() end
+            return
+        end
+
+        local applied=current.engine:move({from=move.from,to=move.to,promotion=move.promotion})
+        if not applied then
+            current.ended=true
+            current.endReason="Не удалось применить ход компьютера"
+            if auction.RefreshChessPanel then auction:RefreshChessPanel() end
+            return
+        end
+        current.lastMove={
+            from=applied.from,to=applied.to,promotion=applied.promotion,color=applied.color
+        }
+        current.ply=current.ply+1
+        local over,result,reason=current.engine:game_over()
+        if over then
+            current.ended=true
+            current.result=result
+            current.endReason=reason
+        end
+        if auction.RefreshChessPanel then auction:RefreshChessPanel() end
+    end,{
+        sliceNodes=16,
+        interval=0.005,
+        onProgress=function(nodes)
+            local current=auction.chess and auction.chess.botGame
+            if current and current.id==gameId then
+                current.botNodes=nodes
+                if nodes%128==0 and auction.RefreshChessPanel then
+                    auction:RefreshChessPanel()
+                end
+            end
+        end
+    })
     return true
 end
 
 function auction:ChessBotResign()
     local game=self.chess and self.chess.botGame
     if not game then return false end
+    if game.botTask then
+        game.botTask:Cancel()
+        game.botTask=nil
+    end
+    game.botThinking=false
     if game.ended then
         self.chess.botGame=nil
         self.chessSelected=nil

@@ -609,7 +609,12 @@ function auction:RefreshChessPanel()
         elseif engine:turn()==game.color then
             self.chessStatusText:SetText("Ваш ход. Вы играете за "..myColor..".")
         elseif isBotGame then
-            self.chessStatusText:SetText("Компьютер думает. Вы играете за "..myColor..".")
+            if game.botThinking then
+                self.chessStatusText:SetText("Компьютер анализирует позицию..."
+                    .." ("..tostring(game.botNodes or 0).." позиций)")
+            else
+                self.chessStatusText:SetText("Компьютер готовит ход. Вы играете за "..myColor..".")
+            end
         else
             self.chessStatusText:SetText("Ход соперника. Вы играете за "..myColor..".")
         end
