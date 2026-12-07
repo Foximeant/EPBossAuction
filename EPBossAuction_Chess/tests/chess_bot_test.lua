@@ -41,7 +41,7 @@ end
 game=EPBossAuction.Chess("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1")
 local queenCapture=EPBossAuction.ChessBot.choose(game,"medium")
 check(queenCapture.from=="d1" and queenCapture.to=="d5",
-    "medium bot takes an undefended queen")
+    "medium bot takes an undefended queen (chose "..tostring(queenCapture.from)..tostring(queenCapture.to)..")")
 
 -- Tactical test: find a forced mate in one.
 game=EPBossAuction.Chess("7k/8/5KQ1/8/8/8/8/8 w - - 0 1")
