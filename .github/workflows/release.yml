@@ -18,11 +18,13 @@ jobs:
       - name: Build release archive
         run: |
           archive="EPBossAuction-${GITHUB_REF_NAME}.zip"
-          zip -r "$archive" EPBossAuction EPBossAuction_Attendance EPBossAuction_Reserve EPBossAuction_Stats EPBossAuction_BiS EPBossAuction_MiniGames EPBossAuction_Chess \
+          zip -r "$archive" EPBossAuction EPBossAuction_Attendance EPBossAuction_Reserve EPBossAuction_Stats EPBossAuction_BiS EPBossAuction_MiniGames EPBossAuction_Chess EPBossAuction_Durak \
             -x 'EPBossAuction/tests/*' \
                'EPBossAuction/DEVELOPER_GUIDE.md' \
                'EPBossAuction/MODULES.md' \
                'EPBossAuction_Chess/CHESS_TESTING.md' \
+               'EPBossAuction_Durak/tests/*' \
+               'EPBossAuction_Durak/DURAK_TESTING.md' \
                'EPBossAuction_Chess/media/chess/README.md' \
                'EPBossAuction_Chess/media/chess/README.txt' \
                'EPBossAuction_Chess/media/chess/preview.jpg'

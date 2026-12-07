@@ -1,0 +1,12 @@
+## Interface: 30300
+## Title: EPBossAuction: Подкидной дурак
+## Author: Demissa
+## Version: 4.1.4
+## Notes: Классический подкидной дурак для игроков EPBossAuction
+## Dependencies: EPBossAuction, EPBossAuction_MiniGames
+## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction_Durak
+## X-Sirus-Category 8
+durak_engine.lua
+durak_ui.lua
+durak_comm.lua
+module.lua

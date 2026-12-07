@@ -16,7 +16,7 @@ local function fresh()
         hands = {
             { E.cardId(1, 6), E.cardId(2, 7), E.cardId(3, 8) },
             { E.cardId(1, 7), E.cardId(2, 8), E.cardId(4, 6) },
-            { E.cardId(3, 9), E.cardId(2, 10), E.cardId(4, 7) },
+            { E.cardId(3, 6), E.cardId(2, 10), E.cardId(4, 7) },
         },
         stock = {},
         trumpCard = E.cardId(4, 14),
@@ -43,6 +43,18 @@ check(#state.stock == 24, "two-player stock contains 24 cards")
 check(state.trumpCard == state.stock[1], "trump is the bottom card of the stock")
 check(state.trumpSuit == select(1, E.cardInfo(state.trumpCard)), "trump suit is exposed")
 check(state.attacker >= 1 and state.attacker <= 2, "first attacker is selected")
+local lowestTrump, lowestPlayer = nil, nil
+for player = 1, #state.players do
+    for _, card in ipairs(state.hands[player]) do
+        local suit, rank = E.cardInfo(card)
+        if suit == state.trumpSuit and (not lowestTrump or rank < lowestTrump) then
+            lowestTrump, lowestPlayer = rank, player
+        end
+    end
+end
+if lowestPlayer then
+    check(state.attacker == lowestPlayer, "player with the lowest trump opens")
+end
 
 state, err = E.newGame({ "A" })
 check(state == nil and err ~= nil, "one-player game is rejected")
@@ -61,9 +73,9 @@ check(state.attacker == 2 and state.defender == 3, "defender becomes next attack
 
 -- Trump beats a non-trump card, but an ordinary card cannot beat trump.
 state = fresh()
-check(E.applyAction(state, 1, "ATTACK", E.cardId(1, 8)), "second round attack starts")
-check(not E.canBeat(state, E.cardId(1, 8), E.cardId(2, 14)), "non-trump cannot beat a non-trump of another suit")
-check(E.canBeat(state, E.cardId(1, 8), E.cardId(4, 6)), "trump beats a non-trump")
+check(E.applyAction(state, 1, "ATTACK", E.cardId(3, 8)), "second round attack starts")
+check(not E.canBeat(state, E.cardId(3, 8), E.cardId(2, 14)), "non-trump cannot beat a non-trump of another suit")
+check(E.canBeat(state, E.cardId(3, 8), E.cardId(4, 6)), "trump beats a non-trump")
 check(E.canBeat(state, E.cardId(4, 6), E.cardId(4, 14)), "higher trump beats lower trump")
 check(not E.canBeat(state, E.cardId(4, 14), E.cardId(1, 14)), "non-trump cannot beat trump")
 
@@ -86,7 +98,7 @@ check(E.applyAction(state, 1, "ATTACK", E.cardId(1, 6)), "attack before take")
 check(E.applyAction(state, 2, "DEFEND", 1, E.cardId(1, 7)), "cover before take")
 check(E.applyAction(state, 2, "TAKE"), "defender takes the table")
 check(#state.table == 0, "table is cleared after take")
-check(#state.hands[2] == 4, "taken attack and played defence return to defender's hand")
+check(#state.hands[2] == 6, "taken attack and played defence return to defender's hand")
 check(state.attacker == 3 and state.defender == 1, "player after defender attacks after a take")
 
 -- A capped attack closes automatically when the defender had only one card.
@@ -94,7 +106,7 @@ state = fresh()
 state.defenderInitialHand = 1
 check(E.applyAction(state, 1, "ATTACK", E.cardId(1, 6)), "first card against one-card defender")
 check(state.attackClosed, "attack closes automatically at defender hand limit")
-check(not E.applyAction(state, 3, "ATTACK", E.cardId(4, 6)), "no additional card may be thrown after the cap")
+check(not E.applyAction(state, 3, "ATTACK", E.cardId(4, 7)), "no additional card may be thrown after the cap")
 
 -- The exposed trump is drawn last, after all other stock cards.
 state = fresh()

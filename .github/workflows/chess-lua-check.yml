@@ -1,4 +1,4 @@
-name: Chess Lua checks
+name: EPBossAuction Lua checks
 
 on:
   push:
@@ -39,7 +39,7 @@ jobs:
           done
 
   lua51:
-    name: Lua 5.1 syntax and chess rules
+    name: Lua 5.1 syntax, chess and Durak rules
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
