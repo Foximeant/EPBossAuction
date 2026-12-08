@@ -9,6 +9,7 @@
 core.lua
 changelog.lua
 theme.lua
+kazik_slot.lua
 epgp.lua
 comm.lua
 minimap.lua
