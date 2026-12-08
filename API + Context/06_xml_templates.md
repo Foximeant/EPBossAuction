@@ -1,0 +1,1305 @@
+# WoW 5.4.8 — XML-шаблоны Blizzard (virtual="true"), доступные через CreateFrame(type, name, parent, "ШАБЛОН")
+
+Источник: оригинальные файлы интерфейса клиента 5.4.8 (build 18414, `## Interface: 50400`; репозиторий Gethe/wow-ui-source, тег 5.4.8; сверено с goldpaw/WoW_UI_Source_MoP). Данные извлечены автоматически из FrameXML, SharedXML и 45 встроенных Blizzard_* аддонов.
+
+Формат: `Шаблон` — тип виджета — наследует — файл. Использование: `CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")`. В списке все virtual-шаблоны из клиента (1299); для аддонов обычно нужны UIPanel*/UIDropDown*/Input*/Options*/Faux*/GameTooltip*/Chat*. Важно: в 5.x `UIPanelButtonTemplate2` объединён с `UIPanelButtonTemplate` (остался только он), текстуры кнопки доступны как `button.Left/Middle/Right` (parentKey), а не `$parentLeft`.
+
+- `!HelpPlateBox-Glow-Left` — Texture — UIPanelTemplates.xml
+- `!HelpPlateBox-Glow-Right` — Texture — UIPanelTemplates.xml
+- `!HelpPlateBox-Left` — Texture — UIPanelTemplates.xml
+- `!HelpPlateBox-Right` — Texture — UIPanelTemplates.xml
+- `!HelpPlateBox-Shadow-Left` — Texture — UIPanelTemplates.xml
+- `!HelpPlateBox-Shadow-Right` — Texture — UIPanelTemplates.xml
+- `!Talent-Inner-LeftTile` — Texture — UIPanelTemplates.xml
+- `!Talent-Inner-RightTile` — Texture — UIPanelTemplates.xml
+- `!Talent-PrimaryHighlight-Left` — Texture — UIPanelTemplates.xml
+- `!Talent-PrimaryHighlight-Right` — Texture — UIPanelTemplates.xml
+- `!TalentCover-Overlay-Left` — Texture — UIPanelTemplates.xml
+- `!Thin-BorderLeft` — Texture — UIPanelTemplates.xml
+- `!Thin-BorderRight` — Texture — UIPanelTemplates.xml
+- `!UI-Frame-InnerLeftTile` — Texture — SharedUIPanelTemplates.xml
+- `!UI-Frame-InnerRightTile` — Texture — SharedUIPanelTemplates.xml
+- `!UI-Frame-LeftTile` — Texture — SharedUIPanelTemplates.xml
+- `!UI-Frame-RightTile` — Texture — SharedUIPanelTemplates.xml
+- `!WoodFrameTile-Left` — Texture — Blizzard_BlackMarketUI.xml
+- `!WoodFrameTile-Right` — Texture — Blizzard_BlackMarketUI.xml
+- `$parentIcon` — Texture — ModelFrames.xml
+- `$parentNext` — Button — Blizzard_BarberShopUI.xml
+- `$parentPrev` — Button — Blizzard_BarberShopUI.xml
+- `AchievementAlertFrameTemplate` — Button — наследует `AlertFrameTemplate` — AlertFrames.xml
+- `AchievementCategoryTemplate` — Button — Blizzard_AchievementUI.xml
+- `AchievementCheckButtonTemplate` — CheckButton — Blizzard_AchievementUI.xml
+- `AchievementCriteriaFont` — Font — наследует `AchievementDescriptionFont` — FontStyles.xml
+- `AchievementCriteriaTemplate` — Frame — Blizzard_AchievementUI.xml
+- `AchievementDateFont` — Font — наследует `AchievementFont_Small` — FontStyles.xml
+- `AchievementDescriptionFont` — Font — наследует `SystemFont_Small` — FontStyles.xml
+- `AchievementFont_Small` — Font — Fonts.xml
+- `AchievementFrameSummaryCategoryTemplate` — StatusBar — Blizzard_AchievementUI.xml
+- `AchievementFrameTabButtonTemplate` — Button — Blizzard_AchievementUI.xml
+- `AchievementGuildTabardTemplate` — Frame — Blizzard_AchievementUI.xml
+- `AchievementHeaderStatusBarTemplate` — StatusBar — Blizzard_AchievementUI.xml
+- `AchievementIconFrameTemplate` — Frame — Blizzard_AchievementUI.xml
+- `AchievementPointsFont` — Font — наследует `SystemFont_Shadow_Large` — FontStyles.xml
+- `AchievementPointsFontSmall` — Font — наследует `SystemFont_Shadow_Med1` — FontStyles.xml
+- `AchievementProgressBarTemplate` — StatusBar — Blizzard_AchievementUI.xml
+- `AchievementTemplate` — Button — Blizzard_AchievementUI.xml
+- `ActionBarButtonCodeTemplate` — CheckButton — наследует `SecureActionButtonTemplate` — ActionBarFrame.xml
+- `ActionBarButtonSpellActivationAlert` — Frame — ActionBarFrame.xml
+- `ActionBarButtonTemplate` — CheckButton — наследует `ActionBarButtonCodeTemplate, ActionButtonTemplate` — ActionBarFrame.xml
+- `ActionBarFlyoutButton-ArrowUp` — Texture — ActionButtonTemplate.xml
+- `ActionBarFlyoutButton-FlyoutTop` — Texture — SpellFlyout.xml
+- `ActionBarFlyoutButton-IconFrame` — Texture — ActionButtonTemplate.xml
+- `ActionBarFlyoutButton-IconShadow` — Texture — ActionButtonTemplate.xml
+- `ActionButtonTemplate` — CheckButton — ActionButtonTemplate.xml
+- `AlertFrameTemplate` — Frame — AlertFrames.xml
+- `AlternatePowerBarTemplate` — StatusBar — наследует `TextStatusBar` — AlternatePowerBar.xml
+- `AnimatedShineTemplate` — Frame — UIPanelTemplates.xml
+- `ArchaeologyArtifactTemplate` — Button — Blizzard_ArchaeologyUI.xml
+- `ArchaeologyRaceTemplate` — Button — Blizzard_ArchaeologyUI.xml
+- `ArenaCastingBarFrameTemplate` — StatusBar — Blizzard_ArenaUI.xml
+- `ArenaEnemyFrameTemplate` — Button — наследует `ArenaPrepFrameTemplate` — Blizzard_ArenaUI.xml
+- `ArenaEnemyPetFrameTemplate` — Button — наследует `SecureUnitButtonTemplate` — Blizzard_ArenaUI.xml
+- `ArenaPrepFrameTemplate` — Button — наследует `SecureUnitButtonTemplate` — Blizzard_ArenaUI.xml
+- `AuctionClassButtonTemplate` — Button — Blizzard_AuctionUITemplates.xml
+- `AuctionSortButtonTemplate` — Button — Blizzard_AuctionUITemplates.xml
+- `AuctionTabTemplate` — Button — наследует `CharacterFrameTabButtonTemplate` — Blizzard_AuctionUITemplates.xml
+- `AuctionsButtonTemplate` — Button — Blizzard_AuctionUITemplates.xml
+- `AudioOptionsBaseCheckButtonTemplate` — CheckButton — наследует `OptionsBaseCheckButtonTemplate` — AudioOptionsPanels.xml
+- `AudioOptionsCheckButtonTemplate` — CheckButton — наследует `AudioOptionsBaseCheckButtonTemplate` — AudioOptionsPanels.xml
+- `AudioOptionsSmallCheckButtonTemplate` — CheckButton — наследует `AudioOptionsBaseCheckButtonTemplate` — AudioOptionsPanels.xml
+- `AuraButtonTemplate` — Button — BuffFrame.xml
+- `AuthChallengeButtonTemplate` — Button — Blizzard_AuthChallengeUI.xml
+- `AuthChallengeEditBoxTemplate` — EditBox — Blizzard_AuthChallengeUI.xml
+- `AutoCastShineTemplate` — Frame — UIPanelTemplates.xml
+- `AutoCompleteButtonTemplate` — Button — AutoComplete.xml
+- `AutoCompleteEditBoxTemplate` — EditBox — AutoComplete.xml
+- `AutoQuest-QuestLogIcon` — Texture — WatchFrame.xml
+- `AutoQuestToastBorder-BotLeft` — Texture — WatchFrame.xml
+- `AutoQuestToastBorder-BotRight` — Texture — WatchFrame.xml
+- `AutoQuestToastBorder-TopLeft` — Texture — WatchFrame.xml
+- `AutoQuestToastBorder-TopRight` — Texture — WatchFrame.xml
+- `BNConversationInviteListTemplate` — Frame — BNConversations.xml
+- `BNConversationRosterButtonTemplate` — Button — BNConversations.xml
+- `BackpackTokenTemplate` — Button — Blizzard_TokenUI.xml
+- `BackupPet-DeadFrame` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BackupPet-Frame` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BagSearchBoxTemplate` — EditBox — наследует `SearchBoxTemplate` — UIPanelTemplates.xml
+- `BagSlotButtonTemplate` — CheckButton — наследует `ItemButtonTemplate,ItemAnimTemplate` — MainMenuBarBagButtons.xml
+- `Bank-Rivet` — Texture — BankFrame.xml
+- `Bank-Slot-BG` — Texture — BankFrame.xml
+- `BankFramePurchaseButton` — Button — наследует `UIPanelButtonTemplate` — BankFrame.xml
+- `BankItemButtonBagTemplate` — Button — наследует `ItemButtonTemplate` — BankFrame.xml
+- `BankItemButtonGenericTemplate` — Button — наследует `ItemButtonTemplate` — BankFrame.xml
+- `BankTabPermissionTemplate` — Frame — Blizzard_GuildControlUI.xml
+- `BarberShopSelectorTemplate` — Frame — Blizzard_BarberShopUI.xml
+- `BaseBasicFrameTemplate` — Frame — UIPanelTemplates.xml
+- `BasicFrameTemplate` — Frame — наследует `BaseBasicFrameTemplate` — UIPanelTemplates.xml
+- `BasicFrameTemplateWithInset` — Frame — наследует `BasicFrameTemplate` — UIPanelTemplates.xml
+- `BasicHybridScrollFrameTemplate` — ScrollFrame — наследует `HybridScrollFrameTemplate` — HybridScrollFrame.xml
+- `BattleBar-Button-Highlight` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleBar-ButtonBG-Divider` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleBar-ButtonBG-EndCap` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleBar-Countdown-Shadow` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleBar-EndCap` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleBar-SwapPetFrame` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleBar-SwapPetFrame-Highlight` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleBar-SwapPetIcon` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleBar-SwapPetShadow` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleHUD-Top` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattleHUD-Versus` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BattlePetTooltipTemplate` — Frame — наследует `TooltipBorderedFrameTemplate` — FloatingPetBattleTooltip.xml
+- `BattlefieldMinimapPartyUnitTemplate` — Frame — наследует `BattlefieldMinimapUnitTemplate` — Blizzard_BattlefieldMinimap.xml
+- `BattlefieldMinimapPlayerUnitTemplate` — Frame — наследует `BattlefieldMinimapUnitTemplate` — Blizzard_BattlefieldMinimap.xml
+- `BattlefieldMinimapRaidUnitTemplate` — Frame — наследует `BattlefieldMinimapUnitTemplate` — Blizzard_BattlefieldMinimap.xml
+- `BattlefieldMinimapUnitTemplate` — Frame — наследует `WorldMapUnitTemplate` — Blizzard_BattlefieldMinimap.xml
+- `BidButtonTemplate` — Button — Blizzard_AuctionUITemplates.xml
+- `BlackMarketColumnButtonTemplate` — Frame — Blizzard_BlackMarketUI.xml
+- `BlackMarketItemTemplate` — Button — Blizzard_BlackMarketUI.xml
+- `BonusRollFrameTemplate` — Frame — LootFrame.xml
+- `BossEmoteNormalHuge` — Font — наследует `SystemFont_Shadow_Huge3` — FontStyles.xml
+- `BossSpellBarTemplate` — StatusBar — наследует `SmallCastingBarFrameTemplate` — TargetFrame.xml
+- `BossTargetFrameTemplate` — Button — наследует `TargetFrameTemplate` — TargetFrame.xml
+- `Bottom-Shadow` — Texture — BankFrame.xml
+- `BrowseButtonTemplate` — Button — Blizzard_AuctionUITemplates.xml
+- `BrowserButtonTemplate` — Button — HelpFrame.xml
+- `BrowserTemplate` — Browser — HelpFrame.xml
+- `Buff-BG` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `Buff-Divider` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `BuffButtonTemplate` — Button — наследует `AuraButtonTemplate` — BuffFrame.xml
+- `BurningEmberTemplate` — Frame — ShardBar.xml
+- `ButtonFrameTemplate` — Frame — наследует `PortraitFrameTemplate` — SharedUIPanelTemplates.xml
+- `CRFManagerFilterButtonTemplate` — Button — наследует `UIMenuButtonStretchTemplate` — Blizzard_CompactRaidFrameManager.xml
+- `CRFManagerFilterGroupButtonTemplate` — Button — наследует `CRFManagerFilterButtonTemplate` — Blizzard_CompactRaidFrameManager.xml
+- `CRFManagerFilterRoleButtonTemplate` — Button — наследует `CRFManagerFilterButtonTemplate` — Blizzard_CompactRaidFrameManager.xml
+- `CRFManagerRaidIconButtonTemplate` — Button — Blizzard_CompactRaidFrameManager.xml
+- `CalendarClassButtonTemplate` — Button — Blizzard_CalendarTemplates.xml
+- `CalendarCloseButtonTemplate` — Button — наследует `UIPanelCloseButton` — Blizzard_CalendarTemplates.xml
+- `CalendarCreateEventInviteListButtonTemplate` — Button — наследует `CalendarEventInviteListButtonTemplate` — Blizzard_CalendarTemplates.xml
+- `CalendarDayButtonTemplate` — Button — Blizzard_CalendarTemplates.xml
+- `CalendarDayEventButtonTemplate` — Button — Blizzard_CalendarTemplates.xml
+- `CalendarEventButtonTemplate` — Button — наследует `UIPanelButtonTemplate` — Blizzard_CalendarTemplates.xml
+- `CalendarEventCloseButtonTemplate` — Button — наследует `CalendarCloseButtonTemplate` — Blizzard_CalendarTemplates.xml
+- `CalendarEventDescriptionScrollFrame` — ScrollFrame — наследует `UIPanelScrollFrameTemplate` — Blizzard_CalendarTemplates.xml
+- `CalendarEventInviteListButtonTemplate` — Button — Blizzard_CalendarTemplates.xml
+- `CalendarEventInviteListTemplate` — Frame — Blizzard_CalendarTemplates.xml
+- `CalendarEventInviteSortButtonTemplate` — Button — Blizzard_CalendarTemplates.xml
+- `CalendarEventPickerButtonTemplate` — Button — Blizzard_CalendarTemplates.xml
+- `CalendarMassInviteArenaButtonTemplate` — Button — наследует `CalendarEventButtonTemplate` — Blizzard_CalendarTemplates.xml
+- `CalendarModalDialogTemplate` — Frame — Blizzard_CalendarTemplates.xml
+- `CalendarModalEventOverlayTemplate` — Frame — Blizzard_CalendarTemplates.xml
+- `CalendarTexturePickerButtonTemplate` — Button — Blizzard_CalendarTemplates.xml
+- `CalendarTitleFrameTemplate` — Frame — Blizzard_CalendarTemplates.xml
+- `CalendarViewEventInviteListButtonTemplate` — Button — наследует `CalendarEventInviteListButtonTemplate` — Blizzard_CalendarTemplates.xml
+- `CalendarViewEventRSVPButtonTemplate` — Button — наследует `CalendarEventButtonTemplate` — Blizzard_CalendarTemplates.xml
+- `CapProgressBarDividerTemplate` — Texture — UIPanelTemplates.xml
+- `CapProgressBarTemplate` — Frame — UIPanelTemplates.xml
+- `CastingBarFrameTemplate` — StatusBar — CastingBarFrame.xml
+- `ChallengeModeAlertFrameRewardTemplate` — Frame — наследует `DungeonCompletionAlertFrameRewardTemplate` — AlertFrames.xml
+- `ChallengeModeAlertFrameTemplate` — Button — наследует `AlertFrameTemplate` — AlertFrames.xml
+- `ChallengeRewardRowTemplate` — Frame — Blizzard_ChallengesUI.xml
+- `ChallengesDungeonButtonTemplate` — Button — Blizzard_ChallengesUI.xml
+- `ChallengesItemRewardTemplate` — Button — Blizzard_ChallengesUI.xml
+- `ChannelButtonTemplate` — Button — ChannelFrame.xml
+- `ChannelPulloutRosterButtonTemplate` — Button — ChannelFrame.xml
+- `ChannelRoleIconTemplate` — Button — ChannelFrame.xml
+- `ChannelRosterButtonTemplate` — Button — ChannelFrame.xml
+- `Char-BottomSlot` — Texture — CharacterFrame.xml
+- `Char-Corner-LowerLeft` — Texture — CharacterFrame.xml
+- `Char-Corner-LowerRight` — Texture — CharacterFrame.xml
+- `Char-Corner-UpperLeft` — Texture — CharacterFrame.xml
+- `Char-Corner-UpperRight` — Texture — CharacterFrame.xml
+- `Char-Inner-Bottom` — Texture — CharacterFrame.xml
+- `Char-Inner-Left` — Texture — CharacterFrame.xml
+- `Char-Inner-Right` — Texture — CharacterFrame.xml
+- `Char-Inner-Top` — Texture — CharacterFrame.xml
+- `Char-LeftSlot` — Texture — CharacterFrame.xml
+- `Char-RightSlot` — Texture — CharacterFrame.xml
+- `Char-Slot-Bottom-Left` — Texture — CharacterFrame.xml
+- `Char-Slot-Bottom-Right` — Texture — CharacterFrame.xml
+- `Char-Stat-Bottom` — Texture — CharacterFrame.xml
+- `Char-Stat-Minimized` — Texture — CharacterFrame.xml
+- `Char-Stat-Minus` — Texture — CharacterFrame.xml
+- `Char-Stat-Plus` — Texture — CharacterFrame.xml
+- `Char-Stat-Top` — Texture — CharacterFrame.xml
+- `CharacterFrameTabButtonTemplate` — Button — CharacterFrameTemplates.xml
+- `ChatBubbleFont` — Font — Fonts.xml
+- `ChatBubbleFont_KO` — Font — FontStyleOverrides.xml
+- `ChatBubbleFont_RU` — Font — FontStyleOverrides.xml
+- `ChatBubbleFont_ZH` — Font — FontStyleOverrides.xml
+- `ChatConfigBaseCheckButtonTemplate` — CheckButton — ChatConfigFrame.xml
+- `ChatConfigBoxTemplate` — Frame — ChatConfigFrame.xml
+- `ChatConfigBoxWithHeaderAndClassColorsTemplate` — Frame — наследует `ChatConfigBoxWithHeaderTemplate` — ChatConfigFrame.xml
+- `ChatConfigBoxWithHeaderTemplate` — Frame — наследует `ChatConfigBoxTemplate` — ChatConfigFrame.xml
+- `ChatConfigCheckBoxTemplate` — Frame — ChatConfigFrame.xml
+- `ChatConfigCheckBoxWithSwatchAndClassColorTemplate` — Frame — наследует `ChatConfigCheckBoxWithSwatchTemplate` — ChatConfigFrame.xml
+- `ChatConfigCheckBoxWithSwatchTemplate` — Frame — наследует `ChatConfigCheckBoxTemplate` — ChatConfigFrame.xml
+- `ChatConfigCheckButtonTemplate` — CheckButton — наследует `ChatConfigBaseCheckButtonTemplate` — ChatConfigFrame.xml
+- `ChatConfigSmallCheckButtonTemplate` — CheckButton — наследует `ChatConfigBaseCheckButtonTemplate` — ChatConfigFrame.xml
+- `ChatConfigSwatchTemplate` — Frame — ChatConfigFrame.xml
+- `ChatConfigTabTemplate` — Button — ChatConfigFrame.xml
+- `ChatFontNormal` — Font — наследует `NumberFont_Shadow_Med` — FontStyles.xml
+- `ChatFontNormalKO` — Font — FontStyleOverrides.xml
+- `ChatFontNormalZH` — Font — FontStyleOverrides.xml
+- `ChatFontSmall` — Font — наследует `NumberFont_Shadow_Small` — FontStyles.xml
+- `ChatFrameEditBoxTemplate` — EditBox — наследует `AutoCompleteEditBoxTemplate` — ChatFrame.xml
+- `ChatFrameTemplate` — ScrollingMessageFrame — ChatFrame.xml
+- `ChatTabConversationIconTemplate` — Texture — FloatingChatFrame.xml
+- `ChatTabTemplate` — Button — FloatingChatFrame.xml
+- `CinematicDialogButtonTemplate` — Button — CinematicFrame.xml
+- `ClassColorLegendFontStringTemplate` — FontString — наследует `GameFontNormal` — ChatConfigFrame.xml
+- `ClassColorLegendTemplate` — Frame — наследует `ChatConfigBoxTemplate` — ChatConfigFrame.xml
+- `ClassTrainerSkillButtonTemplate` — Button — наследует `UIServiceButtonTemplate` — Blizzard_TrainerUI.xml
+- `CombatLog-BG` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `CombatLogFont` — Font — наследует `GameFontHighlight` — FontStyles.xml
+- `CombatLogQuickButtonTemplate` — Button — Blizzard_CombatLog.xml
+- `CombatTextFont` — Font — наследует `SystemFont_Shadow_Huge3` — FontStyles.xml
+- `CombatTextTemplate` — FontString — наследует `CombatTextFont` — Blizzard_CombatText.xml
+- `ComboPointTemplate` — Frame — ComboFrame.xml
+- `CompactAuraTemplate` — Button — CompactUnitFrame.xml
+- `CompactBuffTemplate` — Button — наследует `CompactAuraTemplate` — CompactUnitFrame.xml
+- `CompactDebuffTemplate` — Button — наследует `CompactAuraTemplate` — CompactUnitFrame.xml
+- `CompactDispelDebuffTemplate` — Button — CompactUnitFrame.xml
+- `CompactPartyFrameTemplate` — Frame — наследует `CompactRaidGroupTemplate` — CompactPartyFrame.xml
+- `CompactRaidGroupTemplate` — Frame — CompactRaidGroup.xml
+- `CompactUnitFrameProfileDialogWithCoverTemplate` — Frame — Blizzard_CompactUnitFrameProfiles.xml
+- `CompactUnitFrameProfilesCheckButtonTemplate` — CheckButton — Blizzard_CompactUnitFrameProfiles.xml
+- `CompactUnitFrameProfilesDropdownTemplate` — Frame — наследует `UIDropDownMenuTemplate` — Blizzard_CompactUnitFrameProfiles.xml
+- `CompactUnitFrameProfilesSliderTemplate` — Slider — Blizzard_CompactUnitFrameProfiles.xml
+- `CompactUnitFrameTemplate` — Button — наследует `SecureUnitButtonTemplate` — CompactUnitFrame.xml
+- `CompanionButtonTemplate` — CheckButton — наследует `SecureFrameTemplate` — PetPaperDollFrame.xml
+- `CompanionListButtonTemplate` — Button — Blizzard_PetJournal.xml
+- `CompanionLoadOutSpellTemplate` — CheckButton — Blizzard_PetJournal.xml
+- `CompanionLoadOutTemplate` — Button — Blizzard_PetJournal.xml
+- `ComparisonPlayerTemplate` — Frame — Blizzard_AchievementUI.xml
+- `ComparisonStatTemplate` — Frame — Blizzard_AchievementUI.xml
+- `ComparisonTemplate` — Frame — Blizzard_AchievementUI.xml
+- `ConfigCategoryButtonTemplate` — Button — ChatConfigFrame.xml
+- `ConfigFilterButtonTemplate` — Button — наследует `ConfigCategoryButtonTemplate` — ChatConfigFrame.xml
+- `ConsolidatedBuffTemplate` — Button — BuffFrame.xml
+- `ContainerFrameItemButtonTemplate` — Button — наследует `ItemButtonTemplate` — ContainerFrame.xml
+- `ContainerFrameTemplate` — Frame — ContainerFrame.xml
+- `CooldownFrameTemplate` — Cooldown — Cooldown.xml
+- `CoreAbilitiesSkillLineTabTemplate` — CheckButton — наследует `SpellBookSkillLineTabTemplate` — SpellBookFrame.xml
+- `CoreAbilityFont` — Font — Fonts.xml
+- `CoreAbilitySpellTemplate` — CheckButton — наследует `SecureFrameTemplate` — SpellBookFrame.xml
+- `CriteriaAlertFrameTemplate` — Button — наследует `AlertFrameTemplate` — AlertFrames.xml
+- `DebuffButtonTemplate` — Button — наследует `AuraButtonTemplate` — BuffFrame.xml
+- `DebugTexture` — Texture — Blizzard_PetBattleUI.xml
+- `DebugTextureBlack` — Texture — Blizzard_PetBattleUI.xml
+- `DestinyButtonTemplate` — Button — DestinyFrame.xml
+- `DestinyFontHuge` — Font — Fonts.xml
+- `DestinyFontLarge` — Font — Fonts.xml
+- `Dialog-BorderBottom` — Texture — UIPanelTemplates.xml
+- `Dialog-BorderBottomLeft` — Texture — UIPanelTemplates.xml
+- `Dialog-BorderBottomRight` — Texture — UIPanelTemplates.xml
+- `Dialog-BorderLeft` — Texture — UIPanelTemplates.xml
+- `Dialog-BorderRight` — Texture — UIPanelTemplates.xml
+- `Dialog-BorderTop` — Texture — UIPanelTemplates.xml
+- `Dialog-BorderTopLeft` — Texture — UIPanelTemplates.xml
+- `Dialog-BorderTopRight` — Texture — UIPanelTemplates.xml
+- `DialogBoxFrame` — Frame — BasicControls.xml
+- `DialogButtonHighlightText` — Font — наследует `DialogButtonNormalText` — FontStyles.xml
+- `DialogButtonHighlightTexture` — Texture — BasicControls.xml
+- `DialogButtonNormalText` — Font — наследует `SystemFont_Large` — FontStyles.xml
+- `DialogButtonNormalTexture` — Texture — BasicControls.xml
+- `DialogButtonPushedTexture` — Texture — BasicControls.xml
+- `DockManagerOverflowListButtonTemplate` — Button — FloatingChatFrame.xml
+- `DockManagerOverflowListTemplate` — Frame — FloatingChatFrame.xml
+- `DockManagerTemplate` — Frame — FloatingChatFrame.xml
+- `DropDownMenuTemplate` — Frame — наследует `UIDropDownMenuTemplate` — UIOptions.xml
+- `DungeonCompletionAlertFrameRewardTemplate` — Frame — AlertFrames.xml
+- `DungeonCompletionAlertFrameTemplate` — Frame — наследует `AlertFrameTemplate` — AlertFrames.xml
+- `EncounterBossButtonTemplate` — Button — Blizzard_EncounterJournal.xml
+- `EncounterCreatureButtonTemplate` — Button — Blizzard_EncounterJournal.xml
+- `EncounterDifficultyTemplate` — Button — Blizzard_EncounterJournal.xml
+- `EncounterInfoTemplate` — Frame — Blizzard_EncounterJournal.xml
+- `EncounterInstanceButtonTemplate` — Button — Blizzard_EncounterJournal.xml
+- `EncounterItemTemplate` — Button — Blizzard_EncounterJournal.xml
+- `EncounterMapButtonTemplate` — Button — WorldMapFrameTemplates.xml
+- `EncounterSearchLGTemplate` — Button — Blizzard_EncounterJournal.xml
+- `EncounterSearchSMTemplate` — Button — Blizzard_EncounterJournal.xml
+- `EncounterSectionIconTemplate` — Frame — Blizzard_EncounterJournal.xml
+- `EncounterTabTemplate` — Button — Blizzard_EncounterJournal.xml
+- `EncounterTierTabTemplate` — Button — Blizzard_EncounterJournal.xml
+- `EquipmentFlyoutButtonTemplate` — Button — наследует `ItemButtonTemplate` — EquipmentFlyout.xml
+- `EquipmentFlyoutPopoutButtonTemplate` — Button — EquipmentFlyout.xml
+- `EquipmentFlyoutTexture` — Texture — EquipmentFlyout.xml
+- `ErrorFont` — Font — наследует `GameFontNormalLarge` — FontStyles.xml
+- `EtherealFrameTemplate` — Frame — наследует `PortraitFrameTemplate` — UIPanelTemplates.xml
+- `EventTraceEventTemplate` — Button — Blizzard_DebugTools.xml
+- `EventTraceTimeFont` — FontString — Blizzard_DebugTools.xml
+- `ExpBar-Divider` — Texture — Blizzard_PetJournal.xml
+- `ExtraActionButtonTemplate` — CheckButton — наследует `ActionBarButtonCodeTemplate` — ExtraActionBar.xml
+- `EyeTemplate` — Frame — Minimap.xml
+- `FauxScrollFrameTemplate` — ScrollFrame — наследует `UIPanelScrollFrameTemplate` — UIPanelTemplates.xml
+- `FauxScrollFrameTemplateLight` — ScrollFrame — UIPanelTemplates.xml
+- `FixedCoinFrameTemplate` — Frame — MoneyInputFrame.xml
+- `FloatingBorderedFrame` — Frame — FloatingChatFrame.xml
+- `FloatingChatFrameMinimizedTemplate` — Button — FloatingChatFrame.xml
+- `FloatingChatFrameTemplate` — ScrollingMessageFrame — наследует `ChatFrameTemplate,FloatingBorderedFrame` — FloatingChatFrame.xml
+- `FocusFontSmall` — Font — наследует `SystemFont_Shadow_Med2` — FontStyles.xml
+- `FriendsFont_Large` — Font — Fonts.xml
+- `FriendsFont_LargeKO` — Font — FontStyleOverrides.xml
+- `FriendsFont_LargeRU` — Font — FontStyleOverrides.xml
+- `FriendsFont_LargeZH` — Font — FontStyleOverrides.xml
+- `FriendsFont_Normal` — Font — Fonts.xml
+- `FriendsFont_NormalKO` — Font — FontStyleOverrides.xml
+- `FriendsFont_NormalRU` — Font — FontStyleOverrides.xml
+- `FriendsFont_NormalZH` — Font — FontStyleOverrides.xml
+- `FriendsFont_Small` — Font — Fonts.xml
+- `FriendsFont_SmallKO` — Font — FontStyleOverrides.xml
+- `FriendsFont_SmallRU` — Font — FontStyleOverrides.xml
+- `FriendsFont_SmallZH` — Font — FontStyleOverrides.xml
+- `FriendsFont_UserText` — Font — Fonts.xml
+- `FriendsFont_UserTextKO` — Font — FontStyleOverrides.xml
+- `FriendsFont_UserTextZH` — Font — FontStyleOverrides.xml
+- `FriendsFrameButtonTemplate` — Button — FriendsFrame.xml
+- `FriendsFrameHeaderTemplate` — Frame — FriendsFrame.xml
+- `FriendsFrameIgnoreButtonTemplate` — Button — FriendsFrame.xml
+- `FriendsFramePendingButtonTemplate` — Button — FriendsFrame.xml
+- `FriendsFrameTabTemplate` — Button — наследует `CharacterFrameTabButtonTemplate` — FriendsFrame.xml
+- `FriendsFrameWhoButtonTemplate` — Button — FriendsFrame.xml
+- `FriendsFriendsButtonTemplate` — Button — FriendsFrame.xml
+- `GMSurveyQuestionTemplate` — Frame — Blizzard_GMSurveyUI.xml
+- `GMSurveyRadioButtonTemplate` — CheckButton — наследует `UIRadioButtonTemplate` — Blizzard_GMSurveyUI.xml
+- `GameFontBlack` — Font — наследует `SystemFont_Med1` — SharedFontStyles.xml
+- `GameFontBlackMedium` — Font — наследует `SystemFont_Med3` — SharedFontStyles.xml
+- `GameFontBlackSmall` — Font — наследует `SystemFont_Small` — FontStyles.xml
+- `GameFontBlackTiny` — Font — наследует `SystemFont_Tiny` — FontStyles.xml
+- `GameFontDarkGraySmall` — Font — наследует `GameFontNormalSmall` — FontStyles.xml
+- `GameFontDisable` — Font — наследует `GameFontNormal` — SharedFontStyles.xml
+- `GameFontDisableLarge` — Font — наследует `GameFontNormalLarge` — SharedFontStyles.xml
+- `GameFontDisableLeft` — Font — наследует `GameFontDisable` — FontStyles.xml
+- `GameFontDisableMed3` — Font — наследует `SystemFont_Shadow_Med3` — FontStyles.xml
+- `GameFontDisableSmall` — Font — наследует `GameFontNormalSmall` — SharedFontStyles.xml
+- `GameFontDisableSmallLeft` — Font — наследует `GameFontDisableSmall` — SharedFontStyles.xml
+- `GameFontDisableTiny` — Font — наследует `SystemFont_Tiny` — FontStyles.xml
+- `GameFontGreen` — Font — наследует `GameFontNormal` — FontStyles.xml
+- `GameFontGreenLarge` — Font — наследует `GameFontNormalLarge` — FontStyles.xml
+- `GameFontGreenSmall` — Font — наследует `GameFontNormalSmall` — FontStyles.xml
+- `GameFontHighlight` — Font — наследует `GameFontNormal` — SharedFontStyles.xml
+- `GameFontHighlightCenter` — Font — наследует `GameFontHighlight` — FontStyles.xml
+- `GameFontHighlightExtraSmall` — Font — наследует `GameFontHighlightSmall` — FontStyles.xml
+- `GameFontHighlightExtraSmallLeft` — Font — наследует `GameFontHighlightExtraSmall` — FontStyles.xml
+- `GameFontHighlightExtraSmallLeftTop` — Font — наследует `GameFontHighlightExtraSmallLeft` — FontStyles.xml
+- `GameFontHighlightHuge` — Font — наследует `GameFontNormalHuge` — SharedFontStyles.xml
+- `GameFontHighlightLarge` — Font — наследует `GameFontNormalLarge` — SharedFontStyles.xml
+- `GameFontHighlightLeft` — Font — наследует `GameFontHighlight` — FontStyles.xml
+- `GameFontHighlightMedium` — Font — наследует `SystemFont_Shadow_Med3` — SharedFontStyles.xml
+- `GameFontHighlightOutline` — Font — наследует `GameFontNormalOutline` — SharedFontStyles.xml
+- `GameFontHighlightRight` — Font — наследует `GameFontHighlight` — FontStyles.xml
+- `GameFontHighlightSmall` — Font — наследует `GameFontNormalSmall` — SharedFontStyles.xml
+- `GameFontHighlightSmall2` — Font — наследует `SystemFont_Small2` — SharedFontStyles.xml
+- `GameFontHighlightSmallLeft` — Font — наследует `GameFontHighlightSmall` — SharedFontStyles.xml
+- `GameFontHighlightSmallLeftTop` — Font — наследует `GameFontHighlightSmallLeft` — FontStyles.xml
+- `GameFontHighlightSmallOutline` — Font — наследует `GameFontHighlightSmall` — FontStyles.xml
+- `GameFontHighlightSmallRight` — Font — наследует `GameFontHighlightSmall` — FontStyles.xml
+- `GameFontHighlight_KO` — Font — FontStyleOverrides.xml
+- `GameFontHighlight_RU` — Font — FontStyleOverrides.xml
+- `GameFontHighlight_ZH` — Font — FontStyleOverrides.xml
+- `GameFontNormal` — Font — наследует `SystemFont_Shadow_Med1` — SharedFontStyles.xml
+- `GameFontNormalCenter` — Font — наследует `GameFontNormal` — FontStyles.xml
+- `GameFontNormalGraySmall` — Font — наследует `GameFontNormalSmall` — FontStyles.xml
+- `GameFontNormalHuge` — Font — наследует `SystemFont_Shadow_Huge1` — SharedFontStyles.xml
+- `GameFontNormalHuge3` — Font — наследует `SystemFont_Shadow_Huge3` — SharedFontStyles.xml
+- `GameFontNormalHugeBlack` — Font — наследует `SystemFont_Huge1` — FontStyles.xml
+- `GameFontNormalHugeOutline` — Font — наследует `SystemFont_Shadow_Huge1` — SharedFontStyles.xml
+- `GameFontNormalHugeOutline2` — Font — наследует `SystemFont_Shadow_Outline_Huge2` — SharedFontStyles.xml
+- `GameFontNormalHuge_KO` — Font — FontStyleOverrides.xml
+- `GameFontNormalHuge_RU` — Font — FontStyleOverrides.xml
+- `GameFontNormalHuge_ZH` — Font — FontStyleOverrides.xml
+- `GameFontNormalKO` — Font — FontStyleOverrides.xml
+- `GameFontNormalLarge` — Font — наследует `SystemFont_Shadow_Large` — SharedFontStyles.xml
+- `GameFontNormalLarge2` — Font — наследует `SystemFont_Shadow_Large2` — SharedFontStyles.xml
+- `GameFontNormalLargeLeft` — Font — наследует `GameFontNormalLarge` — FontStyles.xml
+- `GameFontNormalLargeLeftTop` — Font — наследует `GameFontNormalLargeLeft` — FontStyles.xml
+- `GameFontNormalLargeOutline` — Font — наследует `SystemFont_Shadow_Large_Outline` — FontStyles.xml
+- `GameFontNormalLeft` — Font — наследует `GameFontNormal` — FontStyles.xml
+- `GameFontNormalLeftBottom` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `GameFontNormalLeftGreen` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `GameFontNormalLeftGrey` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `GameFontNormalLeftLightGreen` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `GameFontNormalLeftOrange` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `GameFontNormalLeftRed` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `GameFontNormalLeftYellow` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `GameFontNormalMed2` — Font — наследует `SystemFont_Shadow_Med2` — SharedFontStyles.xml
+- `GameFontNormalMed3` — Font — наследует `SystemFont_Shadow_Med3` — SharedFontStyles.xml
+- `GameFontNormalMed3_KO` — Font — SharedFontStyleOverrides.xml
+- `GameFontNormalMed3_RU` — Font — SharedFontStyleOverrides.xml
+- `GameFontNormalMed3_ZH` — Font — SharedFontStyleOverrides.xml
+- `GameFontNormalOutline` — Font — наследует `SystemFont_Shadow_Med1_Outline` — SharedFontStyles.xml
+- `GameFontNormalRU` — Font — FontStyleOverrides.xml
+- `GameFontNormalRight` — Font — наследует `GameFontNormal` — FontStyles.xml
+- `GameFontNormalShadowHuge2` — Font — наследует `SystemFont_Shadow_Huge2` — SharedFontStyles.xml
+- `GameFontNormalSmall` — Font — наследует `SystemFont_Shadow_Small` — SharedFontStyles.xml
+- `GameFontNormalSmall2` — Font — наследует `SystemFont_Shadow_Small2` — SharedFontStyles.xml
+- `GameFontNormalSmallLeft` — Font — наследует `GameFontNormalSmall` — FontStyles.xml
+- `GameFontNormalSmallLeft_KO` — Font — FontStyleOverrides.xml
+- `GameFontNormalSmallLeft_RU` — Font — FontStyleOverrides.xml
+- `GameFontNormalSmallLeft_ZH` — Font — FontStyleOverrides.xml
+- `GameFontNormalSmall_KO` — Font — FontStyleOverrides.xml
+- `GameFontNormalSmall_RU` — Font — FontStyleOverrides.xml
+- `GameFontNormalSmall_ZH` — Font — FontStyleOverrides.xml
+- `GameFontNormalWTF2` — Font — наследует `SystemFont_OutlineThick_WTF2` — SharedFontStyles.xml
+- `GameFontNormalZH` — Font — FontStyleOverrides.xml
+- `GameFontRed` — Font — наследует `GameFontNormal` — FontStyles.xml
+- `GameFontRedLarge` — Font — наследует `GameFontNormalLarge` — FontStyles.xml
+- `GameFontRedSmall` — Font — наследует `GameFontNormalSmall` — FontStyles.xml
+- `GameFontWhite` — Font — наследует `GameFontBlack` — FontStyles.xml
+- `GameFontWhiteSmall` — Font — наследует `GameFontBlackSmall` — FontStyles.xml
+- `GameFontWhiteTiny` — Font — наследует `SystemFont_Tiny` — SharedFontStyles.xml
+- `GameFontWhite_KO` — Font — FontStyleOverrides.xml
+- `GameFontWhite_RU` — Font — FontStyleOverrides.xml
+- `GameFontWhite_ZH` — Font — FontStyleOverrides.xml
+- `GameFont_Gigantic` — Font — Fonts.xml
+- `GameMenuButtonTemplate` — Button — наследует `UIPanelButtonTemplate` — UIPanelTemplates.xml
+- `GameTooltipHeader` — Font — SharedFonts.xml
+- `GameTooltipHeaderText` — Font — наследует `GameTooltipHeader` — SharedFontStyles.xml
+- `GameTooltipHeaderText_KO` — Font — FontStyleOverrides.xml
+- `GameTooltipHeaderText_RU` — Font — FontStyleOverrides.xml
+- `GameTooltipHeaderText_ZH` — Font — FontStyleOverrides.xml
+- `GameTooltipTemplate` — GameTooltip — GameTooltipTemplate.xml
+- `GameTooltipText` — Font — наследует `Tooltip_Med` — FontStyles.xml
+- `GameTooltipTextSmall` — Font — наследует `Tooltip_Small` — FontStyles.xml
+- `GameTooltipTextSmall_KO` — Font — FontStyleOverrides.xml
+- `GameTooltipTextSmall_RU` — Font — FontStyleOverrides.xml
+- `GameTooltipTextSmall_ZH` — Font — FontStyleOverrides.xml
+- `GameTooltipText_KO` — Font — FontStyleOverrides.xml
+- `GameTooltipText_RU` — Font — FontStyleOverrides.xml
+- `GameTooltipText_ZH` — Font — FontStyleOverrides.xml
+- `GearSetButtonTemplate` — Button — PaperDollFrame.xml
+- `GearSetPopupButtonTemplate` — CheckButton — наследует `SimplePopupButtonTemplate` — PaperDollFrame.xml
+- `GlowBorderTemplate` — Frame — UIPanelTemplates.xml
+- `GlowBoxArrowTemplate` — Frame — UIPanelTemplates.xml
+- `GlowBoxTemplate` — Frame — UIPanelTemplates.xml
+- `GlyphHeaderButtonTemplate` — Button — Blizzard_GlyphUI.xml
+- `GlyphSpellButtonTemplate` — Button — Blizzard_GlyphUI.xml
+- `GlyphTemplate` — Button — Blizzard_GlyphUI.xml
+- `GoldBorderFrameTemplate` — Frame — Blizzard_StoreUI.xml
+- `GoldLockIcon` — Texture — UIPanelTemplates.xml
+- `GossipFramePanelTemplate` — Frame — GossipFrame.xml
+- `GossipTitleButtonTemplate` — Button — GossipFrame.xml
+- `GroupFinderGroupButtonTemplate` — Button — PVEFrame.xml
+- `GroupLootFrameTemplate` — Frame — LootFrame.xml
+- `GuildBankFrameColumnTemplate` — Frame — Blizzard_GuildBankUI.xml
+- `GuildBankItemButtonTemplate` — Button — наследует `ItemButtonTemplate` — Blizzard_GuildBankUI.xml
+- `GuildBankPopupButtonTemplate` — CheckButton — наследует `PopupButtonTemplate` — Blizzard_GuildBankUI.xml
+- `GuildBankTabTemplate` — Frame — Blizzard_GuildBankUI.xml
+- `GuildChallengeTemplate` — Frame — Blizzard_GuildInfo.xml
+- `GuildFrameColumnHeaderTemplate` — Button — Blizzard_GuildUI.xml
+- `GuildFrameTabButtonTemplate` — Button — наследует `CharacterFrameTabButtonTemplate` — Blizzard_GuildUI.xml
+- `GuildNewsButtonTemplate` — Button — Blizzard_GuildUI.xml
+- `GuildNewsCheckButtonTemplate` — CheckButton — Blizzard_GuildNews.xml
+- `GuildPerksButtonTemplate` — Button — Blizzard_GuildUI.xml
+- `GuildPermissionCheckBoxTemplate` — CheckButton — Blizzard_GuildControlUI.xml
+- `GuildProgressBarTemplate` — Frame — Blizzard_GuildUI.xml
+- `GuildRecruitmentApplicantTemplate` — Button — Blizzard_GuildInfo.xml
+- `GuildRecruitmentCheckButtonTemplate` — CheckButton — Blizzard_GuildInfo.xml
+- `GuildRecruitmentRoleTemplate` — Button — Blizzard_GuildInfo.xml
+- `GuildRecruitmentSectionTemplate` — Frame — Blizzard_GuildInfo.xml
+- `GuildRewardsButtonTemplate` — Button — Blizzard_GuildRewards.xml
+- `GuildRosterButtonTemplate` — Button — Blizzard_GuildRoster.xml
+- `GuildRosterColumnButtonTemplate` — Button — Blizzard_GuildRoster.xml
+- `HealAbsorbBarLeftShadowTemplate` — Texture — UnitFrame.xml
+- `HealAbsorbBarRightShadowTemplate` — Texture — UnitFrame.xml
+- `HealAbsorbBarTemplate` — Texture — UnitFrame.xml
+- `HelpFrameButtonTemplate` — Button — HelpFrame.xml
+- `HelpFrameNavButtonTemplate` — Button — наследует `NavButtonTemplate` — HelpFrame.xml
+- `HelpPlateArrow-GlowDOWN` — Texture — UIPanelTemplates.xml
+- `HelpPlateArrow-GlowUP` — Texture — UIPanelTemplates.xml
+- `HelpPlateArrow-Shadow` — Texture — UIPanelTemplates.xml
+- `HelpPlateArrowDOWN` — Texture — UIPanelTemplates.xml
+- `HelpPlateArrowUP` — Texture — UIPanelTemplates.xml
+- `HelpPlateBox` — Frame — наследует `ThinBorderTemplate` — UIPanelTemplates.xml
+- `HelpPlateBox-Glow-BottomLeft` — Texture — UIPanelTemplates.xml
+- `HelpPlateBox-Glow-BottomRight` — Texture — UIPanelTemplates.xml
+- `HelpPlateBox-Glow-TopLeft` — Texture — UIPanelTemplates.xml
+- `HelpPlateBox-Glow-TopRight` — Texture — UIPanelTemplates.xml
+- `HelpPlateBox-Shadow-BottomLeft` — Texture — UIPanelTemplates.xml
+- `HelpPlateBox-Shadow-BottomRight` — Texture — UIPanelTemplates.xml
+- `HelpPlateBox-Shadow-TopLeft` — Texture — UIPanelTemplates.xml
+- `HelpPlateBox-Shadow-TopRight` — Texture — UIPanelTemplates.xml
+- `HelpPlateBoxHighlight` — Frame — наследует `GlowBorderTemplate` — UIPanelTemplates.xml
+- `HelpPlateButton` — Button — UIPanelTemplates.xml
+- `HonorFrameContributionButtonTemplate` — Frame — наследует `HonorFrameTextButtonTemplate` — HonorFrameTemplates.xml
+- `HonorFrameDKButtonTemplate` — Frame — наследует `HonorFrameTextButtonTemplate` — HonorFrameTemplates.xml
+- `HonorFrameHKButtonTemplate` — Frame — наследует `HonorFrameTextButtonTemplate` — HonorFrameTemplates.xml
+- `HonorFrameRankButtonTemplate` — Frame — наследует `HonorFrameTextButtonTemplate` — HonorFrameTemplates.xml
+- `HonorFrameStandingButtonTemplate` — Frame — наследует `HonorFrameTextButtonTemplate` — HonorFrameTemplates.xml
+- `HonorFrameTextButtonTemplate` — Frame — HonorFrameTemplates.xml
+- `HorizontalBarTemplate` — Frame — UIPanelTemplates.xml
+- `HorizontalMultiBar1` — Frame — MultiActionBars.xml
+- `HorizontalMultiBar2` — Frame — MultiActionBars.xml
+- `HybridScrollBarButton` — Texture — HybridScrollFrame.xml
+- `HybridScrollBarTemplate` — Slider — HybridScrollFrame.xml
+- `HybridScrollBarTrimTemplate` — Slider — HybridScrollFrame.xml
+- `HybridScrollFrameTemplate` — ScrollFrame — HybridScrollFrame.xml
+- `IconIntroAnimTemplate` — Frame — IconIntroAnimation.xml
+- `IconIntroTemplate` — Frame — IconIntroAnimation.xml
+- `InputBoxTemplate` — EditBox — UIPanelTemplates.xml
+- `InputScrollFrameTemplate` — ScrollFrame — наследует `UIPanelScrollFrameTemplate` — UIPanelTemplates.xml
+- `InsetFrameTemplate` — Frame — SharedUIPanelTemplates.xml
+- `InsetFrameTemplate2` — Frame — UIPanelTemplates.xml
+- `InsetFrameTemplate3` — Frame — UIPanelTemplates.xml
+- `InspectGlyphTemplate` — Button — InspectTalentFrame.xml
+- `InspectGuildFrameBanner` — Texture — InspectGuildFrame.xml
+- `InspectGuildFrameBannerBorder` — Texture — InspectGuildFrame.xml
+- `InspectPaperDollItemSlotButtonBottomTemplate` — Button — наследует `InspectPaperDollItemSlotButtonTemplate` — InspectPaperDollFrame.xml
+- `InspectPaperDollItemSlotButtonLeftTemplate` — Button — наследует `InspectPaperDollItemSlotButtonTemplate` — InspectPaperDollFrame.xml
+- `InspectPaperDollItemSlotButtonRightTemplate` — Button — наследует `InspectPaperDollItemSlotButtonTemplate` — InspectPaperDollFrame.xml
+- `InspectPaperDollItemSlotButtonTemplate` — Button — наследует `ItemButtonTemplate` — InspectPaperDollFrame.xml
+- `InspectPvpStatTemplate` — Frame — InspectPVPFrame.xml
+- `InspectTalentButtonTemplate` — Button — InspectTalentFrame.xml
+- `InspectTalentRowTemplate` — Frame — InspectTalentFrame.xml
+- `InterfaceOptionsBaseCheckButtonTemplate` — CheckButton — наследует `OptionsBaseCheckButtonTemplate` — InterfaceOptionsPanels.xml
+- `InterfaceOptionsCheckButtonTemplate` — CheckButton — наследует `InterfaceOptionsBaseCheckButtonTemplate` — InterfaceOptionsPanels.xml
+- `InterfaceOptionsListButtonTemplate` — Button — наследует `OptionsListButtonTemplate` — InterfaceOptionsFrame.xml
+- `InterfaceOptionsSmallCheckButtonTemplate` — CheckButton — наследует `InterfaceOptionsBaseCheckButtonTemplate` — InterfaceOptionsPanels.xml
+- `InvoiceFont_Med` — Font — Fonts.xml
+- `InvoiceFont_Small` — Font — Fonts.xml
+- `InvoiceTextFontNormal` — Font — наследует `InvoiceFont_Med` — FontStyles.xml
+- `InvoiceTextFontSmall` — Font — наследует `InvoiceFont_Small` — FontStyles.xml
+- `ItemAnimTemplate` — Frame — MainMenuBarBagButtons.xml
+- `ItemButtonTemplate` — Button — ItemButtonTemplate.xml
+- `ItemSocketingSocketButtonTemplate` — Button — Blizzard_ItemSocketingUI.xml
+- `ItemTextFontNormal` — Font — наследует `QuestFont_Large` — FontStyles.xml
+- `ItemUpgradeEffectRowTemplate` — Frame — Blizzard_ItemUpgradeUI.xml
+- `ItemUpgradeStatTemplate` — Frame — Blizzard_ItemUpgradeUI.xml
+- `ItemUpgradeStatTemplateLeft` — Frame — наследует `ItemUpgradeStatTemplate` — Blizzard_ItemUpgradeUI.xml
+- `ItemUpgradeStatTemplateRight` — Frame — наследует `ItemUpgradeStatTemplate` — Blizzard_ItemUpgradeUI.xml
+- `KeyBindingFrameBindingButtonTemplate` — Button — наследует `UIPanelButtonTemplate` — Blizzard_BindingUI.xml
+- `KeyBindingFrameBindingTemplate` — Frame — Blizzard_BindingUI.xml
+- `KeystoneTemplate` — Button — Blizzard_ArchaeologyUI.xml
+- `KnowledgeBaseArticleTemplate` — Button — HelpFrame.xml
+- `LFDFrameDungeonChoiceTemplate` — Frame — наследует `LFGSpecificChoiceTemplate` — LFDFrame.xml
+- `LFGBackfillCoverTemplate` — Frame — LFGFrame.xml
+- `LFGCooldownCoverTemplate` — Frame — LFGFrame.xml
+- `LFGDungeonReadyRewardTemplate` — Frame — LFGFrame.xml
+- `LFGDungeonReadyStatusPlayerTemplate` — Frame — LFGFrame.xml
+- `LFGDungeonReadyStatusRoleWithCountTemplate` — Frame — наследует `LFGDungeonReadyStatusPlayerTemplate` — LFGFrame.xml
+- `LFGRewardFrameTemplate` — Frame — LFGFrame.xml
+- `LFGRewardsLootShortageTemplate` — Frame — LFGFrame.xml
+- `LFGRewardsLootTemplate` — Button — наследует `LargeItemButtonTemplate` — LFGFrame.xml
+- `LFGRoleButtonTemplate` — Button — LFGFrame.xml
+- `LFGRoleButtonWithBackgroundAndRewardTemplate` — Button — наследует `LFGRoleButtonWithBackgroundTemplate` — LFGFrame.xml
+- `LFGRoleButtonWithBackgroundTemplate` — Button — наследует `LFGRoleButtonTemplate` — LFGFrame.xml
+- `LFGSpecificChoiceTemplate` — Frame — LFGFrame.xml
+- `LFRBrowseButtonTemplate` — Button — LFRFrame.xml
+- `LFRBrowseFrameColumnHeaderRoleTemplate` — Button — наследует `LFRBrowseFrameColumnHeaderTemplate` — LFRFrame.xml
+- `LFRBrowseFrameColumnHeaderTemplate` — Button — наследует `WhoFrameColumnHeaderTemplate` — LFRFrame.xml
+- `LFRFrameDungeonChoiceTemplate` — Frame — наследует `LFGSpecificChoiceTemplate` — LFRFrame.xml
+- `LFRFrameSideTabTemplate` — CheckButton — LFRFrame.xml
+- `LargeItemButtonTemplate` — Button — ItemButtonTemplate.xml
+- `Left-Shadow` — Texture — BankFrame.xml
+- `LeftTopCorner-Shadow` — Texture — BankFrame.xml
+- `LevelUpSkillTemplate` — Frame — LevelUpDisplay.xml
+- `ListScrollFrameTemplate` — ScrollFrame — наследует `FauxScrollFrameTemplate` — UIPanelTemplates.xml
+- `LookingForGuildAppTemplate` — Button — Blizzard_LookingForGuildUI.xml
+- `LookingForGuildCheckButtonTemplate` — CheckButton — Blizzard_LookingForGuildUI.xml
+- `LookingForGuildGuildTemplate` — Button — Blizzard_LookingForGuildUI.xml
+- `LookingForGuildRoleTemplate` — Button — Blizzard_LookingForGuildUI.xml
+- `LookingForGuildSectionTemplate` — Frame — Blizzard_LookingForGuildUI.xml
+- `LootButtonTemplate` — Button — наследует `ItemButtonTemplate` — LootFrame.xml
+- `LootHistoryItemTemplate` — Button — LootHistory.xml
+- `LootHistoryPlayerTemplate` — Button — LootHistory.xml
+- `LootRollButtonTemplate` — Button — LootFrame.xml
+- `LootWonAlertFrameTemplate` — Button — наследует `AlertFrameTemplate` — AlertFrames.xml
+- `MacroButtonTemplate` — CheckButton — наследует `PopupButtonTemplate` — Blizzard_MacroUI.xml
+- `MacroPopupButtonTemplate` — CheckButton — наследует `SimplePopupButtonTemplate` — Blizzard_MacroUI.xml
+- `MagicButtonTemplate` — Button — наследует `UIPanelButtonTemplate` — SharedUIPanelTemplates.xml
+- `MailFont_Large` — Font — Fonts.xml
+- `MailItemTemplate` — Frame — MailFrame.xml
+- `MailTextFontNormal` — Font — наследует `MailFont_Large` — FontStyles.xml
+- `MailTextFontNormal_CH` — Font — FontStyleOverrides.xml
+- `MailTextFontNormal_KO` — Font — FontStyleOverrides.xml
+- `MailTextFontNormal_RU` — Font — FontStyleOverrides.xml
+- `MainHelpPlateButton` — Button — UIPanelTemplates.xml
+- `MainMenuBarMicroButton` — Button — MainMenuBarMicroButtons.xml
+- `MainPet-Frame` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `MainPet-HealthBarBG` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `MainPet-HealthBarFill` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `MainPet-HealthBarFrame` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `MainPet-LevelBubble` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `MainPet-PetFamilyActivate` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `MainPet-PetFamilyFrame` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `MasterLooterPlayerTemplate` — Button — LootFrame.xml
+- `MerchantItemTemplate` — Frame — MerchantFrame.xml
+- `MetaCriteriaTemplate` — Button — Blizzard_AchievementUI.xml
+- `MicroButtonAlertTemplate` — Frame — наследует `GlowBoxTemplate` — MainMenuBarMicroButtons.xml
+- `MiniAchievementTemplate` — Frame — Blizzard_AchievementUI.xml
+- `MiniMapButtonTemplate` — Button — Minimap.xml
+- `MinimalHybridScrollBarTemplate` — Slider — HybridScrollFrame.xml
+- `MinimalHybridScrollFrameTemplate` — ScrollFrame — наследует `HybridScrollFrameTemplate` — HybridScrollFrame.xml
+- `MinimalScrollBarTemplate` — Slider — UIPanelTemplates.xml
+- `MinimalScrollFrameTemplate` — ScrollFrame — наследует `UIPanelScrollFrameCodeTemplate` — UIPanelTemplates.xml
+- `MirrorTimerTemplate` — Frame — MirrorTimer.xml
+- `MissingLootButtonTemplate` — Button — наследует `ItemButtonTemplate` — LootFrame.xml
+- `ModelControlButtonTemplate` — Button — ModelFrames.xml
+- `ModelTemplate` — PlayerModel — наследует `MouseDisabledModelTemplate` — ModelFrames.xml
+- `ModelWithControlsTemplate` — PlayerModel — ModelFrames.xml
+- `ModelWithZoomTemplate` — PlayerModel — наследует `ModelTemplate` — ModelFrames.xml
+- `MoneyFrameButtonTemplate` — Button — MoneyFrame.xml
+- `MoneyFrameTemplate` — Frame — MoneyFrame.xml
+- `MoneyInputFrameTemplate` — Frame — MoneyInputFrame.xml
+- `MoneyWonAlertFrameTemplate` — Button — наследует `AlertFrameTemplate` — AlertFrames.xml
+- `MonkLightEnergyTemplate` — Frame — MonkHarmonyBar.xml
+- `MonkUI-LightOrb` — Texture — MonkHarmonyBar.xml
+- `MonkUI-OrbOff` — Texture — MonkHarmonyBar.xml
+- `MonkUI-background` — Texture — MonkHarmonyBar.xml
+- `MonkUI-background-shadow` — Texture — MonkHarmonyBar.xml
+- `MountListButtonTemplate` — Button — Blizzard_PetJournal.xml
+- `MouseDisabledModelTemplate` — PlayerModel — ModelFrames.xml
+- `MovePadCheckboxTemplate` — CheckButton — наследует `UIPanelSquareButton` — Blizzard_MovePad.xml
+- `MovieProgressBar` — StatusBar — MovieRecordingProgress.xml
+- `MovieSubtitleFont` — Font — наследует `GameFontNormalHugeOutline2` — FontStyles.xml
+- `MultiBar1ButtonTemplate` — CheckButton — наследует `MultiBarButtonTemplate` — MultiActionBars.xml
+- `MultiBar2ButtonTemplate` — CheckButton — наследует `MultiBarButtonTemplate` — MultiActionBars.xml
+- `MultiBar3ButtonTemplate` — CheckButton — наследует `MultiBarButtonTemplate` — MultiActionBars.xml
+- `MultiBar4ButtonTemplate` — CheckButton — наследует `MultiBarButtonTemplate` — MultiActionBars.xml
+- `MultiBarButtonTemplate` — CheckButton — наследует `ActionBarButtonTemplate` — MultiActionBars.xml
+- `MultiCastActionButtonTemplate` — CheckButton — наследует `ActionBarButtonTemplate` — MultiCastActionBarFrame.xml
+- `MultiCastFlyoutButtonTemplate` — CheckButton — MultiCastActionBarFrame.xml
+- `MultiCastSlotButtonTemplate` — CheckButton — MultiCastActionBarFrame.xml
+- `MultiCastSpellButton` — CheckButton — наследует `SecureFrameTemplate, ActionButtonTemplate` — MultiCastActionBarFrame.xml
+- `MyHealPredictionBarTemplate` — Texture — UnitFrame.xml
+- `NavBarTemplate` — Frame — NavigationBar.xml
+- `NavButtonTemplate` — Button — NavigationBar.xml
+- `NewSubSpellFont` — Font — наследует `SubSpellFont` — FontStyles.xml
+- `NubTemplate` — Texture — Blizzard_ItemSocketingUI.xml
+- `NumberFontNormal` — Font — наследует `NumberFont_Outline_Med` — FontStyles.xml
+- `NumberFontNormalGray` — Font — наследует `NumberFont_Outline_Med` — FontStyles.xml
+- `NumberFontNormalHuge` — Font — наследует `NumberFont_Outline_Huge` — FontStyles.xml
+- `NumberFontNormalLarge` — Font — наследует `NumberFont_Outline_Large` — FontStyles.xml
+- `NumberFontNormalLargeRight` — Font — наследует `NumberFontNormalLarge` — FontStyles.xml
+- `NumberFontNormalLargeRightRed` — Font — наследует `NumberFontNormalLargeRight` — FontStyles.xml
+- `NumberFontNormalLargeRightYellow` — Font — наследует `NumberFontNormalLargeRight` — FontStyles.xml
+- `NumberFontNormalLargeYellow` — Font — наследует `NumberFontNormalLarge` — FontStyles.xml
+- `NumberFontNormalRight` — Font — наследует `NumberFontNormal` — FontStyles.xml
+- `NumberFontNormalRightRed` — Font — наследует `NumberFontNormalRight` — FontStyles.xml
+- `NumberFontNormalRightYellow` — Font — наследует `NumberFontNormalRight` — FontStyles.xml
+- `NumberFontNormalSmall` — Font — наследует `NumberFont_OutlineThick_Mono_Small` — FontStyles.xml
+- `NumberFontNormalSmallGray` — Font — наследует `NumberFontNormalSmall` — FontStyles.xml
+- `NumberFontNormalYellow` — Font — наследует `NumberFontNormal` — FontStyles.xml
+- `NumberFont_Normal_Med` — Font — Fonts.xml
+- `NumberFont_OutlineThick_Mono_Small` — Font — Fonts.xml
+- `NumberFont_Outline_Huge` — Font — Fonts.xml
+- `NumberFont_Outline_Large` — Font — Fonts.xml
+- `NumberFont_Outline_Med` — Font — Fonts.xml
+- `NumberFont_Shadow_Med` — Font — Fonts.xml
+- `NumberFont_Shadow_Small` — Font — Fonts.xml
+- `OpenMailAttachment` — Button — наследует `ItemButtonTemplate` — MailFrame.xml
+- `OptionsBaseCheckButtonTemplate` — CheckButton — OptionsPanelTemplates.xml
+- `OptionsBoxTemplate` — Frame — OptionsPanelTemplates.xml
+- `OptionsButtonTemplate` — Button — наследует `UIPanelButtonTemplate` — OptionsPanelTemplates.xml
+- `OptionsCheckButtonTemplate` — CheckButton — наследует `OptionsBaseCheckButtonTemplate` — OptionsPanelTemplates.xml
+- `OptionsFontHighlight` — Font — наследует `GameFontHighlight` — UIOptions.xml
+- `OptionsFontHighlightSmall` — Font — наследует `GameFontHighlightSmall` — UIOptions.xml
+- `OptionsFontLarge` — Font — наследует `GameFontNormalLarge` — UIOptions.xml
+- `OptionsFontLeft` — Font — наследует `GameFontNormal` — UIOptions.xml
+- `OptionsFontSmall` — Font — наследует `GameFontNormalSmall` — UIOptions.xml
+- `OptionsFrameListTemplate` — Frame — OptionsFrameTemplates.xml
+- `OptionsFrameTabButtonTemplate` — Button — OptionsFrameTemplates.xml
+- `OptionsFrameTemplate` — Frame — OptionsFrameTemplates.xml
+- `OptionsListButtonTemplate` — Button — OptionsFrameTemplates.xml
+- `OptionsSliderTemplate` — Slider — OptionsPanelTemplates.xml
+- `OptionsSmallCheckButtonTemplate` — CheckButton — наследует `OptionsBaseCheckButtonTemplate` — OptionsPanelTemplates.xml
+- `OtherHealPredictionBarTemplate` — Texture — UnitFrame.xml
+- `OverAbsorbGlowTemplate` — Texture — UnitFrame.xml
+- `OverHealAbsorbGlowTemplate` — Texture — UnitFrame.xml
+- `OverrideActionBarButtonTemplate` — CheckButton — наследует `ActionBarButtonTemplate` — OverrideActionBar.xml
+- `PVPBonusBattlegroundButtonTemplate` — Button — наследует `PVPBonusButtonTemplate` — Blizzard_PVPUI.xml
+- `PVPBonusBattlegroundContentsTemplate` — Frame — Blizzard_PVPUI.xml
+- `PVPBonusButtonTemplate` — Button — Blizzard_PVPUI.xml
+- `PVPBonusWorldPVPButtonTemplate` — Button — наследует `PVPBonusButtonTemplate` — Blizzard_PVPUI.xml
+- `PVPConquestButtonTemplate` — Button — Blizzard_PVPUI.xml
+- `PVPCurrencyRewardTemplate` — Frame — Blizzard_PVPUI.xml
+- `PVPInfoTextFont` — Font — наследует `SystemFont_OutlineThick_Huge2` — FontStyles.xml
+- `PVPInstanceListEntryButtonTemplate` — Button — Blizzard_PVPUI.xml
+- `PVPInstanceListHeaderButtonTemplate` — Button — Blizzard_PVPUI.xml
+- `PVPQueueFrameButtonTemplate` — Button — Blizzard_PVPUI.xml
+- `PVPSpecificBattlegroundButtonTemplate` — Button — наследует `PVPInstanceListEntryButtonTemplate` — Blizzard_PVPUI.xml
+- `PVPWarGameButtonTemplate` — Button — Blizzard_PVPUI.xml
+- `PaperDollItemSlotButtonBottomTemplate` — Button — наследует `PaperDollItemSlotButtonTemplate` — PaperDollFrame.xml
+- `PaperDollItemSlotButtonLeftTemplate` — Button — наследует `PaperDollItemSlotButtonTemplate` — PaperDollFrame.xml
+- `PaperDollItemSlotButtonRightTemplate` — Button — наследует `PaperDollItemSlotButtonTemplate` — PaperDollFrame.xml
+- `PaperDollItemSlotButtonTemplate` — Button — наследует `ItemButtonTemplate` — PaperDollFrame.xml
+- `PaperDollSidebarTabTemplate` — Button — PaperDollFrame.xml
+- `PartyBuffFrameTemplate` — Frame — PartyFrameTemplates.xml
+- `PartyDebuffFrameTemplate` — Frame — PartyFrameTemplates.xml
+- `PartyMemberFrameTemplate` — Button — наследует `SecureUnitButtonTemplate` — PartyFrameTemplates.xml
+- `PartyMemberPetFrameTemplate` — Button — наследует `SecureUnitButtonTemplate` — PartyFrameTemplates.xml
+- `PartyPetDebuffFrameTemplate` — Frame — наследует `PartyDebuffFrameTemplate` — PartyFrameTemplates.xml
+- `PetActionButtonTemplate` — CheckButton — наследует `SecureFrameTemplate, ActionButtonTemplate` — PetActionBarFrame.xml
+- `PetBattleAbilityButtonTemplate` — Button — наследует `PetBattleActionButtonTemplate` — Blizzard_PetBattleUI.xml
+- `PetBattleActionButtonTemplate` — Button — Blizzard_PetBattleUI.xml
+- `PetBattleAuraHolderTemplate` — Frame — Blizzard_PetBattleUI.xml
+- `PetBattleAuraTemplate` — Frame — Blizzard_PetBattleUI.xml
+- `PetBattleMiniUnitFrameAlly` — Button — наследует `PetBattleUnitFrame` — Blizzard_PetBattleUI.xml
+- `PetBattleMiniUnitFrameEnemy` — Button — наследует `PetBattleUnitFrame` — Blizzard_PetBattleUI.xml
+- `PetBattlePetSelectionButtonTemplate` — Button — наследует `PetBattleUnitFrame` — Blizzard_PetBattleUI.xml
+- `PetBattleUnitFrame` — Frame — Blizzard_PetBattleUI.xml
+- `PetBattleUnitTooltipAuraTemplate` — Frame — Blizzard_PetBattleUI.xml
+- `PetBattleUnitTooltipPetTypeStrengthTemplate` — Texture — Blizzard_PetBattleUI.xml
+- `PetBattleUnitTooltipTemplate` — Frame — наследует `PetBattleUnitFrame,TooltipBorderedFrameTemplate` — Blizzard_PetBattleUI.xml
+- `PetCardSpellButtonTemplate` — Button — Blizzard_PetJournal.xml
+- `PetPopupButtonTemplate` — Button — PetPopup.xml
+- `PetSpellSelectButtonTemplate` — CheckButton — Blizzard_PetJournal.xml
+- `PetStable-ActiveBG` — Texture — PetStable.xml
+- `PetStable-DietIcon` — Texture — PetStable.xml
+- `PetStable-ModelBG` — Texture — PetStable.xml
+- `PetStable-StableBG` — Texture — PetStable.xml
+- `PetStable-StableSlot` — Texture — PetStable.xml
+- `PetStable-TabSel-Left` — Texture — PetStable.xml
+- `PetStable-TabSel-Right` — Texture — PetStable.xml
+- `PetStable-TabUnsel-Left` — Texture — PetStable.xml
+- `PetStable-TabUnsel-Right` — Texture — PetStable.xml
+- `PetStableActiveSlotTemplate` — Button — наследует `PetStableSlotTemplate` — PetStable.xml
+- `PetStableSlotTemplate` — Button — PetStable.xml
+- `PetTalent-PetIconBorder` — Texture — UIPanelTemplates.xml
+- `PetTalent-SingleBorder` — Texture — UIPanelTemplates.xml
+- `PetTalent-SingleBorder-Glow` — Texture — UIPanelTemplates.xml
+- `PetTalent-SingleBorder-Shadow` — Texture — UIPanelTemplates.xml
+- `PetTalent-TalentIconBorder` — Texture — UIPanelTemplates.xml
+- `PetTalent-TreeBorder` — Texture — UIPanelTemplates.xml
+- `PetTalent-TreeTitle-BG` — Texture — UIPanelTemplates.xml
+- `PlayerGlyphTabTemplate` — Button — наследует `CharacterFrameTabButtonTemplate` — Blizzard_TalentUI.xml
+- `PlayerSpecButtonTemplate` — Button — Blizzard_TalentUI.xml
+- `PlayerSpecSpellTemplate` — Button — Blizzard_TalentUI.xml
+- `PlayerSpecTabTemplate` — CheckButton — Blizzard_TalentUI.xml
+- `PlayerTalentButtonTemplate` — Button — Blizzard_TalentUI.xml
+- `PlayerTalentRowTemplate` — Frame — Blizzard_TalentUI.xml
+- `PlayerTalentTabTemplate` — Button — наследует `CharacterFrameTabButtonTemplate` — Blizzard_TalentUI.xml
+- `PlayerTitleButtonTemplate` — Button — PaperDollFrame.xml
+- `PlayerTradeItemTemplate` — Frame — наследует `TradeItemTemplate` — TradeFrame.xml
+- `PopupButtonTemplate` — CheckButton — наследует `SimplePopupButtonTemplate` — ItemButtonTemplate.xml
+- `PortraitFrameTemplate` — Frame — наследует `PortraitFrameTemplateNoCloseButton` — SharedUIPanelTemplates.xml
+- `PortraitFrameTemplateNoCloseButton` — Frame — SharedUIPanelTemplates.xml
+- `PossessButtonTemplate` — CheckButton — наследует `SecureFrameTemplate, ActionButtonTemplate` — PossessActionBar.xml
+- `PrimaryProfessionTemplate` — Frame — SpellBookFrame.xml
+- `ProductChoiceItemDisplayTemplate` — Frame — ProductChoice.xml
+- `ProductChoiceItemTemplate` — CheckButton — наследует `ProductChoiceItemDisplayTemplate` — ProductChoice.xml
+- `ProfessionButtonTemplate` — CheckButton — наследует `SecureFrameTemplate` — SpellBookFrame.xml
+- `ProfessionStatusBarTemplate` — StatusBar — SpellBookFrame.xml
+- `ProfessionTrialCapTemplate` — Frame — SpellBookFrame.xml
+- `QuestChoiceBottomHide` — Texture — Blizzard_QuestChoice.xml
+- `QuestChoiceCurrencyTemplate` — Frame — Blizzard_QuestChoice.xml
+- `QuestChoiceItemTemplate` — Button — Blizzard_QuestChoice.xml
+- `QuestChoiceLeftHide` — Texture — Blizzard_QuestChoice.xml
+- `QuestChoiceOptionTemplate` — Button — Blizzard_QuestChoice.xml
+- `QuestChoiceReputationTemplate` — Frame — Blizzard_QuestChoice.xml
+- `QuestChoiceRewardsTemplate` — Frame — Blizzard_QuestChoice.xml
+- `QuestChoiceRightHide` — Texture — Blizzard_QuestChoice.xml
+- `QuestChoiceTopHide` — Texture — Blizzard_QuestChoice.xml
+- `QuestDifficulty_Difficult` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `QuestDifficulty_Header` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `QuestDifficulty_Impossible` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `QuestDifficulty_Standard` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `QuestDifficulty_Trivial` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `QuestDifficulty_VeryDifficult` — Font — наследует `GameFontNormalLeft` — FontStyles.xml
+- `QuestFont` — Font — наследует `SystemFont_Med2` — FontStyles.xml
+- `QuestFontHighlight` — Font — наследует `SystemFont_Large` — SharedFontStyles.xml
+- `QuestFontLeft` — Font — наследует `QuestFont` — FontStyles.xml
+- `QuestFontNormalSmall` — Font — наследует `GameFontBlack` — FontStyles.xml
+- `QuestFont_KO` — Font — FontStyleOverrides.xml
+- `QuestFont_Large` — Font — SharedFonts.xml
+- `QuestFont_RU` — Font — FontStyleOverrides.xml
+- `QuestFont_Shadow_Huge` — Font — Fonts.xml
+- `QuestFont_Shadow_Small` — Font — Fonts.xml
+- `QuestFont_Super_Huge` — Font — Fonts.xml
+- `QuestFont_ZH` — Font — FontStyleOverrides.xml
+- `QuestFramePanelTemplate` — Frame — QuestFrameTemplates.xml
+- `QuestIcon-Exclamation` — Texture — WatchFrame.xml
+- `QuestIcon-Large` — Texture — WatchFrame.xml
+- `QuestIcon-QuestionMark` — Texture — WatchFrame.xml
+- `QuestIcon-WhiteFlash` — Texture — WatchFrame.xml
+- `QuestInfoRewardItemTemplate` — Button — наследует `QuestItemTemplate` — QuestInfo.xml
+- `QuestInfoRewardSpellTemplate` — Button — наследует `QuestSpellTemplate` — QuestInfo.xml
+- `QuestItemTemplate` — Button — наследует `LargeItemButtonTemplate` — QuestFrameTemplates.xml
+- `QuestLogTitleButtonTemplate` — Button — QuestLogFrame.xml
+- `QuestPOICompletedTemplate` — Button — QuestPOI.xml
+- `QuestPOITemplate` — Button — QuestPOI.xml
+- `QuestPlayerTitleFrameTemplate` — Frame — QuestFrameTemplates.xml
+- `QuestPortrait-Corner_BL` — Texture — QuestFrame.xml
+- `QuestPortrait-Corner_BR` — Texture — QuestFrame.xml
+- `QuestPortrait-Corner_UL` — Texture — QuestFrame.xml
+- `QuestPortrait-Corner_UR` — Texture — QuestFrame.xml
+- `QuestPortrait-Divider_noname` — Texture — QuestFrame.xml
+- `QuestPortrait-MrBrownstone` — Texture — QuestFrame.xml
+- `QuestPortrait-Nameplate` — Texture — QuestFrame.xml
+- `QuestPortrait-StoneSwirls-Top` — Texture — QuestFrame.xml
+- `QuestReputationTemplate` — Frame — QuestFrameTemplates.xml
+- `QuestScrollFrameTemplate` — ScrollFrame — наследует `UIPanelScrollFrameTemplate` — QuestFrameTemplates.xml
+- `QuestSkillPointFrameTemplate` — Button — наследует `LargeItemButtonTemplate` — QuestFrameTemplates.xml
+- `QuestSpellTemplate` — Button — QuestFrameTemplates.xml
+- `QuestTalentFrameTemplate` — Button — наследует `QuestSkillPointFrameTemplate` — QuestFrameTemplates.xml
+- `QuestTitleButtonTemplate` — Button — QuestFrameTemplates.xml
+- `QuestTitleFont` — Font — наследует `QuestFont_Shadow_Huge` — FontStyles.xml
+- `QuestTitleFontBlackShadow` — Font — наследует `QuestFont_Shadow_Huge` — FontStyles.xml
+- `QuestTracker-Shadow` — Texture — WatchFrame.xml
+- `QuestXPFrameTemplate` — Frame — QuestFrameTemplates.xml
+- `QueueStatusEntryTemplate` — Frame — QueueStatusFrame.xml
+- `QueueStatusRoleCountTemplate` — Frame — QueueStatusFrame.xml
+- `RaidAuraFrameTemplate` — Frame — Blizzard_RaidUI.xml
+- `RaidBossEmoteFrameTemplate` — Frame — RaidWarning.xml
+- `RaidClassButtonTemplate` — Button — Blizzard_RaidUI.xml
+- `RaidGroupButtonTemplate` — Button — наследует `SecureUnitButtonTemplate` — Blizzard_RaidUI.xml
+- `RaidGroupSlotTemplate` — Button — Blizzard_RaidUI.xml
+- `RaidGroupTemplate` — Frame — Blizzard_RaidUI.xml
+- `RaidInfoHeaderTemplate` — Frame — RaidFrame.xml
+- `RaidInfoInstanceTemplate` — Button — RaidFrame.xml
+- `RaidPulloutButtonTemplate` — Frame — Blizzard_RaidUI.xml
+- `RaidPulloutFrameTemplate` — Button — Blizzard_RaidUI.xml
+- `RaidRoleIconTemplate` — Button — Blizzard_RaidUI.xml
+- `RankChangeTemplate` — Frame — Blizzard_GuildControlUI.xml
+- `ReadyCheckStatusTemplate` — Frame — ReadyCheck.xml
+- `RecipientTradeItemTemplate` — Frame — наследует `TradeItemTemplate` — TradeFrame.xml
+- `RecruitInfoDialogTemplate` — Frame — RecruitAFriendFrame.xml
+- `ReforgingStatTemplate` — CheckButton — Blizzard_ReforgingUI.xml
+- `ReputationBarTemplate` — Button — ReputationFrame.xml
+- `ReputationDetailFont` — Font — Fonts.xml
+- `Right-Shadow` — Texture — BankFrame.xml
+- `RolePollRoleButtonTemplate` — Button — RolePoll.xml
+- `RuneButtonIndividualTemplate` — Button — RuneFrame.xml
+- `ScenarioAlertFrameTemplate` — Button — наследует `AlertFrameTemplate` — AlertFrames.xml
+- `ScenarioSpecificChoiceTemplate` — Frame — наследует `LFGSpecificChoiceTemplate` — ScenarioFinder.xml
+- `ScrollOfResurrectionSelectionButtonTemplate` — Button — ScrollOfResurrection.xml
+- `SearchBoxTemplate` — EditBox — наследует `InputBoxTemplate` — UIPanelTemplates.xml
+- `SecondaryProfessionTemplate` — Frame — SpellBookFrame.xml
+- `SecureActionButtonTemplate` — Button — наследует `SecureFrameTemplate` — SecureTemplates.xml
+- `SecureAuraHeaderTemplate` — Frame — наследует `SecureFrameTemplate` — SecureGroupHeaders.xml
+- `SecureFrameTemplate` — Frame — SecureTemplates.xml
+- `SecureGroupHeaderTemplate` — Frame — наследует `SecureFrameTemplate` — SecureGroupHeaders.xml
+- `SecureGroupPetHeaderTemplate` — Frame — наследует `SecureFrameTemplate` — SecureGroupHeaders.xml
+- `SecureHandlerAttributeTemplate` — Frame — наследует `SecureFrameTemplate` — SecureHandlerTemplates.xml
+- `SecureHandlerBaseTemplate` — Frame — наследует `SecureFrameTemplate` — SecureHandlerTemplates.xml
+- `SecureHandlerClickTemplate` — Button — наследует `SecureHandlerBaseTemplate` — SecureHandlerTemplates.xml
+- `SecureHandlerDoubleClickTemplate` — Button — наследует `SecureHandlerBaseTemplate` — SecureHandlerTemplates.xml
+- `SecureHandlerDragTemplate` — Frame — наследует `SecureHandlerBaseTemplate` — SecureHandlerTemplates.xml
+- `SecureHandlerEnterLeaveTemplate` — Frame — наследует `SecureHandlerBaseTemplate` — SecureHandlerTemplates.xml
+- `SecureHandlerMouseUpDownTemplate` — Frame — наследует `SecureHandlerBaseTemplate` — SecureHandlerTemplates.xml
+- `SecureHandlerMouseWheelTemplate` — Frame — наследует `SecureHandlerBaseTemplate` — SecureHandlerTemplates.xml
+- `SecureHandlerShowHideTemplate` — Frame — наследует `SecureHandlerBaseTemplate` — SecureHandlerTemplates.xml
+- `SecureHandlerStateTemplate` — Frame — наследует `SecureFrameTemplate` — SecureHandlerTemplates.xml
+- `SecurePartyHeaderTemplate` — Frame — наследует `SecureGroupHeaderTemplate` — SecureGroupHeaders.xml
+- `SecurePartyPetHeaderTemplate` — Frame — наследует `SecureGroupPetHeaderTemplate` — SecureGroupHeaders.xml
+- `SecureRaidGroupHeaderTemplate` — Frame — наследует `SecureGroupHeaderTemplate` — SecureGroupHeaders.xml
+- `SecureRaidPetHeaderTemplate` — Frame — наследует `SecureGroupPetHeaderTemplate` — SecureGroupHeaders.xml
+- `SecureUnitButtonTemplate` — Button — наследует `SecureFrameTemplate` — SecureTemplates.xml
+- `SendMailAttachment` — Button — MailFrame.xml
+- `SendMailRadioButtonTemplate` — CheckButton — наследует `UIRadioButtonTemplate` — MailFrame.xml
+- `ShadowOrbTemplate` — Frame — PriestBar.xml
+- `ShadowOverlaySmallTemplate` — Frame — UIPanelTemplates.xml
+- `ShadowOverlayTemplate` — Frame — SharedUIPanelTemplates.xml
+- `ShardTemplate` — Frame — ShardBar.xml
+- `SharedPetBattleAbilityTooltipTemplate` — Frame — наследует `TooltipBorderedFrameTemplate` — SharedPetBattleTemplates.xml
+- `SharedPetBattleStrengthPetTypeTemplate` — Texture — SharedPetBattleTemplates.xml
+- `ShoppingTooltipTemplate` — GameTooltip — GameTooltipTemplate.xml
+- `SimplePopupButtonTemplate` — CheckButton — ItemButtonTemplate.xml
+- `SmallAlternateCurrencyFrameTemplate` — Frame — MoneyFrame.xml
+- `SmallCastingBarFrameTemplate` — StatusBar — CastingBarFrame.xml
+- `SmallDenominationTemplate` — Button — MoneyFrame.xml
+- `SmallMoneyFrameTemplate` — Frame — MoneyFrame.xml
+- `SparkleTextureKindaSmall` — Texture — наследует `SparkleTextureNormal` — SparkleFrame.xml
+- `SparkleTextureNormal` — Texture — SparkleFrame.xml
+- `SparkleTextureSmall` — Texture — наследует `SparkleTextureNormal` — SparkleFrame.xml
+- `SparkleTextureSuperHuge` — Texture — наследует `SparkleTextureNormal` — SparkleFrame.xml
+- `SparkleTextureTiny` — Texture — наследует `SparkleTextureNormal` — SparkleFrame.xml
+- `SpecializationFrameTemplate` — Frame — Blizzard_TalentUI.xml
+- `SpellActivationOverlayTemplate` — Frame — SpellActivationOverlay.xml
+- `SpellBookFrameTabButtonTemplate` — Button — наследует `CharacterFrameTabButtonTemplate` — SpellBookFrame.xml
+- `SpellBookShineTemplate` — Frame — наследует `AutoCastShineTemplate` — SpellBookFrame.xml
+- `SpellBookSkillLineTabTemplate` — CheckButton — SpellBookFrame.xml
+- `SpellButtonTemplate` — CheckButton — наследует `SecureFrameTemplate` — SpellBookFrame.xml
+- `SpellFlyoutButtonTemplate` — CheckButton — наследует `ActionButtonTemplate,SecureFrameTemplate` — SpellFlyout.xml
+- `SpellFont_Small` — Font — Fonts.xml
+- `Spellbook-EmptySlot` — Texture — SpellBookFrame.xml
+- `Spellbook-MountModelFrame` — Texture — SpellBookFrame.xml
+- `Spellbook-RandomIconOverlay` — Texture — SpellBookFrame.xml
+- `Spellbook-SlotFrame` — Texture — SpellBookFrame.xml
+- `Spellbook-TextBackground` — Texture — SpellBookFrame.xml
+- `Spellbook-TrainBook` — Texture — SpellBookFrame.xml
+- `Spellbook-TrainSlot` — Texture — SpellBookFrame.xml
+- `Spellbook-TrainTextBackground` — Texture — SpellBookFrame.xml
+- `Spellbook-UnlearnedSlot` — Texture — SpellBookFrame.xml
+- `StanceButtonTemplate` — CheckButton — наследует `SecureFrameTemplate, ActionButtonTemplate` — StanceBar.xml
+- `Start-BackupPetRing` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `Start-Battletag` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `Start-Battletag-ModelShadow` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `Start-Battletag-Sheen` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `Start-VersusSplash` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `StartTimerBar` — Frame — Timer.xml
+- `StatFrameTemplate` — Frame — CharacterFrame.xml
+- `StatGroupTemplate` — Frame — CharacterFrame.xml
+- `StatTemplate` — Button — Blizzard_AchievementUI.xml
+- `StaticPopupButtonTemplate` — Button — StaticPopup.xml
+- `StaticPopupTemplate` — Frame — StaticPopup.xml
+- `StationeryPopupButtonTemplate` — CheckButton — MailFrame.xml
+- `StoreButtonSmallTemplate` — Button — Blizzard_StoreUI.xml
+- `StoreButtonTemplate` — Button — Blizzard_StoreUI.xml
+- `StoreCategoryTemplate` — Button — Blizzard_StoreUI.xml
+- `StoreCheckButtonTemplate` — CheckButton — Blizzard_StoreUI.xml
+- `StoreDialogTemplate` — Button — Blizzard_StoreUI.xml
+- `StoreGoldButtonTemplate` — Button — Blizzard_StoreUI.xml
+- `StoreInsetFrameTemplate` — Frame — Blizzard_StoreUI.xml
+- `StoreProductCardTemplate` — Button — Blizzard_StoreUI.xml
+- `StoreQuantitySelectionTemplate` — CheckButton — Blizzard_StoreUI.xml
+- `StoreSplashPrimaryCardTemplate` — Button — Blizzard_StoreUI.xml
+- `StoreSplashSecondaryCardTemplate` — Button — Blizzard_StoreUI.xml
+- `StoreSplashSingleCardTemplate` — Button — Blizzard_StoreUI.xml
+- `SubSpellFont` — Font — наследует `SpellFont_Small` — FontStyles.xml
+- `SubZoneTextFont` — Font — наследует `SystemFont_OutlineThick_Huge4` — FontStyles.xml
+- `SummaryAchievementTemplate` — Frame — наследует `ComparisonPlayerTemplate` — Blizzard_AchievementUI.xml
+- `SummaryStatTemplate` — Button — наследует `StatTemplate` — Blizzard_AchievementUI.xml
+- `SystemFont_Huge1` — Font — Fonts.xml
+- `SystemFont_InverseShadow_Small` — Font — Fonts.xml
+- `SystemFont_Large` — Font — SharedFonts.xml
+- `SystemFont_Med1` — Font — SharedFonts.xml
+- `SystemFont_Med2` — Font — Fonts.xml
+- `SystemFont_Med3` — Font — Fonts.xml
+- `SystemFont_Outline` — Font — Fonts.xml
+- `SystemFont_OutlineThick_Huge2` — Font — Fonts.xml
+- `SystemFont_OutlineThick_Huge4` — Font — Fonts.xml
+- `SystemFont_OutlineThick_WTF` — Font — Fonts.xml
+- `SystemFont_OutlineThick_WTF2` — Font — SharedFonts.xml
+- `SystemFont_Outline_Small` — Font — Fonts.xml
+- `SystemFont_Shadow_Huge1` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Huge2` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Huge3` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Large` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Large2` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Large_Outline` — Font — Fonts.xml
+- `SystemFont_Shadow_Med1` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Med1_Outline` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Med2` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Med3` — Font — Fonts.xml
+- `SystemFont_Shadow_Outline_Huge2` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Small` — Font — SharedFonts.xml
+- `SystemFont_Shadow_Small2` — Font — SharedFonts.xml
+- `SystemFont_Small` — Font — Fonts.xml
+- `SystemFont_Small2` — Font — SharedFonts.xml
+- `SystemFont_Tiny` — Font — SharedFonts.xml
+- `TabButtonTemplate` — Button — UIPanelTemplates.xml
+- `TabardFrameCustomizeTemplate` — Frame — TabardFrame.xml
+- `Talent-GoldMedal-Border` — Texture — UIPanelTemplates.xml
+- `Talent-GoldMedal-Glow` — Texture — UIPanelTemplates.xml
+- `Talent-Inner-BotLeft` — Texture — UIPanelTemplates.xml
+- `Talent-Inner-BotRight` — Texture — UIPanelTemplates.xml
+- `Talent-Inner-TopLeft` — Texture — UIPanelTemplates.xml
+- `Talent-Inner-TopRight` — Texture — UIPanelTemplates.xml
+- `Talent-PointBg` — Texture — UIPanelTemplates.xml
+- `Talent-PointBg-Green` — Texture — UIPanelTemplates.xml
+- `Talent-PrimaryHighlight-BottomLeft` — Texture — UIPanelTemplates.xml
+- `Talent-PrimaryHighlight-BottomRight` — Texture — UIPanelTemplates.xml
+- `Talent-PrimaryHighlight-TopLeft` — Texture — UIPanelTemplates.xml
+- `Talent-PrimaryHighlight-TopRight` — Texture — UIPanelTemplates.xml
+- `Talent-Ring` — Texture — UIPanelTemplates.xml
+- `Talent-RingGlow` — Texture — UIPanelTemplates.xml
+- `Talent-SingleBorder` — Texture — UIPanelTemplates.xml
+- `Talent-SingleBorder-Glow` — Texture — UIPanelTemplates.xml
+- `Talent-SingleBorder-Shadow` — Texture — UIPanelTemplates.xml
+- `Talent-TitleGlow-Left` — Texture — UIPanelTemplates.xml
+- `Talent-TitleGlow-Right` — Texture — UIPanelTemplates.xml
+- `Talent-TreeLockoutGradient` — Texture — UIPanelTemplates.xml
+- `TalentArrowTemplate` — Texture — TalentFrameTemplates.xml
+- `TalentBranchTemplate` — Texture — TalentFrameTemplates.xml
+- `TalentButtonTemplate` — Button — наследует `ItemButtonTemplate` — TalentFrameTemplates.xml
+- `TalentCover-Overlay-BottomLeft` — Texture — UIPanelTemplates.xml
+- `TalentCover-Overlay-BottomRight` — Texture — UIPanelTemplates.xml
+- `TalentCover-Overlay-TopLeft` — Texture — UIPanelTemplates.xml
+- `TalentCover-Overlay-TopRight` — Texture — UIPanelTemplates.xml
+- `TalentCover-SmallIconBorder` — Texture — UIPanelTemplates.xml
+- `TalentHeader-GoldBorder` — Texture — UIPanelTemplates.xml
+- `TalentHeader-ParchmentBG` — Texture — UIPanelTemplates.xml
+- `TalentHeader-PointCircle-Gold` — Texture — UIPanelTemplates.xml
+- `TalentHeader-PointCircle-Silver` — Texture — UIPanelTemplates.xml
+- `TalentHeader-PrimaryIconBorder` — Texture — UIPanelTemplates.xml
+- `TalentHeader-SecondaryIconBorder` — Texture — UIPanelTemplates.xml
+- `TargetBuffFrameTemplate` — Frame — TargetFrame.xml
+- `TargetDebuffFrameTemplate` — Frame — TargetFrame.xml
+- `TargetFrameTemplate` — Button — наследует `SecureUnitButtonTemplate` — TargetFrame.xml
+- `TargetSpellBarTemplate` — StatusBar — наследует `SmallCastingBarFrameTemplate` — TargetFrame.xml
+- `TargetofTargetDebuffFrameTemplate` — Frame — TargetFrame.xml
+- `TargetofTargetFrameTemplate` — Button — наследует `SecureUnitButtonTemplate` — TargetFrame.xml
+- `TaxiButtonTemplate` — Button — TaxiFrame.xml
+- `TempEnchantButtonTemplate` — Button — наследует `AuraButtonTemplate` — BuffFrame.xml
+- `TextStatusBar` — StatusBar — TextStatusBar.xml
+- `TextStatusBarText` — Font — наследует `SystemFont_Outline_Small` — FontStyles.xml
+- `TextStatusBarTextLarge` — Font — наследует `SystemFont_Outline` — FontStyles.xml
+- `Thin-BorderBottomLeft` — Texture — UIPanelTemplates.xml
+- `Thin-BorderBottomRight` — Texture — UIPanelTemplates.xml
+- `Thin-BorderTopLeft` — Texture — UIPanelTemplates.xml
+- `Thin-BorderTopRight` — Texture — UIPanelTemplates.xml
+- `ThinBorderTemplate` — Frame — UIPanelTemplates.xml
+- `ThinGoldEdgeTemplate` — Frame — UIPanelTemplates.xml
+- `Timer-BG` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `Timer-Fill` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `Timer-Frame` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `TokenButtonTemplate` — Button — Blizzard_TokenUI.xml
+- `TooltipBorderedFrameTemplate` — Frame — SharedUIPanelTemplates.xml
+- `TooltipMoneyFrameTemplate` — Frame — наследует `SmallMoneyFrameTemplate` — GameTooltipTemplate.xml
+- `TooltipStatusBarTemplate` — StatusBar — GameTooltipTemplate.xml
+- `Tooltip_Med` — Font — Fonts.xml
+- `Tooltip_Small` — Font — Fonts.xml
+- `Top-Shadow` — Texture — BankFrame.xml
+- `TotalAbsorbBarOverlayTemplate` — Texture — UnitFrame.xml
+- `TotalAbsorbBarTemplate` — Texture — UnitFrame.xml
+- `TotemButtonTemplate` — Button — TotemFrame.xml
+- `TrackerButton-AutoComplete-Down` — Texture — WatchFrame.xml
+- `TrackerButton-AutoComplete-Up` — Texture — WatchFrame.xml
+- `TradeHighlightTemplate` — Frame — TradeFrame.xml
+- `TradeItemTemplate` — Frame — TradeFrame.xml
+- `TradeSkillGuildCrafterButtonTemplate` — Button — Blizzard_TradeSkillUI.xml
+- `TradeSkillItemTemplate` — Button — наследует `QuestItemTemplate` — Blizzard_TradeSkillUI.xml
+- `TradeSkillSkillButtonTemplate` — Button — Blizzard_TradeSkillUI.xml
+- `TranslucentFrameTemplate` — Frame — UIPanelTemplates.xml
+- `TransmogrifyAnimationFrameTemplate` — Frame — Blizzard_ItemAlterationUI.xml
+- `TransmogrifyBottomSlotButtonTemplate` — Button — наследует `TransmogrifySlotButtonTemplate` — Blizzard_ItemAlterationUI.xml
+- `TransmogrifyLeftSlotButtonTemplate` — Button — наследует `TransmogrifySlotButtonTemplate` — Blizzard_ItemAlterationUI.xml
+- `TransmogrifyPendingFrameTemplate` — Frame — Blizzard_ItemAlterationUI.xml
+- `TransmogrifyRightSlotButtonTemplate` — Button — наследует `TransmogrifySlotButtonTemplate` — Blizzard_ItemAlterationUI.xml
+- `TransmogrifySlotButtonTemplate` — Button — Blizzard_ItemAlterationUI.xml
+- `TruncatedButtonTemplate` — Button — UIPanelTemplates.xml
+- `UI-EJ-AbilityIconBorder` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-AbilityTextBG` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-AbilityTextBottomBorder` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-BossButton-Down` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-BossButton-Highlight` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-BossButton-Up` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-BossModelButton` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-BossNameShadow` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-CreatureHeaderFrameSm` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-CreatureHeaderFrameSm-bg` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonButton-Down` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonButton-Highlight` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonButton-Up` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonGridTab-Left` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonGridTab-LeftHighlight` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonGridTab-LeftSelect` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonGridTab-Right` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonGridTab-RightHighlight` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonGridTab-RightSelect` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonGridTab-SelectedGlow` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonGridTab-Shadow` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonLootFrame` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-DungeonNameBg` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-FilterBar` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-FilterButtonDown` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-FilterButtonHighlight` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-FilterButtonSelect` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-FilterButtonUp` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-LeftPageHeader` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-LootFrame` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-LoreTextCover-Bottom` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-LoreTextCover-Top` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MainTextCover-Bottom` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MainTextCover-Top` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MapButtonLg-Down` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MapButtonLg-Highlight` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MapButtonLg-Select` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MapButtonLg-Up` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MapButtonSm-Down` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MapButtonSm-Highlight` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MapButtonSm-Selection` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MapButtonSm-Up` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-MoreTextBelowHighlight` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-Highlight-Left` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-Highlight-Right` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-SelectDown-Left` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-SelectDown-Right` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-SelectUp-Left` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-SelectUp-Right` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-UnSelectDown-Left` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-UnSelectDown-Right` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-UnSelectUp-Left` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-PaperHeader-UnSelectUp-Right` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-ReturnToDefault` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-RightPageHeader` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-SearchBarHighlightLg` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-SearchBarHighlightSm` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-SearchIconFrameLg` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-SearchIconFrameSm` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-ShowMapBG` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-Tab-BossIcon-Selected` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-Tab-BossIcon-UnSelected` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-Tab-Highlight` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-Tab-LootIcon-Selected` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-Tab-LootIcon-UnSelected` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-Tab-ModelIcon-Selected` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-Tab-ModelIcon-UnSelected` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-Tab-Selected` — Texture — Blizzard_EncounterJournal.xml
+- `UI-EJ-Tab-UnSelected` — Texture — Blizzard_EncounterJournal.xml
+- `UI-Frame-BotCornerLeft` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-BotCornerRight` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-BtnCornerLeft` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-BtnCornerRight` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-BtnDivLeft` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-BtnDivMiddle` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-BtnDivRight` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-InnerBotLeftCorner` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-InnerBotRight` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-InnerSplitLeft` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-InnerSplitRight` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-InnerTopLeft` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-InnerTopRight` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-Portrait` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-TopCornerLeft` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-TopCornerRight` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-TopCornerRightSimple` — Texture — SharedUIPanelTemplates.xml
+- `UI-Frame-TopLeftCorner` — Texture — SharedUIPanelTemplates.xml
+- `UICheckButtonTemplate` — CheckButton — UIPanelTemplates.xml
+- `UIDropDownListTemplate` — Button — UIDropDownMenuTemplates.xml
+- `UIDropDownMenuButtonTemplate` — Button — UIDropDownMenuTemplates.xml
+- `UIDropDownMenuTemplate` — Frame — UIDropDownMenuTemplates.xml
+- `UIGoldBorderButtonTemplate` — Button — UIPanelTemplates.xml
+- `UIMenuButtonStretchTemplate` — Button — UIPanelTemplates.xml
+- `UIMenuButtonTemplate` — Button — UIMenu.xml
+- `UIMenuTemplate` — Frame — UIMenu.xml
+- `UIPanelButtonDisabledDownTexture` — Texture — UIPanelTemplates.xml
+- `UIPanelButtonDisabledTexture` — Texture — UIPanelTemplates.xml
+- `UIPanelButtonDownTexture` — Texture — UIPanelTemplates.xml
+- `UIPanelButtonGrayTemplate` — Button — UIPanelTemplates.xml
+- `UIPanelButtonHighlightTexture` — Texture — SharedUIPanelTemplates.xml
+- `UIPanelButtonTemplate` — Button — SharedUIPanelTemplates.xml
+- `UIPanelButtonUpTexture` — Texture — UIPanelTemplates.xml
+- `UIPanelCloseButton` — Button — наследует `UIPanelCloseButtonNoScripts` — SharedUIPanelTemplates.xml
+- `UIPanelCloseButtonNoScripts` — Button — SharedUIPanelTemplates.xml
+- `UIPanelDialogTemplate` — Frame — UIPanelTemplates.xml
+- `UIPanelGoldButtonTemplate` — Button — SharedUIPanelTemplates.xml
+- `UIPanelInfoButton` — Button — UIPanelTemplates.xml
+- `UIPanelLargeSilverButton` — Button — UIPanelTemplates.xml
+- `UIPanelScrollBarButton` — Texture — UIPanelTemplates.xml
+- `UIPanelScrollBarTemplate` — Slider — UIPanelTemplates.xml
+- `UIPanelScrollBarTemplateLightBorder` — Slider — UIPanelTemplates.xml
+- `UIPanelScrollBarTrimTemplate` — Slider — UIPanelTemplates.xml
+- `UIPanelScrollDownButtonTemplate` — Button — UIPanelTemplates.xml
+- `UIPanelScrollFrameCodeTemplate` — ScrollFrame — UIPanelTemplates.xml
+- `UIPanelScrollFrameTemplate` — ScrollFrame — наследует `UIPanelScrollFrameCodeTemplate` — UIPanelTemplates.xml
+- `UIPanelScrollFrameTemplate2` — ScrollFrame — наследует `UIPanelScrollFrameTemplate` — UIPanelTemplates.xml
+- `UIPanelScrollUpButtonTemplate` — Button — UIPanelTemplates.xml
+- `UIPanelSquareButton` — Button — UIPanelTemplates.xml
+- `UIRadioButtonTemplate` — CheckButton — SharedUIPanelTemplates.xml
+- `UIServiceButtonTemplate` — Button — UIPanelTemplates.xml
+- `UnitCounterBarNumberTemplate` — Frame — UnitPowerBarAlt.xml
+- `UnitPowerBarAltCounterTemplate` — Frame — UnitPowerBarAlt.xml
+- `UnitPowerBarAltPillTemplate` — Frame — наследует `UnitPowerBarAltTexturableTemplate` — UnitPowerBarAlt.xml
+- `UnitPowerBarAltTemplate` — Frame — наследует `UnitPowerBarAltTexturableTemplate` — UnitPowerBarAlt.xml
+- `UnitPowerBarAltTexturableTemplate` — Frame — UnitPowerBarAlt.xml
+- `VehicleMenuBarStatusBarText` — Font — наследует `SystemFont_Shadow_Med1` — FontStyles.xml
+- `VehicleSeatIndicatorButtonTemplate` — Button — VehicleSeatIndicator.xml
+- `VerticalMultiBar3` — Frame — MultiActionBars.xml
+- `VerticalMultiBar4` — Frame — MultiActionBars.xml
+- `VideoOptionsDropDownMenuTemplate` — Frame — наследует `DropDownMenuTemplate` — VideoOptionsPanels.xml
+- `VideoOptionsSliderTemplate` — Frame — наследует `OptionsSliderTemplate` — VideoOptionsPanels.xml
+- `VideoOptionsSmallCheckButtonTemplate` — CheckButton — наследует `OptionsSmallCheckButtonTemplate` — VideoOptionsPanels.xml
+- `VoiceChatButtonTemplate` — Frame — VoiceChat.xml
+- `VoiceChatSpeakerTemplate` — Button — VoiceChat.xml
+- `VoidStorageAntsFrameTemplate` — Frame — Blizzard_VoidStorageUI.xml
+- `VoidStorageInsetFrameTemplate` — Frame — наследует `InsetFrameTemplate` — Blizzard_VoidStorageUI.xml
+- `VoidStorageItemButtonTemplate` — Button — Blizzard_VoidStorageUI.xml
+- `WatchFontTemplate` — FontString — наследует `GameFontHighlight` — WatchFrame.xml
+- `WatchFrameAutoQuestPopUpTemplate` — ScrollFrame — WatchFrame.xml
+- `WatchFrameItemButtonTemplate` — Button — WatchFrame.xml
+- `WatchFrameLineTemplate` — Frame — WatchFrame.xml
+- `WatchFrameLinkButtonTemplate` — Button — WatchFrame.xml
+- `WatchFrameScenarioLineTemplate` — Frame — наследует `WatchFrameLineTemplate` — WatchFrame.xml
+- `WhatHasChangedEntryTemplate` — SimpleHTML — SpellBookFrame.xml
+- `WhoFrameColumnHeaderTemplate` — Button — FriendsFrame.xml
+- `WoodFrameTemplate` — Frame — наследует `BaseBasicFrameTemplate` — Blizzard_BlackMarketUI.xml
+- `WorldMapCorpseTemplate` — Frame — WorldMapFrameTemplates.xml
+- `WorldMapDebugObjectTemplate` — Frame — WorldMapFrameTemplates.xml
+- `WorldMapFlagTemplate` — Frame — WorldMapFrameTemplates.xml
+- `WorldMapMaelstromButtonTemplate` — Button — WorldMapFrameTemplates.xml
+- `WorldMapPartyUnitTemplate` — Frame — наследует `WorldMapUnitTemplate` — WorldMapFrameTemplates.xml
+- `WorldMapPlayerTemplate` — Frame — WorldMapFrame.xml
+- `WorldMapQuestFrameTemplate` — Frame — WorldMapFrameTemplates.xml
+- `WorldMapRaidUnitTemplate` — Frame — наследует `WorldMapUnitTemplate` — WorldMapFrameTemplates.xml
+- `WorldMapTextFont` — Font — наследует `SystemFont_OutlineThick_WTF` — FontStyles.xml
+- `WorldMapUnitTemplate` — Frame — WorldMapFrameTemplates.xml
+- `WorldMapVehicleTemplate` — Frame — WorldMapFrameTemplates.xml
+- `WorldStateAlwaysUpTemplate` — Frame — WorldStateFrame.xml
+- `WorldStateCaptureBarTemplate` — Frame — WorldStateFrame.xml
+- `WorldStateScoreColumnTemplate` — Button — WorldStateFrame.xml
+- `WorldStateScoreTemplate` — Frame — WorldStateFrame.xml
+- `ZoneTextFont` — Font — наследует `SystemFont_OutlineThick_WTF` — FontStyles.xml
+- `_BattleBar-ButtonBGMid` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `_BattleBar-Mid` — Texture — Blizzard_PetBattleUIPatchwerks.xml
+- `_DungeonGridTab-Mid` — Texture — Blizzard_EncounterJournal.xml
+- `_DungeonGridTab-MidHighlight` — Texture — Blizzard_EncounterJournal.xml
+- `_DungeonGridTab-MidSelect` — Texture — Blizzard_EncounterJournal.xml
+- `_FilterButtonDown-Mid` — Texture — Blizzard_EncounterJournal.xml
+- `_FilterButtonHighlight-Mid` — Texture — Blizzard_EncounterJournal.xml
+- `_FilterButtonUp-Mid` — Texture — Blizzard_EncounterJournal.xml
+- `_HelpPlateBox-Bottom` — Texture — UIPanelTemplates.xml
+- `_HelpPlateBox-Glow-Bottom` — Texture — UIPanelTemplates.xml
+- `_HelpPlateBox-Glow-Top` — Texture — UIPanelTemplates.xml
+- `_HelpPlateBox-Shadow-Bottom` — Texture — UIPanelTemplates.xml
+- `_HelpPlateBox-Shadow-Top` — Texture — UIPanelTemplates.xml
+- `_HelpPlateBox-Top` — Texture — UIPanelTemplates.xml
+- `_PaperHeader-Highlight-Mid` — Texture — Blizzard_EncounterJournal.xml
+- `_PaperHeader-SelectDown-Mid` — Texture — Blizzard_EncounterJournal.xml
+- `_PaperHeader-SelectUp-Mid` — Texture — Blizzard_EncounterJournal.xml
+- `_PaperHeader-UnSelectDown-Mid` — Texture — Blizzard_EncounterJournal.xml
+- `_PaperHeader-UnSelectUp-Mid` — Texture — Blizzard_EncounterJournal.xml
+- `_SearchBarLg` — Texture — Blizzard_EncounterJournal.xml
+- `_SearchBarSm` — Texture — Blizzard_EncounterJournal.xml
+- `_Talent-Inner-BotTile` — Texture — UIPanelTemplates.xml
+- `_Talent-Inner-TopTile` — Texture — UIPanelTemplates.xml
+- `_Talent-Mastery-Background` — Texture — UIPanelTemplates.xml
+- `_Talent-PrimaryHighlight-Bottom` — Texture — UIPanelTemplates.xml
+- `_Talent-PrimaryHighlight-Top` — Texture — UIPanelTemplates.xml
+- `_Talent-TitleGlowTile` — Texture — UIPanelTemplates.xml
+- `_TalentCover-Overlay-Bottom` — Texture — UIPanelTemplates.xml
+- `_TalentCover-Overlay-Top` — Texture — UIPanelTemplates.xml
+- `_Thin-BorderBottom` — Texture — UIPanelTemplates.xml
+- `_Thin-BorderTop` — Texture — UIPanelTemplates.xml
+- `_UI-Frame-Bot` — Texture — SharedUIPanelTemplates.xml
+- `_UI-Frame-BtnBotTile` — Texture — SharedUIPanelTemplates.xml
+- `_UI-Frame-InnerBotTile` — Texture — SharedUIPanelTemplates.xml
+- `_UI-Frame-InnerSplitTile` — Texture — UIPanelTemplates.xml
+- `_UI-Frame-InnerTopTile` — Texture — SharedUIPanelTemplates.xml
+- `_UI-Frame-TitleTile` — Texture — SharedUIPanelTemplates.xml
+- `_UI-Frame-TitleTileBg` — Texture — SharedUIPanelTemplates.xml
+- `_UI-Frame-Top` — Texture — UIPanelTemplates.xml
+- `_UI-Frame-TopTileStreaks` — Texture — SharedUIPanelTemplates.xml
+- `_WoodFrameTile-Bottom` — Texture — Blizzard_BlackMarketUI.xml
+- `_WoodFrameTile-Top` — Texture — Blizzard_BlackMarketUI.xml
+- `mapbar-end-mogu` — Texture — MapBar.xml
+- `mapbar-fillbg-mogu` — Texture — MapBar.xml
+- `mapbar-fillspark-mogu` — Texture — MapBar.xml
+- `mapbar-middle-mogu` — Texture — MapBar.xml
+- `mapbar-start-mogu` — Texture — MapBar.xml
+- `productchoice-card` — Texture — ProductChoice.xml
+- `productchoice-card-hover` — Texture — ProductChoice.xml
+- `productchoice-card-petshadow` — Texture — ProductChoice.xml
+- `productchoice-card-selected` — Texture — ProductChoice.xml
+- `productchoice-icon-checkmark` — Texture — ProductChoice.xml
+- `productchoice-icon-magnifyingglass` — Texture — ProductChoice.xml
+- `productchoice-itemicon-border` — Texture — ProductChoice.xml
+- `productchoice-toast` — Texture — ProductChoice.xml
+- `store-button-disabled-left` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-disabled-middle` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-disabled-right` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-down-left` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-down-middle` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-down-right` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-goldborder-left` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-goldborder-middle` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-goldborder-right` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-up-left` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-up-middle` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-button-up-right` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-hover` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-petshadow` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-selected` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-splash-banner` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-splash1` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-splash3-large` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-splash3-large-hover` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-splash3-large-selected` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-splash3-small` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-splash3-small-hover` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-card-splash3-small-selected` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-category` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-category-bg` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-category-hover` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-category-selected` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-category-subcategory` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-category-subcategory-hover` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-category-subcategory-selected` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-corner-discount-left` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-corner-discount-middle` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-corner-discount-right` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-corner-hot` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-corner-new` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-error-icon` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-error-line` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-goldborder-bottom` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-goldborder-bottom-left` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-goldborder-bottom-right` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-goldborder-left` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-goldborder-right` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-goldborder-top` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-goldborder-top-left` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-goldborder-top-right` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-icon-checkmark` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-icon-magnifyingglass` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-icon-new` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-icon-purchasesent` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-icon-upgradearrow` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-icon-wowstore-small` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-item-highlight` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-itemicon-border` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-itemicon-border-glowpulse` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-itemicon-border-glowspin` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-itemicon-border-receipt` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-itemicon-border-splash1` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-itemicon-border-splash3` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-receipt-blueglow` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-receipt-line` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-receipt-parchment-bottom` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-receipt-parchment-top` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-strikethrough` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `store-toast` — Texture — Blizzard_StoreUIPatchwerk.xml
+- `videoSubUnderline` — Texture — VideoOptionsPanels.xml
+- `videoUnderline` — Texture — VideoOptionsPanels.xml

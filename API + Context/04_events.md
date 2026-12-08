@@ -1,0 +1,786 @@
+# WoW 5.4.8 — игровые события, используемые интерфейсом Blizzard
+
+Источник: оригинальные файлы интерфейса клиента 5.4.8 (build 18414, `## Interface: 50400`; репозиторий Gethe/wow-ui-source, тег 5.4.8; сверено с goldpaw/WoW_UI_Source_MoP). Данные извлечены автоматически из FrameXML, SharedXML и 45 встроенных Blizzard_* аддонов.
+
+Формат: имя события — как обработчик получает аргументы — файл. В 5.4.8 обработчик имеет вид `function X_OnEvent(self, event, ...)`; аргументы читаются из `...` (в примерах `local a, b = ...`). Глобалы `arg1`, `arg2`… удалены в 4.0.1; если в списке написано «использует arg1», это значит, что ветка написана по-старому, а аргумент всё равно приходит по порядку после `event`.
+
+Это нижняя граница: показаны события, которые регистрирует или обрабатывает сам Blizzard-интерфейс (776). `CHAT_MSG_ADDON` интерфейс Blizzard не использует, поэтому здесь его нет, а в клиенте он есть. Подсобытия боевого журнала (`SPELL_*`, `SWING_*`) — не игровые события, их здесь нет.
+
+## События
+
+- `ACHIEVEMENT_EARNED` — local id, alreadyEarned = ...; — AlertFrames.lua
+- `ACTIONBAR_HIDEGRID` — аргументы в ветке не читаются — ActionButton.lua
+- `ACTIONBAR_PAGE_CHANGED` — аргументы в ветке не читаются — ActionBarController.lua
+- `ACTIONBAR_SHOWGRID` — аргументы в ветке не читаются — ActionButton.lua
+- `ACTIONBAR_SLOT_CHANGED` — использует arg1 — ActionButton.lua
+- `ACTIONBAR_UPDATE_COOLDOWN` — аргументы в ветке не читаются — ActionButton.lua
+- `ACTIONBAR_UPDATE_STATE` — использует arg1 — ActionButton.lua
+- `ACTIONBAR_UPDATE_USABLE` — аргументы в ветке не читаются — ActionButton.lua
+- `ACTIVE_TALENT_GROUP_CHANGED` — аргументы в ветке не читаются — CharacterFrame.lua
+- `ADDON_ACTION_BLOCKED` — аргументы в ветке не читаются — UIParent.lua
+- `ADDON_ACTION_FORBIDDEN` — использует arg1 — UIParent.lua
+- `ADDON_LOADED` — local addonName = ...; — Blizzard_GMSurveyUI.lua
+- `ARCHAEOLOGY_CLOSED` — аргументы в ветке не читаются — ActionButton.lua
+- `ARCHAEOLOGY_FIND_COMPLETE` — local numFindsCompleted, totalFinds = ...; — Blizzard_ArchaeologyProgressBar.lua
+- `ARCHAEOLOGY_SURVEY_CAST` — аргументы в ветке не читаются — UIParent.lua
+- `ARCHAEOLOGY_TOGGLE` — аргументы в ветке не читаются — UIParent.lua
+- `AREA_SPIRIT_HEALER_IN_RANGE` — аргументы в ветке не читаются — UIParent.lua
+- `AREA_SPIRIT_HEALER_OUT_OF_RANGE` — аргументы в ветке не читаются — UIParent.lua
+- `ARENA_OPPONENT_UPDATE` — использует arg2 — Blizzard_ArenaUI.lua
+- `ARENA_PREP_OPPONENT_SPECIALIZATIONS` — аргументы в ветке не читаются — Blizzard_ArenaUI.lua
+- `ARTIFACT_COMPLETE` — local name = ...; — Blizzard_ArchaeologyUI.lua
+- `ARTIFACT_DIGSITE_COMPLETE` — аргументы в ветке не читаются — Blizzard_ArchaeologyProgressBar.lua
+- `ARTIFACT_DIG_SITE_UPDATED` — аргументы в ветке не читаются — WorldMapFrame.lua
+- `ARTIFACT_HISTORY_READY` — аргументы в ветке не читаются — Blizzard_ArchaeologyUI.lua
+- `ARTIFACT_UPDATE` — ветка не найдена, регистрируется в Blizzard_ArchaeologyUI.lua
+- `AUCTION_BIDDER_LIST_UPDATE` — аргументы в ветке не читаются — Blizzard_AuctionUI.lua
+- `AUCTION_HOUSE_CLOSED` — аргументы в ветке не читаются — UIParent.lua
+- `AUCTION_HOUSE_DISABLED` — аргументы в ветке не читаются — UIParent.lua
+- `AUCTION_HOUSE_SHOW` — аргументы в ветке не читаются — UIParent.lua
+- `AUCTION_ITEM_LIST_UPDATE` — аргументы в ветке не читаются — Blizzard_AuctionUI.lua
+- `AUCTION_MULTISELL_FAILURE` — аргументы в ветке не читаются — Blizzard_AuctionUI.lua
+- `AUCTION_MULTISELL_START` — local arg1 = ...; — Blizzard_AuctionUI.lua
+- `AUCTION_MULTISELL_UPDATE` — local arg1, arg2 = ...; — Blizzard_AuctionUI.lua
+- `AUCTION_OWNED_LIST_UPDATE` — аргументы в ветке не читаются — Blizzard_AuctionUI.lua
+- `AUTH_CHALLENGE_FINISHED` — аргументы в ветке не читаются — Blizzard_StoreUISecure.lua
+- `AUTH_CHALLENGE_UI_INVALID` — аргументы в ветке не читаются — UIParent.lua
+- `AUTOEQUIP_BIND_CONFIRM` — использует arg1 — UIParent.lua
+- `AUTOFOLLOW_BEGIN` — local arg1 = ...; — ZoneText.lua
+- `AUTOFOLLOW_END` — аргументы в ветке не читаются — ZoneText.lua
+- `BAG_CLOSED` — использует arg1 — ContainerFrame.lua
+- `BAG_OPEN` — использует arg1 — ContainerFrame.lua
+- `BAG_UPDATE` — использует arg1 — ContainerFrame.lua
+- `BAG_UPDATE_COOLDOWN` — аргументы в ветке не читаются — ContainerFrame.lua
+- `BAG_UPDATE_DELAYED` — аргументы в ветке не читаются — Blizzard_StoreUISecure.lua
+- `BANKFRAME_CLOSED` — аргументы в ветке не читаются — BankFrame.lua
+- `BANKFRAME_OPENED` — аргументы в ветке не читаются — BankFrame.lua
+- `BARBER_SHOP_APPEARANCE_APPLIED` — ветка не найдена, регистрируется в Blizzard_BarberShopUI.lua
+- `BARBER_SHOP_CLOSE` — аргументы в ветке не читаются — UIParent.lua
+- `BARBER_SHOP_OPEN` — аргументы в ветке не читаются — UIParent.lua
+- `BARBER_SHOP_SUCCESS` — аргументы в ветке не читаются — Blizzard_BarberShopUI.lua
+- `BATTLEFIELDS_CLOSED` — аргументы в ветке не читаются — Blizzard_PVPUI.lua
+- `BATTLEFIELDS_SHOW` — аргументы в ветке не читаются — PVPHelper.lua
+- `BATTLEFIELD_MGR_EJECTED` — local battleID, playerExited, relocated, battleActive, lowLevel, areaName = ...; — PVPHelper.lua
+- `BATTLEFIELD_MGR_EJECT_PENDING` — local battleID, remote, areaName = ...; — PVPHelper.lua
+- `BATTLEFIELD_MGR_ENTERED` — аргументы в ветке не читаются — PVPHelper.lua
+- `BATTLEFIELD_MGR_ENTRY_INVITE` — local battleID, areaName = ...; — PVPHelper.lua
+- `BATTLEFIELD_MGR_QUEUE_INVITE` — local battleID, warmup, areaName = ...; — PVPHelper.lua
+- `BATTLEFIELD_MGR_QUEUE_REQUEST_RESPONSE` — local battleID, accepted, warmup, inArea, loggingIn, areaName = ...; — PVPHelper.lua
+- `BATTLEFIELD_QUEUE_TIMEOUT` — аргументы в ветке не читаются — PVPHelper.lua
+- `BATTLEGROUND_POINTS_UPDATE` — ветка не найдена, регистрируется в WorldStateFrame.lua
+- `BATTLETAG_INVITE_SHOW` — аргументы в ветке не читаются — FriendsFrame.lua
+- `BATTLE_PET_CURSOR_CLEAR` — аргументы в ветке не читаются — Blizzard_PetJournal.lua
+- `BILLING_NAG_DIALOG` — использует arg1 — UIParent.lua
+- `BIND_ENCHANT` — аргументы в ветке не читаются — UIParent.lua
+- `BLACK_MARKET_BID_RESULT` — аргументы в ветке не читаются — Blizzard_BlackMarketUI.lua
+- `BLACK_MARKET_CLOSE` — аргументы в ветке не читаются — UIParent.lua
+- `BLACK_MARKET_ITEM_UPDATE` — аргументы в ветке не читаются — Blizzard_BlackMarketUI.lua
+- `BLACK_MARKET_OPEN` — аргументы в ветке не читаются — UIParent.lua
+- `BLACK_MARKET_OUTBID` — аргументы в ветке не читаются — Blizzard_BlackMarketUI.lua
+- `BLOCK` — аргументы в ветке не читаются — CombatFeedback.lua
+- `BN_BLOCK_FAILED_TOO_MANY` — local blockType = ...; — BNet.lua
+- `BN_BLOCK_LIST_UPDATED` — аргументы в ветке не читаются — FriendsFrame.lua
+- `BN_CHAT_CHANNEL_CLOSED` — ветка не найдена, регистрируется в FloatingChatFrame.lua
+- `BN_CHAT_CHANNEL_CREATE_FAILED` — аргументы в ветке не читаются — BNConversations.lua
+- `BN_CHAT_CHANNEL_CREATE_SUCCEEDED` — local conversationID = ...; — BNConversations.lua
+- `BN_CHAT_CHANNEL_JOINED` — использует arg1 — BNConversations.lua
+- `BN_CHAT_CHANNEL_LEFT` — использует arg1 — BNConversations.lua
+- `BN_CONNECTED` — аргументы в ветке не читаются — BNet.lua
+- `BN_CUSTOM_MESSAGE_CHANGED` — использует arg1 — BNet.lua
+- `BN_CUSTOM_MESSAGE_LOADED` — аргументы в ветке не читаются — FriendsFrame.lua
+- `BN_DISCONNECTED` — аргументы в ветке не читаются — BNet.lua
+- `BN_FRIEND_ACCOUNT_OFFLINE` — local presenceID = ...; — BNConversations.lua
+- `BN_FRIEND_ACCOUNT_ONLINE` — аргументы в ветке не читаются — BNConversations.lua
+- `BN_FRIEND_INFO_CHANGED` — local presenceID = ...; — FriendsFrame.lua
+- `BN_FRIEND_INVITE_ADDED` — аргументы в ветке не читаются — BNet.lua
+- `BN_FRIEND_INVITE_LIST_INITIALIZED` — использует arg1 — BNet.lua
+- `BN_FRIEND_INVITE_REMOVED` — аргументы в ветке не читаются — FriendsFrame.lua
+- `BN_FRIEND_LIST_SIZE_CHANGED` — local presenceID = ...; — FriendsFrame.lua
+- `BN_INFO_CHANGED` — аргументы в ветке не читаются — FriendsFrame.lua
+- `BN_MATURE_LANGUAGE_FILTER` — ветка не найдена, регистрируется в InterfaceOptionsPanels.xml
+- `BN_REQUEST_FOF_FAILED` — аргументы в ветке не читаются — FriendsFrame.lua
+- `BN_REQUEST_FOF_SUCCEEDED` — аргументы в ветке не читаются — FriendsFrame.lua
+- `BN_SELF_ONLINE` — аргументы в ветке не читаются — FriendsFrame.lua
+- `BONUS_ROLL_ACTIVATE` — аргументы в ветке не читаются — LootFrame.lua
+- `BONUS_ROLL_DEACTIVATE` — аргументы в ветке не читаются — LootFrame.lua
+- `BONUS_ROLL_FAILED` — аргументы в ветке не читаются — LootFrame.lua
+- `BONUS_ROLL_RESULT` — local rewardType, rewardLink, rewardQuantity, rewardSpecID = ...; — LootFrame.lua
+- `BONUS_ROLL_STARTED` — аргументы в ветке не читаются — LootFrame.lua
+- `BOTH` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `CALENDAR_ACTION_PENDING` — аргументы в ветке не читаются — Blizzard_Calendar.lua
+- `CALENDAR_CLOSE_EVENT` — аргументы в ветке не читаются — Blizzard_Calendar.lua
+- `CALENDAR_EVENT_ALARM` — local title, hour, minute = ...; — GameTime.lua
+- `CALENDAR_NEW_EVENT` — local isCopy = ...; — Blizzard_Calendar.lua
+- `CALENDAR_OPEN_EVENT` — local calendarType = ...; — Blizzard_Calendar.lua
+- `CALENDAR_UPDATE_ERROR` — local message = ...; — Blizzard_Calendar.lua
+- `CALENDAR_UPDATE_EVENT` — аргументы в ветке не читаются — Blizzard_Calendar.lua
+- `CALENDAR_UPDATE_EVENT_LIST` — аргументы в ветке не читаются — Blizzard_Calendar.lua
+- `CALENDAR_UPDATE_INVITE_LIST` — аргументы в ветке не читаются — Blizzard_Calendar.lua
+- `CALENDAR_UPDATE_PENDING_INVITES` — аргументы в ветке не читаются — GameTime.lua
+- `CANCEL_LOOT_ROLL` — local arg1 = ...; — LootFrame.lua
+- `CANCEL_SUMMON` — аргументы в ветке не читаются — UIParent.lua
+- `CHALLENGE_MODE_COMPLETED` — аргументы в ветке не читаются — AlertFrames.lua
+- `CHALLENGE_MODE_LEADERS_UPDATE` — аргументы в ветке не читаются — Blizzard_ChallengesUI.lua
+- `CHALLENGE_MODE_MAPS_UPDATE` — аргументы в ветке не читаются — Blizzard_ChallengesUI.lua
+- `CHALLENGE_MODE_NEW_RECORD` — local mapID, recordTime, medal = ...; — LevelUpDisplay.lua
+- `CHANNEL_COUNT_UPDATE` — использует arg1, arg2 — ChannelFrame.lua
+- `CHANNEL_FLAGS_UPDATED` — использует arg1 — ChannelFrame.lua
+- `CHANNEL_INVITE_REQUEST` — использует arg1 — UIParent.lua
+- `CHANNEL_PASSWORD_REQUEST` — использует arg1 — UIParent.lua
+- `CHANNEL_ROSTER_UPDATE` — использует arg1 — ChannelFrame.lua
+- `CHANNEL_UI_UPDATE` — аргументы в ветке не читаются — ChannelFrame.lua
+- `CHANNEL_VOICE_UPDATE` — использует arg1, arg2, arg3 — ChannelFrame.lua
+- `CHARACTER_POINTS_CHANGED` — local arg1 = ...; — ChatFrame.lua
+- `CHAT_MSG_BN_CONVERSATION_NOTICE` — использует arg1 — FloatingChatFrame.lua
+- `CHAT_MSG_BN_WHISPER_INFORM` — аргументы в ветке не читаются — FloatingChatFrame.lua
+- `CHAT_MSG_CHANNEL` — ветка не найдена, регистрируется в ChatFrame.lua
+- `CHAT_MSG_MONSTER_SAY` — local message, sender, lang, channel, target, flag, zone, localid, name, instanceId, lineId, guidString, bnId, isMobile, isSubtitle = ...; — CinematicFrame.lua
+- `CHAT_MSG_MONSTER_YELL` — local message, sender, lang, channel, target, flag, zone, localid, name, instanceId, lineId, guidString, bnId, isMobile, isSubtitle = ...; — CinematicFrame.lua
+- `CHAT_MSG_RAID_WARNING` — аргументы в ветке не читаются — RaidWarning.lua
+- `CHAT_MSG_SAY` — local message, sender, lang, channel, target, flag, zone, localid, name, instanceId, lineId, guidString, bnId, isMobile, isSubtitle = ...; — CinematicFrame.lua
+- `CHAT_MSG_WHISPER` — использует arg6 — UIParent.lua
+- `CHAT_MSG_WHISPER_INFORM` — аргументы в ветке не читаются — FloatingChatFrame.lua
+- `CHAT_MSG_YELL` — local message, sender, lang, channel, target, flag, zone, localid, name, instanceId, lineId, guidString, bnId, isMobile, isSubtitle = ...; — CinematicFrame.lua
+- `CHAT_SERVER_DISCONNECTED` — local isInitialMessage = ...; — ChatFrame.lua
+- `CHAT_SERVER_RECONNECTED` — аргументы в ветке не читаются — ChatFrame.lua
+- `CINEMATIC_START` — использует arg1 — CinematicFrame.lua
+- `CINEMATIC_STOP` — аргументы в ветке не читаются — CinematicFrame.lua
+- `CLEAR_BOSS_EMOTES` — аргументы в ветке не читаются — RaidWarning.lua
+- `CLOSE_INBOX_ITEM` — local arg1 = ...; — MailFrame.lua
+- `CLOSE_TABARD_FRAME` — аргументы в ветке не читаются — TabardFrame.lua
+- `CLOSE_WORLD_MAP` — аргументы в ветке не читаются — WorldMapFrame.lua
+- `COMBAT_LOG_EVENT` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `COMBAT_LOG_EVENT_UNFILTERED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `COMBAT_RATING_UPDATE` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `COMBAT_TEXT_UPDATE` — использует arg1 — Blizzard_CombatText.lua
+- `COMPACT_UNIT_FRAME_PROFILES_LOADED` — аргументы в ветке не читаются — Blizzard_CompactUnitFrameProfiles.lua
+- `COMPANION_LEARNED` — local companionType = ...; — Blizzard_PetJournal.lua
+- `COMPANION_UNLEARNED` — local companionType = ...; — Blizzard_PetJournal.lua
+- `COMPANION_UPDATE` — использует arg1 — ActionButton.lua
+- `CONFIRM_BEFORE_USE` — аргументы в ветке не читаются — UIParent.lua
+- `CONFIRM_BINDER` — использует arg1 — UIParent.lua
+- `CONFIRM_DISENCHANT_ROLL` — использует arg1, arg2 — UIParent.lua
+- `CONFIRM_LOOT_ROLL` — использует arg1, arg2, arg3 — UIParent.lua
+- `CONFIRM_SUMMON` — аргументы в ветке не читаются — UIParent.lua
+- `CONFIRM_TALENT_WIPE` — использует arg1, arg2 — UIParent.lua
+- `CONFIRM_XP_LOSS` — аргументы в ветке не читаются — UIParent.lua
+- `CORPSE_IN_INSTANCE` — аргументы в ветке не читаются — UIParent.lua
+- `CORPSE_IN_RANGE` — аргументы в ветке не читаются — UIParent.lua
+- `CORPSE_OUT_OF_RANGE` — аргументы в ветке не читаются — UIParent.lua
+- `CRITERIA_COMPLETE` — local id = ...; — WatchFrame.lua
+- `CRITERIA_EARNED` — local id, criteria = ...; — AlertFrames.lua
+- `CRITERIA_UPDATE` — аргументы в ветке не читаются — Blizzard_AchievementUI.lua
+- `CURRENCY_DISPLAY_UPDATE` — аргументы в ветке не читаются — MainMenuBar.lua
+- `CURRENT_SPELL_CAST_CHANGED` — аргументы в ветке не читаются — SpellBookFrame.lua
+- `CURSOR_UPDATE` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `CVAR_UPDATE` — использует arg1 — FloatingChatFrame.lua
+- `DAMAGE_SHIELD` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `DAMAGE_SHIELD_MISSED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `DAMAGE_SPLIT` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `DELETE_ITEM_CONFIRM` — использует arg1, arg2, arg4 — UIParent.lua
+- `DISABLE_TAXI_BENCHMARK` — аргументы в ветке не читаются — UIParent.lua
+- `DISABLE_XP_GAIN` — ветка не найдена, регистрируется в ReputationFrame.xml
+- `DISPLAY_SIZE_CHANGED` — аргументы в ветке не читаются — ContainerFrame.lua
+- `DUEL_FINISHED` — аргументы в ветке не читаются — UIParent.lua
+- `DUEL_INBOUNDS` — аргументы в ветке не читаются — UIParent.lua
+- `DUEL_OUTOFBOUNDS` — аргументы в ветке не читаются — UIParent.lua
+- `DUEL_REQUESTED` — использует arg1 — UIParent.lua
+- `ECLIPSE_DIRECTION_CHANGE` — local status = ...; — EclipseBarFrame.lua
+- `EJ_DIFFICULTY_UPDATE` — local newDifficultyID = ...; — Blizzard_EncounterJournal.lua
+- `EJ_LOOT_DATA_RECIEVED` — local itemID = ...; — Blizzard_EncounterJournal.lua
+- `ENABLE_TAXI_BENCHMARK` — аргументы в ветке не читаются — UIParent.lua
+- `ENABLE_XP_GAIN` — ветка не найдена, регистрируется в ReputationFrame.xml
+- `ENCHANT_APPLIED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `ENCHANT_REMOVED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `END_BOUND_TRADEABLE` — использует arg1 — UIParent.lua
+- `ENERGIZE` — аргументы в ветке не читаются — CombatFeedback.lua
+- `ENVIRONMENTAL_DAMAGE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `EQUIPMENT_SETS_CHANGED` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `EQUIPMENT_SWAP_FINISHED` — local completed, setName = ...; — PaperDollFrame.lua
+- `EQUIP_BIND_CONFIRM` — использует arg1 — UIParent.lua
+- `EVERYTHING` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `EXECUTE_CHAT_LINE` — аргументы в ветке не читаются — ChatFrame.lua
+- `FOCUS_TARGET_CHANGED` — аргументы в ветке не читаются — Minimap.lua
+- `FORGE_MASTER_CLOSED` — аргументы в ветке не читаются — UIParent.lua
+- `FORGE_MASTER_ITEM_CHANGED` — аргументы в ветке не читаются — Blizzard_ReforgingUI.lua
+- `FORGE_MASTER_OPENED` — аргументы в ветке не читаются — UIParent.lua
+- `FORGE_MASTER_SET_ITEM` — аргументы в ветке не читаются — Blizzard_ReforgingUI.lua
+- `FRIENDLIST_SHOW` — аргументы в ветке не читаются — FriendsFrame.lua
+- `FRIENDLIST_UPDATE` — аргументы в ветке не читаются — FriendsFrame.lua
+- `GET_ITEM_INFO_RECEIVED` — аргументы в ветке не читаются — Blizzard_ArchaeologyUI.lua
+- `GLYPH_ADDED` — local index = ...; — Blizzard_GlyphUI.lua
+- `GLYPH_REMOVED` — local index = ...; — Blizzard_GlyphUI.lua
+- `GLYPH_UPDATED` — local index = ...; — Blizzard_GlyphUI.lua
+- `GMRESPONSE_RECEIVED` — local ticketDescription, response = ...; — HelpFrame.lua
+- `GMSURVEY_DISPLAY` — аргументы в ветке не читаются — HelpFrame.lua
+- `GOSSIP_CLOSED` — аргументы в ветке не читаются — GossipFrame.lua
+- `GOSSIP_CONFIRM` — использует arg3 — UIParent.lua
+- `GOSSIP_CONFIRM_CANCEL` — аргументы в ветке не читаются — UIParent.lua
+- `GOSSIP_ENTER_CODE` — использует arg1 — UIParent.lua
+- `GOSSIP_SHOW` — аргументы в ветке не читаются — GossipFrame.lua
+- `GROUP_JOINED` — local partyCategory = ...; — Blizzard_CompactUnitFrameProfiles.lua
+- `GROUP_ROSTER_UPDATE` — аргументы в ветке не читаются — BuffFrame.lua
+- `GUILDBANKBAGSLOTS_CHANGED` — аргументы в ветке не читаются — Blizzard_GuildBankUI.lua
+- `GUILDBANKFRAME_CLOSED` — аргументы в ветке не читаются — UIParent.lua
+- `GUILDBANKFRAME_OPENED` — аргументы в ветке не читаются — UIParent.lua
+- `GUILDBANKLOG_UPDATE` — аргументы в ветке не читаются — MoneyFrame.lua
+- `GUILDBANK_ITEM_LOCK_CHANGED` — аргументы в ветке не читаются — Blizzard_GuildBankUI.lua
+- `GUILDBANK_TEXT_CHANGED` — local arg1 = ...; — Blizzard_GuildBankUI.lua
+- `GUILDBANK_UPDATE_MONEY` — аргументы в ветке не читаются — MerchantFrame.lua
+- `GUILDBANK_UPDATE_TABS` — аргументы в ветке не читаются — Blizzard_GuildBankUI.lua
+- `GUILDBANK_UPDATE_TEXT` — аргументы в ветке не читаются — Blizzard_GuildBankUI.lua
+- `GUILDBANK_UPDATE_WITHDRAWMONEY` — аргументы в ветке не читаются — MerchantFrame.lua
+- `GUILDTABARD_UPDATE` — аргументы в ветке не читаются — Blizzard_GuildBankUI.lua
+- `GUILD_CHALLENGE_COMPLETED` — аргументы в ветке не читаются — AlertFrames.lua
+- `GUILD_CHALLENGE_UPDATED` — аргументы в ветке не читаются — Blizzard_GuildInfo.lua
+- `GUILD_EVENT_LOG_UPDATE` — ветка не найдена, регистрируется в Blizzard_GuildInfo.lua
+- `GUILD_INVITE_CANCEL` — аргументы в ветке не читаются — GuildInviteFrame.lua
+- `GUILD_INVITE_REQUEST` — local inviterName, guildName, guildLevel, oldGuildName, isNewGuild = ...; — GuildInviteFrame.lua
+- `GUILD_MOTD` — аргументы в ветке не читаются — ChatFrame.lua
+- `GUILD_NEWS_UPDATE` — аргументы в ветке не читаются — Blizzard_GuildUI.lua
+- `GUILD_PARTY_STATE_UPDATED` — local isGuildGroup = ...; — Minimap.lua
+- `GUILD_PERK_UPDATE` — аргументы в ветке не читаются — Blizzard_GuildUI.lua
+- `GUILD_RANKS_UPDATE` — аргументы в ветке не читаются — Blizzard_GuildInfo.lua
+- `GUILD_RECIPE_KNOWN_BY_MEMBERS` — аргументы в ветке не читаются — Blizzard_TradeSkillUI.lua
+- `GUILD_REGISTRAR_CLOSED` — ветка не найдена, регистрируется в GuildRegistrarFrame.xml
+- `GUILD_REGISTRAR_SHOW` — ветка не найдена, регистрируется в GuildRegistrarFrame.xml
+- `GUILD_RENAME_REQUIRED` — аргументы в ветке не читаются — Blizzard_GuildUI.lua
+- `GUILD_REWARDS_LIST` — ветка не найдена, регистрируется в Blizzard_GuildRewards.lua
+- `GUILD_ROSTER_UPDATE` — аргументы в ветке не читаются — ScrollOfResurrection.lua
+- `GUILD_TRADESKILL_UPDATE` — аргументы в ветке не читаются — Blizzard_GuildRoster.lua
+- `GUILD_XP_UPDATE` — аргументы в ветке не читаются — Blizzard_GuildUI.lua
+- `HEAL` — аргументы в ветке не читаются — CombatFeedback.lua
+- `IGNORELIST_UPDATE` — аргументы в ветке не читаются — ChannelFrame.lua
+- `IGR_BILLING_NAG_DIALOG` — аргументы в ветке не читаются — UIParent.lua
+- `IMMUNE` — аргументы в ветке не читаются — CombatFeedback.lua
+- `INCOMING` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `INCOMING_RESURRECT_CHANGED` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `INSPECT_ACHIEVEMENT_READY` — аргументы в ветке не читаются — Blizzard_AchievementUI.lua
+- `INSPECT_HONOR_UPDATE` — аргументы в ветке не читаются — InspectPVPFrame.lua
+- `INSPECT_READY` — аргументы в ветке не читаются — Blizzard_InspectUI.lua
+- `INSTANCE_BOOT_START` — аргументы в ветке не читаются — UIParent.lua
+- `INSTANCE_BOOT_STOP` — аргументы в ветке не читаются — UIParent.lua
+- `INSTANCE_ENCOUNTER_ENGAGE_UNIT` — аргументы в ветке не читаются — TargetFrame.lua
+- `INSTANCE_GROUP_SIZE_CHANGED` — аргументы в ветке не читаются — Minimap.lua
+- `INSTANCE_LOCK_START` — аргументы в ветке не читаются — UIParent.lua
+- `INSTANCE_LOCK_STOP` — аргументы в ветке не читаются — UIParent.lua
+- `INSTANCE_LOCK_WARNING` — аргументы в ветке не читаются — UIParent.lua
+- `INVENTORY_SEARCH_UPDATE` — аргументы в ветке не читаются — BankFrame.lua
+- `ITEM_LOCK_CHANGED` — local bag, slot = ...; — BankFrame.lua
+- `ITEM_PUSH` — local arg1, arg2 = ...; — MainMenuBarBagButtons.lua
+- `ITEM_RESTORATION_BUTTON_STATUS` — аргументы в ветке не читаются — HelpFrame.lua
+- `ITEM_TEXT_BEGIN` — аргументы в ветке не читаются — ItemTextFrame.lua
+- `ITEM_TEXT_CLOSED` — аргументы в ветке не читаются — ItemTextFrame.lua
+- `ITEM_TEXT_READY` — аргументы в ветке не читаются — ItemTextFrame.lua
+- `ITEM_TEXT_TRANSLATION` — local arg1 = ...; — ItemTextFrame.lua
+- `ITEM_UNLOCKED` — local arg1, arg2 = ...; — EquipmentManager.lua
+- `ITEM_UPGRADE_MASTER_CLOSED` — аргументы в ветке не читаются — UIParent.lua
+- `ITEM_UPGRADE_MASTER_OPENED` — аргументы в ветке не читаются — UIParent.lua
+- `ITEM_UPGRADE_MASTER_SET_ITEM` — аргументы в ветке не читаются — Blizzard_ItemUpgradeUI.lua
+- `ITEM_UPGRADE_MASTER_UPDATE` — аргументы в ветке не читаются — Blizzard_ItemUpgradeUI.lua
+- `KNOWLEDGE_BASE_ARTICLE_LOAD_FAILURE` — аргументы в ветке не читаются — HelpFrame.lua
+- `KNOWLEDGE_BASE_ARTICLE_LOAD_SUCCESS` — аргументы в ветке не читаются — HelpFrame.lua
+- `KNOWLEDGE_BASE_QUERY_LOAD_FAILURE` — аргументы в ветке не читаются — HelpFrame.lua
+- `KNOWLEDGE_BASE_QUERY_LOAD_SUCCESS` — аргументы в ветке не читаются — HelpFrame.lua
+- `KNOWLEDGE_BASE_SETUP_LOAD_FAILURE` — аргументы в ветке не читаются — HelpFrame.lua
+- `KNOWLEDGE_BASE_SETUP_LOAD_SUCCESS` — аргументы в ветке не читаются — HelpFrame.lua
+- `KNOWN_TITLES_UPDATE` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `LANGUAGE_LIST_CHANGED` — аргументы в ветке не читаются — ChatFrame.lua
+- `LEARNED_SPELL_IN_TAB` — аргументы в ветке не читаются — ActionButton.lua
+- `LEVEL_GRANT_PROPOSED` — использует arg1 — UIParent.lua
+- `LFG_BONUS_FACTION_ID_UPDATED` — аргументы в ветке не читаются — LFGFrame.lua
+- `LFG_BOOT_PROPOSAL_UPDATE` — аргументы в ветке не читаются — LFDFrame.lua
+- `LFG_COMPLETION_REWARD` — аргументы в ветке не читаются — AlertFrames.lua
+- `LFG_INVALID_ERROR_MESSAGE` — local reason, reasonArg1, reasonArg2 = ...; — LFGFrame.lua
+- `LFG_LOCK_INFO_RECEIVED` — аргументы в ветке не читаются — FlexRaidFrame.lua
+- `LFG_OFFER_CONTINUE` — local displayName, lfgID, typeID = ...; — LFGFrame.lua
+- `LFG_OPEN_FROM_GOSSIP` — local dungeonID = ...; — LFDFrame.lua
+- `LFG_PROPOSAL_FAILED` — аргументы в ветке не читаются — LFGFrame.lua
+- `LFG_PROPOSAL_SHOW` — аргументы в ветке не читаются — LFGFrame.lua
+- `LFG_PROPOSAL_SUCCEEDED` — аргументы в ветке не читаются — LFGFrame.lua
+- `LFG_PROPOSAL_UPDATE` — аргументы в ветке не читаются — LFGFrame.lua
+- `LFG_QUEUE_STATUS_UPDATE` — ветка не найдена, регистрируется в QueueStatusFrame.lua
+- `LFG_ROLE_CHECK_HIDE` — аргументы в ветке не читаются — LFDFrame.lua
+- `LFG_ROLE_CHECK_ROLE_CHOSEN` — local player, isTank, isHealer, isDamage = ...; — LFGFrame.lua
+- `LFG_ROLE_CHECK_SHOW` — аргументы в ветке не читаются — LFDFrame.lua
+- `LFG_ROLE_CHECK_UPDATE` — ветка не найдена, регистрируется в QueueStatusFrame.lua
+- `LFG_ROLE_UPDATE` — аргументы в ветке не читаются — LFGFrame.lua
+- `LFG_UPDATE` — аргументы в ветке не читаются — LFGFrame.lua
+- `LFG_UPDATE_RANDOM_INFO` — аргументы в ветке не читаются — LFDFrame.lua
+- `LF_GUILD_BROWSE_UPDATED` — аргументы в ветке не читаются — Blizzard_LookingForGuildUI.lua
+- `LF_GUILD_MEMBERSHIP_LIST_CHANGED` — аргументы в ветке не читаются — Blizzard_LookingForGuildUI.lua
+- `LF_GUILD_MEMBERSHIP_LIST_UPDATED` — local numAppsLeft = ...; — Blizzard_LookingForGuildUI.lua
+- `LF_GUILD_POST_UPDATED` — аргументы в ветке не читаются — Blizzard_GuildInfo.lua
+- `LF_GUILD_RECRUITS_UPDATED` — аргументы в ветке не читаются — Blizzard_GuildInfo.lua
+- `LF_GUILD_RECRUIT_LIST_CHANGED` — аргументы в ветке не читаются — Blizzard_GuildInfo.lua
+- `LOADING_SCREEN_DISABLED` — аргументы в ветке не читаются — LevelUpDisplay.lua
+- `LOADING_SCREEN_ENABLED` — аргументы в ветке не читаются — LevelUpDisplay.lua
+- `LOCALPLAYER_PET_RENAMED` — ветка не найдена, регистрируется в UIParent.lua
+- `LOGOUT_CANCEL` — аргументы в ветке не читаются — UIParent.lua
+- `LOOT_BIND_CONFIRM` — использует arg1 — UIParent.lua
+- `LOOT_CLOSED` — аргументы в ветке не читаются — LootFrame.lua
+- `LOOT_HISTORY_AUTO_SHOW` — local rollID, isMasterLoot = ...; — LootHistory.lua
+- `LOOT_HISTORY_FULL_UPDATE` — аргументы в ветке не читаются — LootHistory.lua
+- `LOOT_HISTORY_ROLL_CHANGED` — local itemIdx, playerIdx = ...; — LootHistory.lua
+- `LOOT_HISTORY_ROLL_COMPLETE` — аргументы в ветке не читаются — LootHistory.lua
+- `LOOT_ITEM_ROLL_WON` — local itemLink, quantity, rollType, roll = ...; — AlertFrames.lua
+- `LOOT_OPENED` — local autoLoot = ...; — LootFrame.lua
+- `LOOT_SLOT_CHANGED` — local arg1 = ...; — LootFrame.lua
+- `LOOT_SLOT_CLEARED` — local arg1 = ...; — LootFrame.lua
+- `LOSS_OF_CONTROL_ADDED` — local eventIndex = ...; — LossOfControlFrame.lua
+- `LOSS_OF_CONTROL_UPDATE` — аргументы в ветке не читаются — ActionButton.lua
+- `LUA_WARNING` — local warnType, message = ...; — UIParent.lua
+- `MACRO_ACTION_BLOCKED` — аргументы в ветке не читаются — UIParent.lua
+- `MACRO_ACTION_FORBIDDEN` — аргументы в ветке не читаются — UIParent.lua
+- `MAIL_CLOSED` — аргументы в ветке не читаются — MailFrame.lua
+- `MAIL_FAILED` — аргументы в ветке не читаются — MailFrame.lua
+- `MAIL_INBOX_UPDATE` — аргументы в ветке не читаются — MailFrame.lua
+- `MAIL_LOCK_SEND_ITEMS` — local slotNum, itemLink = ...; — MailFrame.lua
+- `MAIL_SEND_INFO_UPDATE` — аргументы в ветке не читаются — MailFrame.lua
+- `MAIL_SEND_SUCCESS` — аргументы в ветке не читаются — MailFrame.lua
+- `MAIL_SHOW` — аргументы в ветке не читаются — MailFrame.lua
+- `MAIL_SUCCESS` — аргументы в ветке не читаются — MailFrame.lua
+- `MAIL_UNLOCK_SEND_ITEMS` — аргументы в ветке не читаются — MailFrame.lua
+- `MAP_BAR_UPDATE` — аргументы в ветке не читаются — MapBar.lua
+- `MASTERY_UPDATE` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `MAX_SPELL_START_RECOVERY_OFFSET_CHANGED` — ветка не найдена, регистрируется в InterfaceOptionsPanels.xml
+- `MERCHANT_CLOSED` — аргументы в ветке не читаются — MerchantFrame.lua
+- `MERCHANT_SHOW` — аргументы в ветке не читаются — MerchantFrame.lua
+- `MERCHANT_UPDATE` — аргументы в ветке не читаются — MerchantFrame.lua
+- `MINIMAP_PING` — local arg1, arg2, arg3 = ...; — Minimap.lua
+- `MINIMAP_UPDATE_TRACKING` — ветка не найдена, регистрируется в Minimap.xml
+- `MINIMAP_UPDATE_ZOOM` — аргументы в ветке не читаются — Minimap.lua
+- `MIRROR_TIMER_PAUSE` — использует arg1 — MirrorTimer.lua
+- `MIRROR_TIMER_START` — использует arg1, arg2, arg3, arg4, arg5, arg6 — UIParent.lua
+- `MIRROR_TIMER_STOP` — аргументы в ветке не читаются — MirrorTimer.lua
+- `MISSING_OUT_ON_LOOT` — аргументы в ветке не читаются — UIParent.lua
+- `MODIFIER_STATE_CHANGED` — аргументы в ветке не читаются — MultiCastActionBarFrame.lua
+- `MOVIE_COMPRESSING_PROGRESS` — ветка не найдена, регистрируется в MovieRecordingProgress.xml
+- `MOVIE_RECORDING_PROGRESS` — ветка не найдена, регистрируется в Minimap.xml
+- `MOVIE_UNCOMPRESSED_MOVIE` — ветка не найдена, регистрируется в MacOptionsFrame.xml
+- `MUTELIST_UPDATE` — аргументы в ветке не читаются — ChannelFrame.lua
+- `NEUTRAL_FACTION_SELECT_RESULT` — аргументы в ветке не читаются — ChatFrame.lua
+- `NEW_AUCTION_UPDATE` — аргументы в ветке не читаются — Blizzard_AuctionUI.lua
+- `NEW_TITLE_EARNED` — local arg1 = ...; — ChatFrame.lua
+- `NEW_WMO_CHUNK` — аргументы в ветке не читаются — WatchFrame.lua
+- `OLD_TITLE_LOST` — local arg1 = ...; — ChatFrame.lua
+- `OPEN_MASTER_LOOT_LIST` — аргументы в ветке не читаются — LootFrame.lua
+- `OPEN_TABARD_FRAME` — аргументы в ветке не читаются — TabardFrame.lua
+- `OUTGOING` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `OUTGOING_ME` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `PARTY_CONVERTED_TO_RAID` — аргументы в ветке не читаются — Blizzard_Calendar.lua
+- `PARTY_INVITE_CANCEL` — аргументы в ветке не читаются — UIParent.lua
+- `PARTY_INVITE_REQUEST` — использует arg1, arg2, arg3, arg4 — UIParent.lua
+- `PARTY_KILL` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `PARTY_LEADER_CHANGED` — аргументы в ветке не читаются — ChannelFrame.lua
+- `PARTY_LFG_RESTRICTED` — аргументы в ветке не читаются — RaidFrame.lua
+- `PARTY_LOOT_METHOD_CHANGED` — аргументы в ветке не читаются — PartyMemberFrame.lua
+- `PARTY_MEMBER_DISABLE` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `PARTY_MEMBER_ENABLE` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `PETITION_CLOSED` — ветка не найдена, регистрируется в PetitionFrame.xml
+- `PETITION_SHOW` — ветка не найдена, регистрируется в PetitionFrame.xml
+- `PET_ATTACK_START` — аргументы в ветке не читаются — PetFrame.lua
+- `PET_ATTACK_STOP` — аргументы в ветке не читаются — PetFrame.lua
+- `PET_BAR_HIDE` — аргументы в ветке не читаются — PetActionBarFrame.lua
+- `PET_BAR_HIDEGRID` — аргументы в ветке не читаются — PetActionBarFrame.lua
+- `PET_BAR_SHOWGRID` — аргументы в ветке не читаются — PetActionBarFrame.lua
+- `PET_BAR_UPDATE` — использует arg1 — PetActionBarFrame.lua
+- `PET_BAR_UPDATE_COOLDOWN` — аргументы в ветке не читаются — PetActionBarFrame.lua
+- `PET_BAR_UPDATE_USABLE` — аргументы в ветке не читаются — PetActionBarFrame.lua
+- `PET_BATTLE_ACTION_SELECTED` — аргументы в ветке не читаются — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_AURA_APPLIED` — local petOwner, petIndex = ...; — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_AURA_CANCELED` — local petOwner, petIndex = ...; — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_AURA_CHANGED` — local petOwner, petIndex = ...; — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_CAPTURED` — local fromPlayer, activePetSlot = ...; — LevelUpDisplay.lua
+- `PET_BATTLE_CLOSE` — аргументы в ветке не читаются — AlertFrames.lua
+- `PET_BATTLE_FINAL_ROUND` — использует arg1 — LevelUpDisplay.lua
+- `PET_BATTLE_HEALTH_CHANGED` — local petOwner, petIndex = ...; — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_LEVEL_CHANGED` — local activePlayer, activePetSlot, newLevel = ...; — LevelUpDisplay.lua
+- `PET_BATTLE_LOOT_RECEIVED` — local typeIdentifier, itemLink, quantity = ...; — LevelUpDisplay.lua
+- `PET_BATTLE_MAX_HEALTH_CHANGED` — local petOwner, petIndex = ...; — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_OPENING_DONE` — аргументы в ветке не читаются — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_OPENING_START` — аргументы в ветке не читаются — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_OVER` — аргументы в ветке не читаются — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_PET_CHANGED` — аргументы в ветке не читаются — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_PET_ROUND_PLAYBACK_COMPLETE` — аргументы в ветке не читаются — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_PET_TYPE_CHANGED` — аргументы в ветке не читаются — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_PVP_DUEL_REQUESTED` — использует arg1 — UIParent.lua
+- `PET_BATTLE_PVP_DUEL_REQUEST_CANCEL` — аргументы в ветке не читаются — UIParent.lua
+- `PET_BATTLE_QUEUE_PROPOSAL_ACCEPTED` — аргументы в ветке не читаются — UIParent.lua
+- `PET_BATTLE_QUEUE_PROPOSAL_DECLINED` — аргументы в ветке не читаются — UIParent.lua
+- `PET_BATTLE_QUEUE_PROPOSE_MATCH` — аргументы в ветке не читаются — UIParent.lua
+- `PET_BATTLE_QUEUE_STATUS` — аргументы в ветке не читаются — Blizzard_PetJournal.lua
+- `PET_BATTLE_TURN_STARTED` — аргументы в ветке не читаются — Blizzard_PetBattleUI.lua
+- `PET_BATTLE_XP_CHANGED` — аргументы в ветке не читаются — Blizzard_PetBattleUI.lua
+- `PET_JOURNAL_LIST_UPDATE` — аргументы в ветке не читаются — Blizzard_PetJournal.lua
+- `PET_JOURNAL_NEW_BATTLE_SLOT` — аргументы в ветке не читаются — UIParent.lua
+- `PET_JOURNAL_PETS_HEALED` — аргументы в ветке не читаются — Blizzard_PetJournal.lua
+- `PET_JOURNAL_PET_DELETED` — local petID = ...; — Blizzard_PetJournal.lua
+- `PET_JOURNAL_TRAP_LEVEL_SET` — local trapLevel = ...; — LevelUpDisplay.lua
+- `PET_RENAMEABLE` — аргументы в ветке не читаются — PetFrame.lua
+- `PET_SPECIALIZATION_CHANGED` — аргументы в ветке не читаются — Blizzard_TalentUI.lua
+- `PET_SPELL_POWER_UPDATE` — аргументы в ветке не читаются — PetPaperDollFrame.lua
+- `PET_STABLE_CLOSED` — аргументы в ветке не читаются — PetStable.lua
+- `PET_STABLE_SHOW` — аргументы в ветке не читаются — ActionButton.lua
+- `PET_STABLE_UPDATE` — аргументы в ветке не читаются — ActionButton.lua
+- `PET_STABLE_UPDATE_PAPERDOLL` — аргументы в ветке не читаются — PetStable.lua
+- `PET_UI_CLOSE` — использует arg1 — PetPaperDollFrame.lua
+- `PET_UI_UPDATE` — аргументы в ветке не читаются — PetActionBarFrame.lua
+- `PLAYERBANKBAGSLOTS_CHANGED` — аргументы в ветке не читаются — BankFrame.lua
+- `PLAYERBANKSLOTS_CHANGED` — local slot = ...; — BankFrame.lua
+- `PLAYER_ALIVE` — аргументы в ветке не читаются — UIParent.lua
+- `PLAYER_AVG_ITEM_LEVEL_READY` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `PLAYER_BANKSLOTS_CHANGED` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `PLAYER_CAMPING` — аргументы в ветке не читаются — UIParent.lua
+- `PLAYER_CONTROL_GAINED` — аргументы в ветке не читаются — PetActionBarFrame.lua
+- `PLAYER_CONTROL_LOST` — аргументы в ветке не читаются — PetActionBarFrame.lua
+- `PLAYER_DAMAGE_DONE_MODS` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `PLAYER_DEAD` — аргументы в ветке не читаются — ChatFrame.lua
+- `PLAYER_DIFFICULTY_CHANGED` — аргументы в ветке не читаются — Minimap.lua
+- `PLAYER_ENTERING_BATTLEGROUND` — аргументы в ветке не читаются — WorldStateFrame.lua
+- `PLAYER_ENTERING_WORLD` — аргументы в ветке не читаются — ActionBarController.lua
+- `PLAYER_ENTER_COMBAT` — аргументы в ветке не читаются — ActionButton.lua
+- `PLAYER_EQUIPMENT_CHANGED` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `PLAYER_FARSIGHT_FOCUS_CHANGED` — аргументы в ветке не читаются — PetActionBarFrame.lua
+- `PLAYER_FLAGS_CHANGED` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `PLAYER_FOCUS_CHANGED` — аргументы в ветке не читаются — TargetFrame.lua
+- `PLAYER_GAINS_VEHICLE_DATA` — использует arg1, arg2 — VehicleSeatIndicator.lua
+- `PLAYER_GUILD_UPDATE` — аргументы в ветке не читаются — MainMenuBarMicroButtons.lua
+- `PLAYER_LEAVE_COMBAT` — аргументы в ветке не читаются — ActionButton.lua
+- `PLAYER_LEVEL_UP` — local level, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = ...; — ChatFrame.lua
+- `PLAYER_LOGIN` — аргументы в ветке не читаются — ProductChoice.lua
+- `PLAYER_LOGOUT` — аргументы в ветке не читаются — Blizzard_BattlefieldMinimap.lua
+- `PLAYER_LOOT_SPEC_UPDATED` — аргументы в ветке не читаются — LootFrame.lua
+- `PLAYER_LOSES_VEHICLE_DATA` — использует arg1 — VehicleSeatIndicator.lua
+- `PLAYER_MONEY` — аргументы в ветке не читаются — BankFrame.lua
+- `PLAYER_PVP_KILLS_CHANGED` — аргументы в ветке не читаются — HonorFrame.lua
+- `PLAYER_PVP_RANK_CHANGED` — аргументы в ветке не читаются — CharacterFrame.lua
+- `PLAYER_QUITING` — аргументы в ветке не читаются — UIParent.lua
+- `PLAYER_REGEN_DISABLED` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `PLAYER_REGEN_ENABLED` — аргументы в ветке не читаются — ChatFrame.lua
+- `PLAYER_REPORT_SUBMITTED` — local guid = ...; — ChatFrame.lua
+- `PLAYER_ROLES_ASSIGNED` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `PLAYER_SKINNED` — аргументы в ветке не читаются — UIParent.lua
+- `PLAYER_SPECIALIZATION_CHANGED` — использует arg1 — AlternatePowerBar.lua
+- `PLAYER_TALENT_UPDATE` — аргументы в ветке не читаются — CharacterFrame.lua
+- `PLAYER_TARGET_CHANGED` — аргументы в ветке не читаются — ActionButton.lua
+- `PLAYER_TOTEM_UPDATE` — local slot = ...; — TotemFrame.lua
+- `PLAYER_TRADE_MONEY` — аргументы в ветке не читаются — MoneyFrame.lua
+- `PLAYER_UNGHOST` — аргументы в ветке не читаются — UIParent.lua
+- `PLAYER_UPDATE_RESTING` — аргументы в ветке не читаются — PlayerFrame.lua
+- `PLAYER_XP_UPDATE` — аргументы в ветке не читаются — MainMenuBar.lua
+- `PLAYTIME_CHANGED` — аргументы в ветке не читаются — PlayerFrame.lua
+- `PLAY_MOVIE` — local movieID = ...; — MovieFrame.lua
+- `PREVIEW_TALENT_POINTS_CHANGED` — аргументы в ветке не читаются — CharacterFrame.lua
+- `PREVIEW_TALENT_PRIMARY_TREE_CHANGED` — аргументы в ветке не читаются — Blizzard_TalentUI.lua
+- `PRODUCT_ASSIGN_TO_TARGET_FAILED` — аргументы в ветке не читаются — ProductChoice.lua
+- `PRODUCT_CHOICE_UPDATE` — аргументы в ветке не читаются — ProductChoice.lua
+- `PRODUCT_DISTRIBUTIONS_UPDATED` — аргументы в ветке не читаются — Blizzard_StoreUISecure.lua
+- `PROVING_GROUNDS_SCORE_UPDATE` — local score = ...; — WorldStateFrame.lua
+- `PVPQUEUE_ANYWHERE_SHOW` — аргументы в ветке не читаются — Blizzard_PVPUI.lua
+- `PVPQUEUE_ANYWHERE_UPDATE_AVAILABLE` — аргументы в ветке не читаются — Blizzard_PVPUI.lua
+- `PVP_RATED_STATS_UPDATE` — аргументы в ветке не читаются — Blizzard_PVPUI.lua
+- `PVP_REWARDS_UPDATE` — аргументы в ветке не читаются — Blizzard_PVPUI.lua
+- `PVP_ROLE_CHECK_ROLE_CHOSEN` — local player, isTank, isHealer, isDamage = ...; — PVPHelper.lua
+- `PVP_ROLE_CHECK_UPDATED` — ветка не найдена, регистрируется в QueueStatusFrame.lua
+- `PVP_ROLE_UPDATE` — аргументы в ветке не читаются — PVPHelper.lua
+- `QUEST_ACCEPTED` — использует arg1 — ContainerFrame.lua
+- `QUEST_ACCEPT_CONFIRM` — использует arg1, arg2 — UIParent.lua
+- `QUEST_AUTOCOMPLETE` — local questId = ...; — WatchFrame.lua
+- `QUEST_BOSS_EMOTE` — local str, name, displayTime, warningSound = ...; — LevelUpDisplay.lua
+- `QUEST_CHOICE_UPDATE` — аргументы в ветке не читаются — UIParent.lua
+- `QUEST_COMPLETE` — аргументы в ветке не читаются — QuestFrame.lua
+- `QUEST_DETAIL` — аргументы в ветке не читаются — QuestFrame.lua
+- `QUEST_FINISHED` — аргументы в ветке не читаются — QuestFrame.lua
+- `QUEST_GREETING` — аргументы в ветке не читаются — QuestFrame.lua
+- `QUEST_ITEM_UPDATE` — аргументы в ветке не читаются — QuestFrame.lua
+- `QUEST_LOG_UPDATE` — аргументы в ветке не читаются — GossipFrame.lua
+- `QUEST_POI_UPDATE` — аргументы в ветке не читаются — WatchFrame.lua
+- `QUEST_PROGRESS` — аргументы в ветке не читаются — QuestFrame.lua
+- `QUEST_WATCH_UPDATE` — использует arg1 — QuestLogFrame.lua
+- `QUICK_TICKET_SYSTEM_STATUS` — аргументы в ветке не читаются — HelpFrame.lua
+- `QUICK_TICKET_THROTTLE_CHANGED` — аргументы в ветке не читаются — HelpFrame.lua
+- `RAID_BOSS_EMOTE` — local text, playerName, displayTime, playSound = ...; — RaidWarning.lua
+- `RAID_BOSS_WHISPER` — local text, playerName, displayTime, playSound = ...; — RaidWarning.lua
+- `RAID_INSTANCE_WELCOME` — использует arg1, arg2, arg3, arg4 — UIParent.lua
+- `RAID_TARGET_UPDATE` — аргументы в ветке не читаются — TargetFrame.lua
+- `RAISED_AS_GHOUL` — аргументы в ветке не читаются — UIParent.lua
+- `RANGE_DAMAGE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `RANGE_MISSED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `READY_CHECK` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `READY_CHECK_CONFIRM` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `READY_CHECK_FINISHED` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `RECEIVED_ACHIEVEMENT_LIST` — ветка не найдена, регистрируется в MainMenuBarMicroButtons.xml
+- `RECEIVED_ACHIEVEMENT_MEMBER_LIST` — local achievementID = ...; — Blizzard_AchievementUI.lua
+- `RECRUIT_A_FRIEND_INVITATION_FAILED` — аргументы в ветке не читаются — RecruitAFriendFrame.lua
+- `RECRUIT_A_FRIEND_INVITER_FRIEND_ADDED` — local otherName = ...; — RecruitAFriendFrame.lua
+- `RECRUIT_A_FRIEND_SYSTEM_STATUS` — ветка не найдена, регистрируется в FriendsFrame.xml
+- `REPLACE_ENCHANT` — использует arg1, arg2 — UIParent.lua
+- `REQUEST_CEMETERY_LIST_RESPONSE` — аргументы в ветке не читаются — WorldMapFrame.lua
+- `REQUIRED_GUILD_RENAME_RESULT` — local success = ...; — Blizzard_GuildUI.lua
+- `RESET` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `RESURRECT_REQUEST` — использует arg1 — UIParent.lua
+- `REVERT` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `ROLE_CHANGED_INFORM` — local changed, from, oldRole, newRole = ...; — RolePoll.lua
+- `ROLE_POLL_BEGIN` — аргументы в ветке не читаются — RolePoll.lua
+- `RUNE_POWER_UPDATE` — local runeIndex, isEnergize = ...; — RuneFrame.lua
+- `RUNE_TYPE_UPDATE` — local runeIndex = ...; — RuneFrame.lua
+- `SAVE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SAVED_VARIABLES_TOO_LARGE` — local addonName = ...; — UIParent.lua
+- `SCENARIO_CRITERIA_UPDATE` — local id = ...; — WatchFrame.lua
+- `SCENARIO_UPDATE` — local newStep = ...; — WatchFrame.lua
+- `SCREENSHOT_FAILED` — аргументы в ветке не читаются — WorldFrame.lua
+- `SCREENSHOT_SUCCEEDED` — аргументы в ветке не читаются — WorldFrame.lua
+- `SCRIPT_ARENA_PREP_OPPONENT_SPECIALIZATIONS` — ветка не найдена, регистрируется в Blizzard_ArenaUI.xml
+- `SELF_RES_SPELL_CHANGED` — аргументы в ветке не читаются — UIParent.lua
+- `SEND_MAIL_COD_CHANGED` — аргументы в ветке не читаются — MoneyFrame.lua
+- `SEND_MAIL_MONEY_CHANGED` — аргументы в ветке не читаются — MoneyFrame.lua
+- `SESSION_TIME_ALERT` — ветка не найдена, регистрируется в BNet.xml
+- `SHOW_COMPARE_TOOLTIP` — использует arg1, arg2 — PaperDollFrame.lua
+- `SHOW_FACTION_SELECT_UI` — ветка не найдена, регистрируется в DestinyFrame.xml
+- `SHOW_LOOT_TOAST` — local typeIdentifier, itemLink, quantity, specID, isPersonal = ...; — AlertFrames.lua
+- `SIMPLE_BROWSER_WEB_ERROR` — аргументы в ветке не читаются — HelpFrame.lua
+- `SIMPLE_BROWSER_WEB_PROXY_FAILED` — аргументы в ветке не читаются — HelpFrame.lua
+- `SKILL_LINES_CHANGED` — аргументы в ветке не читаются — SpellBookFrame.lua
+- `SOCKET_INFO_ACCEPT` — аргументы в ветке не читаются — Blizzard_ItemSocketingUI.lua
+- `SOCKET_INFO_CLOSE` — аргументы в ветке не читаются — Blizzard_ItemSocketingUI.lua
+- `SOCKET_INFO_SUCCESS` — аргументы в ветке не читаются — Blizzard_ItemSocketingUI.lua
+- `SOCKET_INFO_UPDATE` — аргументы в ветке не читаются — UIParent.lua
+- `SOR_BY_TEXT_UPDATED` — ветка не найдена, регистрируется в FriendsFrame.xml
+- `SOR_COUNTS_UPDATED` — аргументы в ветке не читаются — ScrollOfResurrection.lua
+- `SOR_START_EXPERIENCE_INCOMPLETE` — аргументы в ветке не читаются — UIParent.lua
+- `SPELLS_CHANGED` — аргументы в ветке не читаются — PetStable.lua
+- `SPELL_ACTIVATION_OVERLAY_GLOW_HIDE` — использует arg1 — ActionButton.lua
+- `SPELL_ACTIVATION_OVERLAY_GLOW_SHOW` — использует arg1 — ActionButton.lua
+- `SPELL_ACTIVATION_OVERLAY_HIDE` — local spellID = ...; — SpellActivationOverlay.lua
+- `SPELL_ACTIVATION_OVERLAY_SHOW` — local spellID, texture, positions, scale, r, g, b = ...; — SpellActivationOverlay.lua
+- `SPELL_AURA_APPLIED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_AURA_APPLIED_DOSE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_AURA_BROKEN` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_AURA_BROKEN_SPELL` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_AURA_REFRESH` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_AURA_REMOVED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_AURA_REMOVED_DOSE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_BUILDING_DAMAGE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_BUILDING_HEAL` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_CAST_FAILED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_CAST_START` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_CAST_SUCCESS` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_CONFIRMATION_PROMPT` — local spellID, confirmType, text, duration, currencyID = ...; — UIParent.lua
+- `SPELL_CONFIRMATION_TIMEOUT` — local spellID, confirmType = ...; — UIParent.lua
+- `SPELL_CREATE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_DAMAGE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_DISPEL` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_DISPEL_FAILED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_DRAIN` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_DURABILITY_DAMAGE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_DURABILITY_DAMAGE_ALL` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_ENERGIZE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_EXTRA_ATTACKS` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_FLYOUT_UPDATE` — аргументы в ветке не читаются — SpellFlyout.lua
+- `SPELL_HEAL` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_INSTAKILL` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_INTERRUPT` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_LEECH` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_MISSED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_PERIODIC_DAMAGE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_PERIODIC_DRAIN` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_PERIODIC_ENERGIZE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_PERIODIC_HEAL` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_PERIODIC_LEECH` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_PERIODIC_MISSED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_POWER_CHANGED` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `SPELL_PUSHED_TO_ACTIONBAR` — local spellID, slotIndex, slotPos = ...; — IconIntroAnimation.lua
+- `SPELL_RESURRECT` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_STOLEN` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_SUMMON` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SPELL_UPDATE_CHARGES` — аргументы в ветке не читаются — ActionButton.lua
+- `SPELL_UPDATE_COOLDOWN` — аргументы в ветке не читаются — FriendsFrame.lua
+- `SPELL_UPDATE_USABLE` — аргументы в ветке не читаются — SpellFlyout.lua
+- `START_AUTOREPEAT_SPELL` — аргументы в ветке не читаются — ActionButton.lua
+- `START_LOOT_ROLL` — использует arg1, arg2 — UIParent.lua
+- `START_TIMER` — local timerType, timeSeconds, totalTime = ...; — Timer.lua
+- `STOP_AUTOREPEAT_SPELL` — аргументы в ветке не читаются — ActionButton.lua
+- `STORE_CONFIRM_PURCHASE` — аргументы в ветке не читаются — Blizzard_StoreUISecure.lua
+- `STORE_ORDER_INITIATION_FAILED` — local err, internalErr = ...; — Blizzard_StoreUISecure.lua
+- `STORE_PRODUCTS_UPDATED` — аргументы в ветке не читаются — Blizzard_StoreUISecure.lua
+- `STORE_PRODUCT_DELIVERED` — local icon, name = ...; — AlertFrames.lua
+- `STORE_PURCHASE_ERROR` — аргументы в ветке не читаются — Blizzard_StoreUISecure.lua
+- `STORE_PURCHASE_LIST_UPDATED` — аргументы в ветке не читаются — Blizzard_StoreUISecure.lua
+- `STORE_STATUS_CHANGED` — аргументы в ветке не читаются — HelpFrame.lua
+- `STREAMING_ICON` — local status = ...; — StreamingFrame.lua
+- `SWING_DAMAGE` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SWING_MISSED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `SYSMSG` — использует arg1, arg2, arg3, arg4 — UIErrorsFrame.lua
+- `TABARD_CANSAVE_CHANGED` — аргументы в ветке не читаются — TabardFrame.lua
+- `TABARD_SAVE_PENDING` — аргументы в ветке не читаются — TabardFrame.lua
+- `TALENTS_INVOLUNTARILY_RESET` — использует arg1 — UIParent.lua
+- `TAXIMAP_CLOSED` — аргументы в ветке не читаются — TaxiFrame.lua
+- `TAXIMAP_OPENED` — аргументы в ветке не читаются — TaxiFrame.lua
+- `TIME_PLAYED_MSG` — local arg1, arg2 = ...; — ChatFrame.lua
+- `TRACKED_ACHIEVEMENT_UPDATE` — local achievementID, criteriaID, elapsed, duration = ...; — WatchFrame.lua
+- `TRADE_ACCEPT_UPDATE` — использует arg1, arg2 — TradeFrame.lua
+- `TRADE_CLOSED` — аргументы в ветке не читаются — TradeFrame.lua
+- `TRADE_MONEY_CHANGED` — аргументы в ветке не читаются — MoneyFrame.lua
+- `TRADE_PLAYER_ITEM_CHANGED` — использует arg1 — TradeFrame.lua
+- `TRADE_POTENTIAL_BIND_ENCHANT` — использует arg1 — TradeFrame.lua
+- `TRADE_REPLACE_ENCHANT` — использует arg1, arg2 — UIParent.lua
+- `TRADE_REQUEST` — использует arg1 — UIParent.lua
+- `TRADE_REQUEST_CANCEL` — аргументы в ветке не читаются — UIParent.lua
+- `TRADE_SHOW` — аргументы в ветке не читаются — TradeFrame.lua
+- `TRADE_SKILL_CLOSE` — аргументы в ветке не читаются — ActionButton.lua
+- `TRADE_SKILL_FILTER_UPDATE` — аргументы в ветке не читаются — Blizzard_TradeSkillUI.lua
+- `TRADE_SKILL_NAME_UPDATE` — аргументы в ветке не читаются — Blizzard_TradeSkillUI.lua
+- `TRADE_SKILL_SHOW` — аргументы в ветке не читаются — ActionButton.lua
+- `TRADE_SKILL_UPDATE` — аргументы в ветке не читаются — Blizzard_TradeSkillUI.lua
+- `TRADE_TARGET_ITEM_CHANGED` — использует arg1 — TradeFrame.lua
+- `TRADE_UPDATE` — аргументы в ветке не читаются — TradeFrame.lua
+- `TRAINER_CLOSED` — аргументы в ветке не читаются — UIParent.lua
+- `TRAINER_DESCRIPTION_UPDATE` — аргументы в ветке не читаются — Blizzard_TrainerUI.lua
+- `TRAINER_SHOW` — аргументы в ветке не читаются — UIParent.lua
+- `TRAINER_UPDATE` — аргументы в ветке не читаются — Blizzard_TrainerUI.lua
+- `TRANSMOGRIFY_BIND_CONFIRM` — аргументы в ветке не читаются — Blizzard_ItemAlterationUI.lua
+- `TRANSMOGRIFY_CLOSE` — аргументы в ветке не читаются — UIParent.lua
+- `TRANSMOGRIFY_OPEN` — аргументы в ветке не читаются — UIParent.lua
+- `TRANSMOGRIFY_SUCCESS` — local slot = ...; — Blizzard_ItemAlterationUI.lua
+- `TRANSMOGRIFY_UPDATE` — local slot = ...; — Blizzard_ItemAlterationUI.lua
+- `TRIAL_CAP_REACHED_LEVEL` — аргументы в ветке не читаются — UIParent.lua
+- `TRIAL_CAP_REACHED_MONEY` — аргументы в ветке не читаются — UIParent.lua
+- `TUTORIAL_TRIGGER` — local tutorialID, forceShow = ...; — TutorialFrame.lua
+- `UI_ERROR_MESSAGE` — использует arg1 — UIErrorsFrame.lua
+- `UI_INFO_MESSAGE` — использует arg1 — UIErrorsFrame.lua
+- `UI_SCALE_CHANGED` — аргументы в ветке не читаются — Blizzard_CompactRaidFrameManager.lua
+- `UNIT_ABSORB_AMOUNT_CHANGED` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_ATTACK` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UNIT_ATTACK_POWER` — ветка не найдена, регистрируется в PaperDollFrame.lua
+- `UNIT_ATTACK_SPEED` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UNIT_AURA` — аргументы в ветке не читаются — BuffFrame.lua
+- `UNIT_CLASSIFICATION_CHANGED` — использует arg1 — TargetFrame.lua
+- `UNIT_COMBAT` — использует arg1, arg2, arg3, arg4, arg5 — PetFrame.lua
+- `UNIT_COMBO_POINTS` — local unit = ...; — ComboFrame.lua
+- `UNIT_CONNECTION` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_DAMAGE` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UNIT_DEFENSE` — ветка не найдена, регистрируется в PetPaperDollFrame.lua
+- `UNIT_DESTROYED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `UNIT_DIED` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `UNIT_DISPLAYPOWER` — аргументы в ветке не читаются — ActionBarController.lua
+- `UNIT_DISSIPATES` — аргументы в ветке не читаются — Blizzard_CombatLog.lua
+- `UNIT_ENTERED_VEHICLE` — использует arg1 — ActionButton.lua
+- `UNIT_ENTERING_VEHICLE` — использует arg1, arg2 — PlayerFrame.lua
+- `UNIT_EXITED_VEHICLE` — использует arg1 — ActionButton.lua
+- `UNIT_EXITING_VEHICLE` — использует arg1 — PlayerFrame.lua
+- `UNIT_FACTION` — использует arg1 — PartyMemberFrame.lua
+- `UNIT_FLAGS` — использует arg1 — PetActionBarFrame.lua
+- `UNIT_GUILD_LEVEL` — local unit, level = ...; — ChatFrame.lua
+- `UNIT_HEALTH` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_HEALTH_FREQUENT` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_HEAL_ABSORB_AMOUNT_CHANGED` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_HEAL_PREDICTION` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_INVENTORY_CHANGED` — local unit = ...; — ActionButton.lua
+- `UNIT_LEVEL` — local arg1 = ...; — ChatFrame.lua
+- `UNIT_MAXHEALTH` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_MAXPOWER` — использует arg1 — AlternatePowerBar.lua
+- `UNIT_MODEL_CHANGED` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UNIT_NAME_UPDATE` — использует arg1 — CharacterFrame.lua
+- `UNIT_OTHER_PARTY_CHANGED` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_PET` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_PHASE` — использует arg1 — PartyMemberFrame.lua
+- `UNIT_PORTRAIT_UPDATE` — local unit = ...; — MainMenuBarMicroButtons.lua
+- `UNIT_POWER` — использует arg1 — AlternatePowerBar.lua
+- `UNIT_POWER_BAR_HIDE` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_POWER_BAR_SHOW` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UNIT_POWER_BAR_TIMER_UPDATE` — аргументы в ветке не читаются — UnitPowerBarAlt.lua
+- `UNIT_POWER_FREQUENT` — использует arg2 — MonkHarmonyBar.lua
+- `UNIT_QUEST_LOG_CHANGED` — использует arg1 — ContainerFrame.lua
+- `UNIT_RANGEDDAMAGE` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UNIT_RANGED_ATTACK_POWER` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UNIT_RESISTANCES` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UNIT_SPELLCAST_CHANNEL_START` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_CHANNEL_STOP` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_CHANNEL_UPDATE` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_DELAYED` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_FAILED` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_FAILED_QUIET` — аргументы в ветке не читаются — ChatFrame.lua
+- `UNIT_SPELLCAST_INTERRUPTED` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_INTERRUPTIBLE` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_NOT_INTERRUPTIBLE` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_SENT` — аргументы в ветке не читаются — ChatFrame.lua
+- `UNIT_SPELLCAST_START` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_STOP` — аргументы в ветке не читаются — CastingBarFrame.lua
+- `UNIT_SPELLCAST_SUCCEEDED` — аргументы в ветке не читаются — ChatFrame.lua
+- `UNIT_SPELL_HASTE` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UNIT_STATS` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UNIT_TARGETABLE_CHANGED` — использует arg1 — TargetFrame.lua
+- `UNIT_THREAT_SITUATION_UPDATE` — аргументы в ветке не читаются — CompactUnitFrame.lua
+- `UPDATE_BATTLEFIELD_SCORE` — ветка не найдена, регистрируется в WorldStateFrame.lua
+- `UPDATE_BATTLEFIELD_STATUS` — local arg1 = ...; — PVPHelper.lua
+- `UPDATE_BINDINGS` — аргументы в ветке не читаются — ActionButton.lua
+- `UPDATE_BONUS_ACTIONBAR` — аргументы в ветке не читаются — ActionBarController.lua
+- `UPDATE_CHAT_COLOR` — использует arg1, arg2, arg3, arg4 — ChatFrame.lua
+- `UPDATE_CHAT_COLOR_NAME_BY_CLASS` — использует arg1, arg2 — ChatFrame.lua
+- `UPDATE_CHAT_WINDOWS` — аргументы в ветке не читаются — ChatFrame.lua
+- `UPDATE_EXHAUSTION` — аргументы в ветке не читаются — MainMenuBar.lua
+- `UPDATE_EXPANSION_LEVEL` — аргументы в ветке не читаются — LFDFrame.lua
+- `UPDATE_EXTRA_ACTIONBAR` — аргументы в ветке не читаются — ActionBarController.lua
+- `UPDATE_FACTION` — использует arg1 — QuestLogFrame.lua
+- `UPDATE_FLOATING_CHAT_WINDOWS` — аргументы в ветке не читаются — FloatingChatFrame.lua
+- `UPDATE_GM_STATUS` — local status = ...; — HelpFrame.lua
+- `UPDATE_INSTANCE_INFO` — аргументы в ветке не читаются — ChatFrame.lua
+- `UPDATE_INVENTORY_ALERTS` — аргументы в ветке не читаются — PaperDollFrame.lua
+- `UPDATE_INVENTORY_DURABILITY` — ветка не найдена, регистрируется в MerchantFrame.xml
+- `UPDATE_LFG_LIST` — аргументы в ветке не читаются — LFRFrame.lua
+- `UPDATE_MASTER_LOOT_LIST` — аргументы в ветке не читаются — LootFrame.lua
+- `UPDATE_MULTI_CAST_ACTIONBAR` — аргументы в ветке не читаются — MultiCastActionBarFrame.lua
+- `UPDATE_OVERRIDE_ACTIONBAR` — аргументы в ветке не читаются — ActionBarController.lua
+- `UPDATE_PENDING_MAIL` — ветка не найдена, регистрируется в Minimap.xml
+- `UPDATE_POSSESS_BAR` — аргументы в ветке не читаются — ActionBarController.lua
+- `UPDATE_SHAPESHIFT_COOLDOWN` — ветка не найдена, регистрируется в StanceBar.lua
+- `UPDATE_SHAPESHIFT_FORM` — аргументы в ветке не читаются — ActionBarController.lua
+- `UPDATE_SHAPESHIFT_FORMS` — аргументы в ветке не читаются — ActionBarController.lua
+- `UPDATE_SHAPESHIFT_USABLE` — аргументы в ветке не читаются — ActionBarController.lua
+- `UPDATE_STEALTH` — ветка не найдена, регистрируется в SecureStateDriver.lua
+- `UPDATE_SUMMONPETS_ACTION` — аргументы в ветке не читаются — ActionButton.lua
+- `UPDATE_TICKET` — local category, ticketDescription = ...; — HelpFrame.lua
+- `UPDATE_TRADESKILL_RECAST` — аргументы в ветке не читаются — Blizzard_TradeSkillUI.lua
+- `UPDATE_VEHICLE_ACTIONBAR` — аргументы в ветке не читаются — ActionBarController.lua
+- `UPDATE_WEB_TICKET` — local hasTicket, numTickets, ticketStatus, caseIndex, waitTime, waitMsg = ...; — HelpFrame.lua
+- `UPDATE_WORLD_STATES` — ветка не найдена, регистрируется в WorldStateFrame.lua
+- `USE_BIND_CONFIRM` — аргументы в ветке не читаются — UIParent.lua
+- `USE_GLYPH` — аргументы в ветке не читаются — Blizzard_GlyphUI.lua
+- `VARIABLES_LOADED` — аргументы в ветке не читаются — BNet.lua
+- `VEHICLE_ANGLE_UPDATE` — использует arg1 — OverrideActionBar.lua
+- `VEHICLE_PASSENGERS_CHANGED` — аргументы в ветке не читаются — VehicleSeatIndicator.lua
+- `VEHICLE_UPDATE` — ветка не найдена, регистрируется в MainMenuBar.lua
+- `VOICE_CHANNEL_STATUS_UPDATE` — ветка не найдена, регистрируется в ChannelFrame.lua
+- `VOICE_CHAT_ENABLED_UPDATE` — аргументы в ветке не читаются — AudioOptionsPanels.lua
+- `VOICE_LEFT_SESSION` — ветка не найдена, регистрируется в VoiceChat.lua
+- `VOICE_PLATE_START` — использует arg1 — ChannelFrame.lua
+- `VOICE_PLATE_STOP` — использует arg1, arg2 — VoiceChat.lua
+- `VOICE_PUSH_TO_TALK_START` — аргументы в ветке не читаются — UIParent.lua
+- `VOICE_PUSH_TO_TALK_STOP` — аргументы в ветке не читаются — UIParent.lua
+- `VOICE_SELF_MUTE` — ветка не найдена, регистрируется в VoiceChat.xml
+- `VOICE_SESSIONS_UPDATE` — ветка не найдена, регистрируется в ChannelFrame.lua
+- `VOICE_START` — использует arg1 — PartyMemberFrame.lua
+- `VOICE_STATUS_UPDATE` — аргументы в ветке не читаются — PartyMemberFrame.lua
+- `VOICE_STOP` — использует arg1 — PartyMemberFrame.lua
+- `VOID_DEPOSIT_WARNING` — local slot, itemLink = ...; — Blizzard_VoidStorageUI.lua
+- `VOID_STORAGE_CLOSE` — аргументы в ветке не читаются — UIParent.lua
+- `VOID_STORAGE_CONTENTS_UPDATE` — аргументы в ветке не читаются — Blizzard_VoidStorageUI.lua
+- `VOID_STORAGE_DEPOSIT_UPDATE` — local slot = ...; — Blizzard_VoidStorageUI.lua
+- `VOID_STORAGE_OPEN` — аргументы в ветке не читаются — UIParent.lua
+- `VOID_STORAGE_UPDATE` — аргументы в ветке не читаются — EquipmentFlyout.lua
+- `VOID_TRANSFER_DONE` — аргументы в ветке не читаются — Blizzard_VoidStorageUI.lua
+- `VOTE_KICK_REASON_NEEDED` — local targetName, targetGUID = ...; — LFDFrame.lua
+- `WARGAME_REQUESTED` — local challengerName, bgName, timeout = ...; — PVPHelper.lua
+- `WEAR_EQUIPMENT_SET` — local setName = ...; — EquipmentManager.lua
+- `WHO_LIST_UPDATE` — аргументы в ветке не читаются — FriendsFrame.lua
+- `WORLD_MAP_UPDATE` — аргументы в ветке не читаются — MapBar.lua
+- `WORLD_STATE_TIMER_START` — local timerID = ...; — WorldStateFrame.lua
+- `WORLD_STATE_TIMER_STOP` — local timerID = ...; — WorldStateFrame.lua
+- `WORLD_STATE_UI_TIMER_UPDATE` — ветка не найдена, регистрируется в WorldStateFrame.lua
+- `WOUND` — аргументы в ветке не читаются — CombatFeedback.lua
+- `WOW_MOUSE_NOT_FOUND` — аргументы в ветке не читаются — UIParent.lua
+- `ZONE_CHANGED` — local arg1 = ...; — PVPHelper.lua
+- `ZONE_CHANGED_INDOORS` — ветка не найдена, регистрируется в Minimap.xml
+- `ZONE_CHANGED_NEW_AREA` — аргументы в ветке не читаются — LevelUpDisplay.lua
+- `ZONE_UNDER_ATTACK` — local arg1 = ...; — ChatFrame.lua

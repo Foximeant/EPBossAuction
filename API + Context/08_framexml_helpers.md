@@ -1,0 +1,688 @@
+# WoW 5.4.8 — Lua-функции Blizzard UI (определены в FrameXML), которыми можно пользоваться из аддонов
+
+Источник: оригинальные файлы интерфейса клиента 5.4.8 (build 18414, `## Interface: 50400`; репозиторий Gethe/wow-ui-source, тег 5.4.8; сверено с goldpaw/WoW_UI_Source_MoP). Данные извлечены автоматически из FrameXML, SharedXML и 45 встроенных Blizzard_* аддонов.
+
+Это не функции движка, а Lua-код интерфейса: сигнатуры берутся из оригинальных файлов. Использовать их в аддоне допустимо (они глобальные), но на Sirus интерфейс может быть изменён. Секции — файлы, порядок функций — как в файле.
+
+## UIDropDownMenu.lua
+
+- `UIDropDownMenuDelegate_OnAttributeChanged(self, attribute, value)`
+- `UIDropDownMenu_InitializeHelper(frame)`
+- `UIDropDownMenu_Initialize(frame, initFunction, displayMode, level, menuList)`
+- `UIDropDownMenu_OnUpdate(self, elapsed)`
+- `UIDropDownMenu_StartCounting(frame)`
+- `UIDropDownMenu_StopCounting(frame)`
+- `UIDropDownMenu_CreateInfo()`
+- `UIDropDownMenu_CreateFrames(level, index)`
+- `UIDropDownMenu_AddButton(info, level)`
+- `UIDropDownMenu_GetMaxButtonWidth(self)`
+- `UIDropDownMenu_GetButtonWidth(button)`
+- `UIDropDownMenu_Refresh(frame, useValue, dropdownLevel)`
+- `UIDropDownMenu_RefreshAll(frame, useValue)`
+- `UIDropDownMenu_SetIconImage(icon, texture, info)`
+- `UIDropDownMenu_SetSelectedName(frame, name, useValue)`
+- `UIDropDownMenu_SetSelectedValue(frame, value, useValue)`
+- `UIDropDownMenu_SetSelectedID(frame, id, useValue)`
+- `UIDropDownMenu_GetSelectedName(frame)`
+- `UIDropDownMenu_GetSelectedID(frame)`
+- `UIDropDownMenu_GetSelectedValue(frame)`
+- `UIDropDownMenuButton_OnClick(self)`
+- `HideDropDownMenu(level)`
+- `ToggleDropDownMenu(level, value, dropDownFrame, anchorName, xOffset, yOffset, menuList, button, autoHideDelay)`
+- `CloseDropDownMenus(level)`
+- `UIDropDownMenu_OnHide(self)`
+- `UIDropDownMenu_SetWidth(frame, width, padding)`
+- `UIDropDownMenu_SetButtonWidth(frame, width)`
+- `UIDropDownMenu_SetText(frame, text)`
+- `UIDropDownMenu_GetText(frame)`
+- `UIDropDownMenu_ClearAll(frame)`
+- `UIDropDownMenu_JustifyText(frame, justification)`
+- `UIDropDownMenu_SetAnchor(dropdown, xOffset, yOffset, point, relativeTo, relativePoint)`
+- `UIDropDownMenu_GetCurrentDropDown()`
+- `UIDropDownMenuButton_GetChecked(self)`
+- `UIDropDownMenuButton_GetName(self)`
+- `UIDropDownMenuButton_OpenColorPicker(self, button)`
+- `UIDropDownMenu_DisableButton(level, id)`
+- `UIDropDownMenu_EnableButton(level, id)`
+- `UIDropDownMenu_SetButtonText(level, id, text, colorCode)`
+- `UIDropDownMenu_DisableDropDown(dropDown)`
+- `UIDropDownMenu_EnableDropDown(dropDown)`
+- `UIDropDownMenu_IsEnabled(dropDown)`
+- `UIDropDownMenu_GetValue(id)`
+- `OpenColorPicker(info)`
+- `ColorPicker_GetPreviousValues()`
+
+## UIPanelTemplates.lua
+
+- `SearchBoxTemplate_OnLoad(self)`
+- `SearchBoxTemplate_OnEditFocusLost(self)`
+- `SerachBoxTemplate_OnEditFocusGained(self)`
+- `BagSearch_OnHide(self)`
+- `BagSearch_OnTextChanged(self, userChanged)`
+- `BagSearch_OnChar(self, text)`
+- `BagSearch_OnEditFocusGained(self)`
+- `BagSearch_OnEditFocusLost(self)`
+- `PanelTemplates_Tab_OnClick(self, frame)`
+- `PanelTemplates_SetTab(frame, id)`
+- `PanelTemplates_GetSelectedTab(frame)`
+- `PanelTemplates_UpdateTabs(frame)`
+- `PanelTemplates_GetTabWidth(tab)`
+- `PanelTemplates_TabResize(tab, padding, absoluteSize, minWidth, maxWidth, absoluteTextSize)`
+- `PanelTemplates_SetNumTabs(frame, numTabs)`
+- `PanelTemplates_DisableTab(frame, index)`
+- `PanelTemplates_EnableTab(frame, index)`
+- `PanelTemplates_DeselectTab(tab)`
+- `PanelTemplates_SelectTab(tab)`
+- `PanelTemplates_SetDisabledTabState(tab)`
+- `ScrollFrameTemplate_OnMouseWheel(self, value, scrollBar)`
+- `FauxScrollFrame_Update(frame, numItems, numToDisplay, buttonHeight, button, smallWidth, bigWidth, highlightFrame, smallHig…)`
+- `FauxScrollFrame_OnVerticalScroll(self, value, itemHeight, updateFunction)`
+- `FauxScrollFrame_GetOffset(frame)`
+- `FauxScrollFrame_SetOffset(frame, offset)`
+- `ScrollFrame_OnLoad(self)`
+- `ScrollFrame_OnScrollRangeChanged(self, xrange, yrange)`
+- `ScrollBar_AdjustAnchors(scrollBar, topAdj, bottomAdj, xAdj)`
+- `ScrollingEdit_OnTextChanged(self, scrollFrame)`
+- `ScrollingEdit_OnCursorChanged(self, x, y, w, h)`
+- `ScrollingEdit_OnUpdate(self, elapsed, scrollFrame)`
+- `EditBox_HandleTabbing(self, tabList)`
+- `EditBox_ClearFocus(self)`
+- `EditBox_SetFocus(self)`
+- `EditBox_HighlightText(self)`
+- `EditBox_ClearHighlight(self)`
+- `TruncatedButton_OnEnter(self)`
+- `TruncatedButton_OnLeave(self)`
+- `SquareButton_SetIcon(self, name)`
+- `CapProgressBar_SetNotches(capBar, count)`
+- `CapProgressBar_Update(capBar, cap1Quantity, cap1Limit, cap2Quantity, cap2Limit, totalQuantity, totalLimit, hasNoSharedSta…)`
+- `InputScrollFrame_OnLoad(self)`
+
+## StaticPopup.lua
+
+- `ChatChannelPasswordHandler(self, data)`
+- `StaticPopup_FindVisible(which, data)`
+- `StaticPopup_Resize(dialog, which)`
+- `StaticPopup_Show(which, text_arg1, text_arg2, data)`
+- `StaticPopup_Hide(which, data)`
+- `StaticPopup_OnUpdate(dialog, elapsed)`
+- `StaticPopup_EditBoxOnEnterPressed(self)`
+- `StaticPopup_EditBoxOnEscapePressed(self)`
+- `StaticPopup_EditBoxOnTextChanged(self, userInput)`
+- `StaticPopup_OnShow(self)`
+- `StaticPopup_OnHide(self)`
+- `StaticPopup_OnClick(dialog, index)`
+- `StaticPopup_OnKeyDown(self, key)`
+- `StaticPopup_Visible(which)`
+- `StaticPopup_EscapePressed()`
+- `StaticPopup_SetUpPosition(dialog)`
+- `StaticPopup_SetUpAnchor(dialog, idx)`
+- `StaticPopup_CollapseTable()`
+- `StaticPopupSpecial_Show(frame)`
+- `StaticPopupSpecial_Hide(frame)`
+- `StaticPopupSpecial_Replace(toActivate, toReplace)`
+- `StaticPopup_IsLastDisplayedFrame(frame)`
+- `StaticPopup_OnEvent(self)`
+- `StaticPopup_HideExclusive()`
+
+## ItemRef.lua
+
+- `SetItemRef(link, text, button, chatFrame)`
+- `GetFixedLink(text)`
+- `GetBattlePetAbilityHyperlink(abilityID, maxHealth, power, speed)`
+
+## GameTooltip.lua
+
+- `GameTooltip_UnitColor(unit)`
+- `GameTooltip_SetDefaultAnchor(tooltip, parent)`
+- `GameTooltip_OnLoad(self)`
+- `GameTooltip_OnTooltipAddMoney(self, cost, maxcost)`
+- `SetTooltipMoney(frame, money, type, prefixText, suffixText)`
+- `GameTooltip_ClearMoney(self)`
+- `GameTooltip_ClearStatusBars(self)`
+- `GameTooltip_OnHide(self)`
+- `GameTooltip_OnUpdate(self, elapsed)`
+- `GameTooltip_AddNewbieTip(frame, normalText, r, g, b, newbieText, noNormalText)`
+- `GameTooltip_ShowCompareItem(self, shift)`
+- `GameTooltip_ShowStatusBar(self, min, max, value, text)`
+- `GameTooltip_Hide()`
+- `GameTooltip_HideResetCursor()`
+
+## LootFrame.lua
+
+- `LootFrame_OnLoad(self)`
+- `LootFrame_OnEvent(self, event, ...)`
+- `LootFrame_OnUpdate(self, elapsed)`
+- `LootFrame_UpdateButton(index)`
+- `LootFrame_Update()`
+- `LootFrame_PageDown()`
+- `LootFrame_PageUp()`
+- `LootFrame_Show(self)`
+- `LootFrame_OnShow(self)`
+- `LootFrame_OnHide()`
+- `LootButton_OnClick(self, button)`
+- `LootItem_OnEnter(self)`
+- `GroupLootContainer_OnLoad(self)`
+- `GroupLootContainer_CalcMaxIndex(self)`
+- `GroupLootContainer_AddFrame(self, frame)`
+- `GroupLootContainer_RemoveFrame(self, frame)`
+- `GroupLootContainer_ReplaceFrame(self, oldFrame, newFrame)`
+- `GroupLootContainer_Update(self)`
+- `GroupLootDropDown_OnLoad(self)`
+- `GroupLootDropDown_Initialize()`
+- `GroupLootFrame_OpenNewFrame(id, rollTime)`
+- `GroupLootFrame_EnableLootButton(button)`
+- `GroupLootFrame_DisableLootButton(button)`
+- `GroupLootFrame_OnShow(self)`
+- `GroupLootFrame_OnEvent(self, event, ...)`
+- `GroupLootFrame_OnUpdate(self, elapsed)`
+- `BonusRollFrame_StartBonusRoll(spellID, text, duration, currencyID)`
+- `BonusRollFrame_CloseBonusRoll()`
+- `BonusRollFrame_OnLoad(self)`
+- `BonusRollFrame_OnEvent(self, event, ...)`
+- `BonusRollFrame_OnUpdate(self, elapsed)`
+- `BonusRollFrame_AdvanceLootSpinnerAnim(self)`
+- `BonusRollFrame_OnShow(self)`
+- `BonusRollFrame_OnHide(self)`
+- `BonusRollFrame_FinishedFading(self)`
+- `MissingLootFrame_Show()`
+- `MissingLootFrame_OnHide(self)`
+- `MissingLootItem_OnEnter(self)`
+- `MasterLooterFrame_OnHide(self)`
+- `MasterLooterFrame_Show()`
+- `MasterLooterFrame_UpdatePlayers()`
+- `MasterLooterPlayerFrame_OnClick(self)`
+- `MasterLooterFrame_GiveMasterLoot()`
+
+## LootHistory.lua
+
+- `ToggleLootHistoryFrame()`
+- `LootHistoryFrame_OnLoad(self)`
+- `LootHistoryFrame_OnEvent(self, event, ...)`
+- `LootHistoryFrame_OnHide(self)`
+- `LootHistoryFrame_FullUpdate(self)`
+- `LootHistoryFrame_RecycleAllPlayers(self)`
+- `LootHistoryFrame_GetPlayerFrame(self)`
+- `LootHistoryFrame_UpdatePlayerFrames(self, itemIdx)`
+- `LootHistoryFrame_ToggleRollExpanded(self, rollID)`
+- `LootHistoryFrame_SetRollExpanded(self, rollID, isExpanded)`
+- `LootHistoryFrame_CollapseAll(self)`
+- `LootHistoryFrame_ResetHighlights(self)`
+- `LootHistoryFrame_UpdateItemFrame(self, itemFrame)`
+- `LootHistoryFrame_UpdatePlayerFrame(self, playerFrame)`
+- `LootHistoryFrame_UpdatePlayerRoll(self, itemIdx, playerIdx)`
+- `LootHistoryFrame_ToggleWithRoll(self, requestedRollID, errorTarget)`
+- `LootHistoryFrame_OpenToRoll(self, requestedRollID, errorTarget)`
+- `LootHistoryPlayerFrame_OnClick(self, button)`
+- `LootHistoryDropDown_OnLoad(self)`
+- `LootHistoryDropDown_Initialize(self)`
+- `LootHistoryDropDown_OnClick()`
+- `LootHistoryDropDown_GiveMasterLoot()`
+- `LootHistoryFrameUtil_ShouldDisplayPlayer(itemIdx, playerIdx)`
+
+## RaidFrame.lua
+
+- `RaidParentFrame_OnLoad(self)`
+- `RaidFrame_OnLoad(self)`
+- `RaidFrame_OnShow(self)`
+- `RaidFrame_OnEvent(self, event, ...)`
+- `RaidParentFrame_SetView(tab)`
+- `RaidFrame_Update()`
+- `RaidOptionsFrame_UpdatePartyFrames()`
+- `RaidInfoFrame_Update(scrollToSelected)`
+- `RaidInfoScrollFrame_OnLoad(self)`
+- `RaidInfoInstance_OnMouseDown(self)`
+- `RaidInfoInstance_OnMouseUp(self)`
+- `RaidInfoInstance_OnClick(self)`
+- `RaidInfoInstance_OnEnter(self)`
+- `RaidInfoFrame_UpdateSelectedIndex()`
+- `RaidInfoExtendButton_OnClick(self)`
+- `RaidFrameAllAssistCheckButton_UpdateAvailable(self)`
+- `ClaimRaidFrame(parent)`
+
+## RaidWarning.lua
+
+- `RaidNotice_FadeInit(slotFrame)`
+- `RaidNotice_AddMessage(noticeFrame, textString, colorInfo, displayTime)`
+- `RaidNotice_SetSlot(slotFrame, textString, colorInfo, minHeight, displayTime)`
+- `RaidNotice_OnUpdate(noticeFrame, elapsedTime)`
+- `RaidNotice_Clear(noticeFrame)`
+- `RaidNotice_ClearSlot(slotFrame)`
+- `RaidNotice_UpdateSlot(slotFrame, timings, elapsedTime, hasFading)`
+- `RaidWarningFrame_OnLoad(self)`
+- `RaidWarningFrame_OnEvent(self, event, message)`
+- `RaidBossEmoteFrame_OnLoad(self)`
+- `RaidBossEmoteFrame_OnEvent(self, event, ...)`
+
+## Cooldown.lua
+
+- `CooldownFrame_SetTimer(self, start, duration, enable, charges, maxCharges)`
+
+## OptionsPanelTemplates.lua
+
+- `BlizzardOptionsPanel_Slider_Disable(slider)`
+- `BlizzardOptionsPanel_Slider_Enable(slider)`
+- `BlizzardOptionsPanel_Slider_Refresh(slider)`
+- `BlizzardOptionsPanel_Slider_OnValueChanged(self, value)`
+- `BlizzardOptionsPanel_CheckButton_Disable(checkBox)`
+- `BlizzardOptionsPanel_CheckButton_Enable(checkBox, isWhite)`
+- `BlizzardOptionsPanel_CheckButton_OnClick(checkButton)`
+- `BlizzardOptionsPanel_CheckButton_SetNewValue(checkButton)`
+- `BlizzardOptionsPanel_CheckButton_Refresh(checkButton)`
+- `BlizzardOptionsPanel_DropDown_Refresh(dropDown)`
+- `BlizzardOptionsPanel_SetCVarSafe(cvar, value, event)`
+- `BlizzardOptionsPanel_GetCVarSafe(cvar)`
+- `BlizzardOptionsPanel_GetCVarDefaultSafe(cvar)`
+- `BlizzardOptionsPanel_OkayControl(control)`
+- `BlizzardOptionsPanel_CancelControl(control)`
+- `BlizzardOptionsPanel_DefaultControl(control)`
+- `BlizzardOptionsPanel_RefreshControl(control)`
+- `BlizzardOptionsPanel_Okay(self)`
+- `BlizzardOptionsPanel_Cancel(self)`
+- `BlizzardOptionsPanel_Default(self)`
+- `BlizzardOptionsPanel_Refresh(self)`
+- `BlizzardOptionsPanel_OnLoad(frame, okay, cancel, default, refresh)`
+- `BlizzardOptionsPanel_OnEvent(frame, event, ...)`
+- `BlizzardOptionsPanel_RegisterControl(control, parentFrame)`
+- `BlizzardOptionsPanel_SetupControl(control)`
+- `BlizzardOptionsPanel_SetupDependentControl(dependency, control)`
+
+## HybridScrollFrame.lua
+
+- `HybridScrollFrame_OnLoad(self)`
+- `HybridScrollFrameScrollUp_OnLoad(self)`
+- `HybridScrollFrameScrollDown_OnLoad(self)`
+- `HybridScrollFrame_OnValueChanged(self, value)`
+- `HybridScrollFrame_UpdateButtonStates(self, currValue)`
+- `HybridScrollFrame_OnMouseWheel(self, delta, stepSize)`
+- `HybridScrollFrameScrollButton_OnUpdate(self, elapsed)`
+- `HybridScrollFrameScrollButton_OnClick(self, button, down)`
+- `HybridScrollFrame_Update(self, totalHeight, displayedHeight)`
+- `HybridScrollFrame_GetOffset(self)`
+- `HybridScrollFrameScrollChild_OnLoad(self)`
+- `HybridScrollFrame_ExpandButton(self, offset, height)`
+- `HybridScrollFrame_CollapseButton(self)`
+- `HybridScrollFrame_SetOffset(self, offset)`
+- `HybridScrollFrame_CreateButtons(self, buttonTemplate, initialOffsetX, initialOffsetY, initialPoint, initialRelative, offsetX, offse…)`
+
+## UIParent.lua
+
+- `SetUIPanelAttribute(frame, name, value)`
+- `UIParent_OnLoad(self)`
+- `UIParentLoadAddOn(name)`
+- `AuctionFrame_LoadUI()`
+- `BattlefieldMinimap_LoadUI()`
+- `ClassTrainerFrame_LoadUI()`
+- `CombatLog_LoadUI()`
+- `GuildBankFrame_LoadUI()`
+- `InspectFrame_LoadUI()`
+- `KeyBindingFrame_LoadUI()`
+- `MacroFrame_LoadUI()`
+- `MacroFrame_SaveMacro()`
+- `RaidFrame_LoadUI()`
+- `TalentFrame_LoadUI()`
+- `TradeSkillFrame_LoadUI()`
+- `GMSurveyFrame_LoadUI()`
+- `ItemSocketingFrame_LoadUI()`
+- `BarberShopFrame_LoadUI()`
+- `AchievementFrame_LoadUI()`
+- `TimeManager_LoadUI()`
+- `TokenFrame_LoadUI()`
+- `GlyphFrame_LoadUI()`
+- `Calendar_LoadUI()`
+- `Reforging_LoadUI()`
+- `ItemAlteration_LoadUI()`
+- `VoidStorage_LoadUI()`
+- `ArchaeologyFrame_LoadUI()`
+- `GMChatFrame_LoadUI(...)`
+- `Arena_LoadUI()`
+- `GuildFrame_LoadUI()`
+- `LookingForGuildFrame_LoadUI()`
+- `EncounterJournal_LoadUI()`
+- `PetJournal_LoadUI()`
+- `BlackMarket_LoadUI()`
+- `ItemUpgrade_LoadUI()`
+- `PVP_LoadUI()`
+- `QuestChoice_LoadUI()`
+- `Store_LoadUI()`
+- `ShowMacroFrame()`
+- `InspectAchievements(unit)`
+- `ToggleAchievementFrame(stats)`
+- `ToggleTalentFrame()`
+- `ToggleGlyphFrame()`
+- `OpenGlyphFrame()`
+- `ToggleBattlefieldMinimap()`
+- `ToggleTimeManager()`
+- `ToggleCalendar()`
+- `ToggleGuildFrame()`
+- `ToggleGuildFinder()`
+- `ToggleLFDParentFrame()`
+- `ToggleHelpFrame()`
+- `ToggleRaidFrame()`
+- `ToggleRaidBrowser()`
+- `ToggleEncounterJournal()`
+- `TogglePetJournal(whichFrame)`
+- `TogglePVPUI()`
+- `ToggleStoreUI()`
+- `InspectUnit(unit)`
+- `UIParent_OnEvent(self, event, ...)`
+- `UpdateMenuBarTop()`
+- `UIParent_ManageFramePosition(index, value, yOffsetFrames, xOffsetFrames, hasBottomLeft, hasBottomRight, hasPetBar)`
+- `UIParent_ManageFramePositions()`
+- `ToggleFrame(frame)`
+- `ShowUIPanel(frame, force)`
+- `HideUIPanel(frame, skipSetPoint)`
+- `HideParentPanel(self)`
+- `GetUIPanel(key)`
+- `GetUIPanelWidth(frame)`
+- `GetUIPanelHeight(frame)`
+- `GetMaxUIPanelsWidth()`
+- `ClampUIPanelY(frame, yOffset)`
+- `CanShowRightUIPanel(frame)`
+- `CanShowCenterUIPanel(frame)`
+- `CanShowUIPanels(leftFrame, centerFrame, rightFrame)`
+- `CanOpenPanels()`
+- `CloseChildWindows()`
+- `CloseSpecialWindows()`
+- `CloseWindows(ignoreCenter, frameToIgnore)`
+- `CloseAllWindows_WithExceptions()`
+- `CloseAllWindows(ignoreCenter)`
+- `CloseMenus()`
+- `UpdateUIPanelPositions(currentFrame)`
+- `IsOptionFrameOpen()`
+- `LowerFrameLevel(frame)`
+- `RaiseFrameLevel(frame)`
+- `PassClickToParent(self, ...)`
+- `ValidateFramePosition(frame, offscreenPadding, returnOffscreen)`
+- `SecondsToTime(seconds, noSeconds, notAbbreviated, maxCount, roundUp)`
+- `SecondsToTimeAbbrev(seconds)`
+- `RecentTimeDate(year, month, day, hour)`
+- `UIFrameFade(frame, fadeInfo)`
+- `UIFrameFadeIn(frame, timeToFade, startAlpha, endAlpha)`
+- `UIFrameFadeOut(frame, timeToFade, startAlpha, endAlpha)`
+- `UIFrameFadeRemoveFrame(frame)`
+- `UIFrameFade_OnUpdate(self, elapsed)`
+- `UIFrameIsFading(frame)`
+- `UIFrameFlash(frame, fadeInTime, fadeOutTime, flashDuration, showWhenDone, flashInHoldTime, flashOutHoldTime, syn…)`
+- `UIFrameFlash_OnUpdate(self, elapsed)`
+- `UIFrameIsFlashing(frame)`
+- `UIFrameFlashStop(frame)`
+- `SetButtonPulse(button, duration, pulseRate)`
+- `ButtonPulse_OnUpdate(elapsed)`
+- `ButtonPulse_StopPulse(button)`
+- `UIDoFramesIntersect(frame1, frame2)`
+- `BuildListString(...)`
+- `BuildColoredListString(...)`
+- `BuildNewLineListString(...)`
+- `BuildMultilineTooltip(globalStringName, tooltip, r, g, b)`
+- `MouseIsOver(region, topOffset, bottomOffset, leftOffset, rightOffset)`
+- `getglobal(varr)`
+- `setglobal(varr,value)`
+- `SetDesaturation(texture, desaturation)`
+- `GetMaterialTextColors(material)`
+- `ToggleGameMenu()`
+- `GetScreenHeightScale()`
+- `GetScreenWidthScale()`
+- `ShowInspectCursor()`
+- `CursorUpdate(self)`
+- `CursorOnUpdate(self)`
+- `AnimateTexCoords(texture, textureWidth, textureHeight, frameWidth, frameHeight, numFrames, elapsed, throttle)`
+- `GetBindingText(name, prefix, returnAbbr)`
+- `GetBindingFromClick(input)`
+- `RealPartyIsFull()`
+- `CanGroupInvite()`
+- `InviteToGroup(name)`
+- `UnitHasMana(unit)`
+- `RaiseFrameLevelByTwo(frame)`
+- `ShowResurrectRequest(offerer)`
+- `RefreshAuras(frame, unit, numAuras, suffix, checkCVar, showBuffs)`
+- `RefreshBuffs(frame, unit, numBuffs, suffix, checkCVar)`
+- `RefreshDebuffs(frame, unit, numDebuffs, suffix, checkCVar)`
+- `GetQuestDifficultyColor(level)`
+- `GetRelativeDifficultyColor(unitLevel, challengeLevel)`
+- `ConvertRGBtoColorString(color)`
+- `GetDungeonNameWithDifficulty(name, difficultyName)`
+- `AnimatedShine_Start(shine, r, g, b)`
+- `AnimatedShine_Stop(shine)`
+- `AnimatedShine_OnUpdate(elapsed)`
+- `AutoCastShine_OnLoad(self)`
+- `AutoCastShine_AutoCastStart(button, r, g, b)`
+- `AutoCastShine_AutoCastStop(button)`
+- `AutoCastShine_OnUpdate(self, elapsed)`
+- `ConsolePrint(...)`
+- `GetTexCoordsByGrid(xOffset, yOffset, textureWidth, textureHeight, gridWidth, gridHeight)`
+- `LFD_IsEmpowered()`
+- `RaidBrowser_IsEmpowered()`
+- `GetLFGMode(category, lfgID)`
+- `IsLFGModeActive(category)`
+- `BetterDate(formatString, timeVal)`
+- `GMError(...)`
+- `SetLargeGuildTabardTextures(unit, emblemTexture, backgroundTexture, borderTexture, tabardData)`
+- `SetSmallGuildTabardTextures(unit, emblemTexture, backgroundTexture, borderTexture, tabardData)`
+- `SetDoubleGuildTabardTextures(unit, leftEmblemTexture, rightEmblemTexture, backgroundTexture, borderTexture, tabardData)`
+- `SetGuildTabardTextures(emblemSize, columns, offset, unit, emblemTexture, backgroundTexture, borderTexture, tabardData)`
+- `GetDisplayedAllyFrames()`
+- `ReverseQuestObjective(text, objectiveType)`
+- `TrialAccountCapReached_Inform(capType)`
+- `AbbreviateLargeNumbers(value)`
+- `BreakUpLargeNumbers(value)`
+- `GetTimeStringFromSeconds(timeAmount, hasMS, dropZeroHours)`
+- `ConfirmOrLeaveLFGParty()`
+- `ConfirmOrLeaveBattlefield()`
+- `PrintLootSpecialization()`
+- `GetSmoothProgressChange(value, displayedValue, range, elapsed, minPerSecond, maxPerSecond)`
+- `RGBToColorCode(r, g, b)`
+- `RGBTableToColorCode(rgbTable)`
+
+## UnitPopup.lua
+
+- `UnitPopup_ShowMenu(dropdownMenu, which, unit, name, userData)`
+- `UnitPopup_HideButtons()`
+- `UnitPopup_OnUpdate(elapsed)`
+- `UnitPopup_OnClick(self)`
+
+## Blizzard_RaidUI.lua
+
+- `RaidClassButton_OnLoad(self)`
+- `RaidClassButton_Update()`
+- `RaidClassButton_OnEnter(self)`
+- `RaidGroupFrame_OnLoad()`
+- `RaidGroupFrame_OnHide()`
+- `RaidGroupFrame_OnEvent(self, event, ...)`
+- `RaidGroup_ResetSlotButtons()`
+- `RaidGroupFrame_Update()`
+- `RaidGroupFrame_UpdateLevel(id)`
+- `RaidGroupFrame_UpdateHealth(id)`
+- `RaidGroupFrame_OnUpdate(elapsed)`
+- `RaidGroupFrame_ReadyCheckFinished()`
+- `RaidGroupButton_ShowMenu(self)`
+- `RaidGroupButton_OnLoad(self)`
+- `RaidGroupButton_OnDragStart(raidButton)`
+- `RaidGroupButton_OnDragStop(raidButton)`
+- `RaidGroupButton_OnEnter(raidbutton)`
+- `RaidFrameDropDown_Initialize(self)`
+- `RaidButton_OnClick(self, button)`
+- `RaidPullout_OnEvent(self, event, ...)`
+- `RaidPullout_ReadyCheckFinished(pulloutFrame)`
+- `RaidPullout_ReadyCheckFinishFunc(pulloutButton)`
+- `RaidPullout_GeneratePulloutFrame(fileName, class)`
+- `RaidPullout_UpdateTarget(pullOutFrame, pullOutButton, unit, which)`
+- `RaidPullout_OnUpdate(self, elapsed)`
+- `RaidPullout_Update(pullOutFrame)`
+- `RaidPulloutButton_OnEvent(self, event, ...)`
+- `RaidPulloutButton_UpdateSwapFrames(self, unit)`
+- `RaidPulloutButton_UpdateDead(button, isDead, class)`
+- `RaidPulloutButton_UpdateVoice(pullOutButton)`
+- `RaidPulloutButton_ShowMenu(self)`
+- `RaidPulloutButton_OnLoad(self)`
+- `RaidPulloutButton_OnDragStart(frame)`
+- `RaidPulloutStopMoving(frame)`
+- `RaidPullout_SaveFrames(pullOutFrame)`
+- `RaidPullout_RenewFrames()`
+- `RaidPullout_MatchName(name)`
+- `RaidPullout_GetFrame(filterID)`
+- `RaidPulloutDropDown_OnLoad(self)`
+- `RaidPulloutDropDown_Initialize()`
+
+## ChatFrame.lua
+
+- `Chat_GetChatCategory(chatType)`
+- `QueryCastSequence(sequence)`
+- `GetRandomArgument(...)`
+- `IsSecureCmd(command)`
+- `SecureCmdItemParse(item)`
+- `SecureCmdUseItem(name, bag, slot, target)`
+- `ChatFrame_SetupListProxyTable(list)`
+- `ChatFrame_ImportListToHash(list, hash)`
+- `ChatFrame_ImportEmoteTokensToHash()`
+- `ChatFrame_ImportAllListsToHash()`
+- `ChatFrame_OnLoad(self)`
+- `ChatFrame_RegisterForMessages(self, ...)`
+- `ChatFrame_RegisterForChannels(self, ...)`
+- `ChatFrame_AddMessageGroup(chatFrame, group)`
+- `ChatFrame_AddSingleMessageType(chatFrame, messageType)`
+- `ChatFrame_RemoveMessageGroup(chatFrame, group)`
+- `ChatFrame_RemoveAllMessageGroups(chatFrame)`
+- `ChatFrame_AddChannel(chatFrame, channel)`
+- `ChatFrame_RemoveChannel(chatFrame, channel)`
+- `ChatFrame_RemoveAllChannels(chatFrame)`
+- `ChatFrame_AddPrivateMessageTarget(chatFrame, chatTarget)`
+- `ChatFrame_RemovePrivateMessageTarget(chatFrame, chatTarget)`
+- `ChatFrame_ExcludePrivateMessageTarget(chatFrame, chatTarget)`
+- `ChatFrame_RemoveExcludePrivateMessageTarget(chatFrame, chatTarget)`
+- `ChatFrame_ReceiveAllPrivateMessages(chatFrame)`
+- `ChatFrame_AddBNConversationTarget(chatFrame, chatTarget)`
+- `ChatFrame_RemoveBNConversationTarget(chatFrame, chatTarget)`
+- `ChatFrame_ExcludeBNConversationTarget(chatFrame, chatTarget)`
+- `ChatFrame_RemoveExcludeBNConversationTarget(chatFrame, chatTarget)`
+- `ChatFrame_ReceiveAllBNConversations(chatFrame)`
+- `ChatFrame_OnEvent(self, event, ...)`
+- `ChatFrame_ConfigEventHandler(self, event, ...)`
+- `ChatFrame_SystemEventHandler(self, event, ...)`
+- `GetColoredName(event, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12)`
+- `RemoveExtraSpaces(str)`
+- `ChatFrame_DisplayGMOTD(frame, gmotd)`
+- `ChatFrame_GetMobileEmbeddedTexture(r, g, b)`
+- `ChatFrame_MessageEventHandler(self, event, ...)`
+- `ChatFrame_AddMessageEventFilter(event, filter)`
+- `ChatFrame_RemoveMessageEventFilter(event, filter)`
+- `ChatFrame_GetMessageEventFilters(event)`
+- `ChatFrame_OnUpdate(self, elapsedSec)`
+- `ChatFrame_OnHyperlinkShow(self, link, text, button)`
+- `ChatFrame_OnMouseWheel(value)`
+- `ChatFrame_OpenChat(text, chatFrame)`
+- `ChatFrame_ScrollToBottom()`
+- `ChatFrame_ScrollUp()`
+- `ChatFrame_ScrollDown()`
+- `MessageFrameScrollButton_OnLoad(self)`
+- `MessageFrameScrollButton_OnUpdate(self, elapsed)`
+- `ChatFrame_OpenMenu()`
+- `ChatFrameMenu_UpdateAnchorPoint()`
+- `ChatFrame_SendTell(name, chatFrame)`
+- `ChatFrame_SendSmartTell(name, chatFrame)`
+- `ChatFrame_ReplyTell(chatFrame)`
+- `ChatFrame_ReplyTell2(chatFrame)`
+- `ChatFrame_DisplayStartupText(frame)`
+- `ChatFrame_DisplayHelpText(frame)`
+- `ChatFrame_DisplayMacroHelpText(frame)`
+- `ChatFrame_DisplayChatHelp(frame)`
+- `ChatFrame_DisplayGuildHelp(frame)`
+- `ChatFrame_DisplayGameTime(frame)`
+- `ChatFrame_TimeBreakDown(time)`
+- `ChatFrame_DisplayTimePlayed(self, totalTime, levelTime)`
+- `ChatFrame_ChatPageUp()`
+- `ChatFrame_ChatPageDown()`
+- `ChatFrame_DisplayUsageError(messageTag)`
+- `ChatFrame_DisplaySystemMessageInPrimary(messageTag)`
+- `ChatEdit_OnLoad(self)`
+- `ChatEdit_OnEvent(self, event, ...)`
+- `ChatEdit_OnUpdate(self, elapsedSec)`
+- `ChatEdit_OnShow(self)`
+- `ChatEdit_ResetChatType(self)`
+- `ChatEdit_OnHide(self)`
+- `ChatEdit_OnEditFocusGained(self)`
+- `ChatEdit_OnEditFocusLost(self)`
+- `ChatEdit_ActivateChat(editBox)`
+- `ChatEdit_DeactivateChat(editBox)`
+- `ChatEdit_ChooseBoxForSend(preferredChatFrame)`
+- `ChatEdit_SetLastActiveWindow(editBox)`
+- `ChatEdit_GetActiveWindow()`
+- `ChatEdit_GetLastActiveWindow()`
+- `ChatEdit_FocusActiveWindow()`
+- `ChatEdit_InsertLink(text)`
+- `ChatEdit_GetLastTellTarget()`
+- `ChatEdit_SetLastTellTarget(target, chatType)`
+- `ChatEdit_GetNextTellTarget(target, chatType)`
+- `ChatEdit_GetLastToldTarget()`
+- `ChatEdit_SetLastToldTarget(name, chatType)`
+- `ChatEdit_UpdateHeader(editBox)`
+- `ChatEdit_AddHistory(editBox)`
+- `ChatEdit_SendText(editBox, addHistory)`
+- `ChatEdit_OnEnterPressed(self)`
+- `ChatEdit_ClearChat(editBox)`
+- `ChatEdit_OnEscapePressed(editBox)`
+- `ChatEdit_ResetChatTypeToSticky(editBox)`
+- `ChatEdit_OnSpacePressed(self)`
+- `ChatEdit_CustomTabPressed(self)`
+- `ChatEdit_SecureTabPressed(self)`
+- `ChatEdit_OnTabPressed(self)`
+- `ChatEdit_OnTextChanged(self, userInput)`
+- `escapePatternSymbols(text)`
+- `ChatEdit_OnChar(self)`
+- `ChatEdit_OnTextSet(self)`
+- `ChatEdit_LanguageShow()`
+- `ChatEdit_OnInputLanguageChanged(self)`
+- `ChatEdit_HandleChatType(editBox, msg, command, send)`
+- `ChatEdit_ParseText(editBox, send, parseIfNoSpaces)`
+- `SubstituteChatMessageBeforeSend(msg)`
+- `ChatEdit_ExtractTellTarget(editBox, msg, chatType)`
+- `ChatEdit_ExtractChannel(editBox, msg)`
+- `ChatEdit_ExtractBNConversation(editBox, msg)`
+- `ChatMenu_SetChatType(chatFrame, type)`
+- `ChatMenu_Say(self)`
+- `ChatMenu_Party(self)`
+- `ChatMenu_Raid(self)`
+- `ChatMenu_InstanceChat(self)`
+- `ChatMenu_Guild(self)`
+- `ChatMenu_Yell(self)`
+- `ChatMenu_Whisper(self)`
+- `ChatMenu_Emote(self)`
+- `ChatMenu_Reply(self)`
+- `ChatMenu_VoiceMacro(self)`
+- `ChatMenu_OnLoad(self)`
+- `ChatMenu_OnShow(self)`
+- `EmoteMenu_Click(self)`
+- `TextEmoteSort(token1, token2)`
+- `OnMenuLoad(self,list,func)`
+- `EmoteMenu_OnLoad(self)`
+- `LanguageMenu_OnLoad(self)`
+- `VoiceMacroMenu_Click(self)`
+- `VoiceMacroMenu_OnLoad(self)`
+- `LanguageMenu_OnEvent(self, event, ...)`
+- `LanguageMenu_LoadLanguages(self)`
+- `LanguageMenu_Click(self)`
+- `ChatFrame_ActivateCombatMessages(chatFrame)`
+- `ChatChannelDropDown_Show(chatFrame, chatType, chatTarget, chatName)`
+- `ChatChannelDropDown_Initialize()`
+- `ChatChannelDropDown_InviteToConversation(self, chatType, chatTarget)`
+- `ChatChannelDropDown_LeaveConversation(self, chatType, chatTarget)`
+- `ChatChannelDropDown_PopOutChat(self, chatType, chatTarget)`
+- `Chat_GetChannelShortcutName(index)`
+- `ChatChannelDropDown_PopInChat(self, chatType, chatTarget)`
+- `Chat_GetColoredChatName(chatType, chatTarget)`
+
+## MoneyFrame.lua
+
+- `MoneyFrame_OnLoad(self)`
+- `SmallMoneyFrame_OnLoad(self, moneyType)`
+- `MoneyFrame_OnEvent(self, event, ...)`
+- `MoneyFrame_OnEnter(moneyFrame)`
+- `MoneyFrame_OnLeave(moneyFrame)`
+- `MoneyFrame_SetType(self, type)`
+- `MoneyFrame_SetMaxDisplayWidth(moneyFrame, width)`
+- `MoneyFrame_UpdateMoney(moneyFrame)`
+- `MoneyFrame_Update(frameName, money)`
+- `RefreshMoneyFrame(frameName, money, small, collapse, showSmallerCoins)`
+- `SetMoneyFrameColor(frameName, color)`
+- `AltCurrencyFrame_Update(frameName, texture, cost)`
+- `GetDenominationsFromCopper(money)`
+- `GetMoneyString(money)`
