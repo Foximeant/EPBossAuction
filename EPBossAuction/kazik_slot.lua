@@ -135,7 +135,7 @@ function slot:CreateWindow()
     self.status = MakeText(frame, "Сделайте ставку и испытайте удачу.", 12, 0, -126, 430, 24)
     self.payoutText = MakeText(frame, "ТРИ ОДИНАКОВЫХ СИМВОЛА = ВЫПЛАТА", 11, 0, -153, 430, 20)
 
-    MakeButton(frame, "КРУТИТЬ", 150, 34, 0, -116, function()
+    self.spinButton = MakeButton(frame, "КРУТИТЬ", 150, 34, 0, -116, function()
         self:OnSpin()
     end)
 
@@ -150,14 +150,7 @@ function slot:CreateWindow()
     return frame
 end
 
-function slot:OnSpin()
-    local bet = tonumber(self.betInput and self.betInput:GetText())
-    local result, err = self:Spin(bet)
-    if not result then
-        self.status:SetText("|cffff5555"..tostring(err).."|r")
-        return
-    end
-
+function slot:FinishSpin(result)
     for i = 1, 3 do
         self.reelLabels[i]:SetText(result.reels[i].label)
     end
@@ -168,7 +161,46 @@ function slot:OnSpin()
         self.status:SetText("|cffff7777Сегодня банк Илну улыбается.|r")
     end
     self.payoutText:SetText("Ставка: "..result.bet.." МК   |   Выплата: "..result.payout.." МК")
+    if self.spinButton then self.spinButton:Enable() end
+    if self.frame then self.frame:SetScript("OnUpdate", nil) end
+    self.isSpinning = false
     auction:Debug("Kazik slot demo: bet="..result.bet..", payout="..result.payout)
+end
+
+function slot:OnSpin()
+    if self.isSpinning then return end
+    local bet = tonumber(self.betInput and self.betInput:GetText())
+    local result, err = self:Spin(bet)
+    if not result then
+        self.status:SetText("|cffff5555"..tostring(err).."|r")
+        return
+    end
+
+    self.isSpinning = true
+    self.pendingResult = result
+    self.animationElapsed = 0
+    self.animationTicks = 0
+    if self.spinButton then self.spinButton:Disable() end
+    self.status:SetText("|cffffd700Барабаны вращаются...|r")
+
+    -- Короткая локальная анимация. Итог уже рассчитан один раз и не
+    -- меняется во время прокрутки.
+    self.frame:SetScript("OnUpdate", function(frame, elapsed)
+        self.animationElapsed = self.animationElapsed + elapsed
+        if self.animationElapsed < 0.07 then return end
+        self.animationElapsed = self.animationElapsed - 0.07
+        self.animationTicks = self.animationTicks + 1
+
+        for i = 1, 3 do
+            local symbol = RollSymbol()
+            self.reelLabels[i]:SetText(symbol.label)
+        end
+
+        if self.animationTicks >= 18 then
+            self:FinishSpin(self.pendingResult)
+            self.pendingResult = nil
+        end
+    end)
 end
 
 function slot:Toggle()
