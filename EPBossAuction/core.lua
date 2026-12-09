@@ -1073,6 +1073,7 @@ function auction:SaveData(force)
     db.minimapPos = self.minimapButtonPosition
     db.bidsLocked = self.bidsLocked
     db.offspecMultiplier = nil   -- устаревший ключ
+    if self.kazik then self.kazik:Save() end
     self:SaveSettings()
     self.dataDirty = false
     self.lastSaveTime = GetTime()
