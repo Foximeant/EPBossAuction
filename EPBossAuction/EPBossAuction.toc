@@ -9,6 +9,8 @@
 core.lua
 changelog.lua
 theme.lua
+kazik_core.lua
+kazik_bank.lua
 kazik_slot.lua
 epgp.lua
 comm.lua
