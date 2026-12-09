@@ -80,7 +80,7 @@ function wallet:Refresh()
     end
     self.ledgerLines = {}
 
-    local entries = bank:GetLedger(8)
+    local entries = bank:GetLedger(5)
     if #entries == 0 then
         self.ledgerEmpty:Show()
     else
@@ -191,7 +191,6 @@ function wallet:CreateWindow()
 
     self.targetInput = MakeInput(self.adminPanel, 190, 24, -112, 28, false, 96)
     self.targetInput:SetText("")
-    self.targetInput:SetPoint("CENTER", self.adminPanel, "CENTER", -112, 28)
     self.targetInput:SetTextInsets(6, 6, 0, 0)
 
     self.amountInput = MakeInput(self.adminPanel, 100, 24, 48, 28, true, 10)
