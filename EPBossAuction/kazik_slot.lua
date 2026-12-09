@@ -208,12 +208,8 @@ function slot:Toggle()
     if frame:IsShown() then frame:Hide() else frame:Show() end
 end
 
--- Скрытый вход: команда не добавляет кнопку в меню EPBossAuction.
-SLASH_EPBAKAZIK1 = "/epbakazik"
-SLASH_EPBAKAZIK2 = "/kazik"
-SlashCmdList.EPBAKAZIK = function()
-    slot:Toggle()
-end
+-- Официального входа пока нет. Окно доступно только внутреннему
+-- коду казино; способ открытия будет добавлен отдельным обновлением.
 
 -- Не используем глобальный math.randomseed повторно: не вмешиваемся
 -- в генераторы случайных чисел других модулей/аддонов.
