@@ -16,13 +16,13 @@ kazik.name = "The Silver Fang"
 kazik.version = 1
 kazik.initialized = false
 
--- Полное имя персонажа-владельца в формате "Имя@ИгровойМир".
--- Оставлено пустым до настройки персонажа Илну.
--- Пока значение пустое, банковские операции заблокированы.
+-- Персонажи хозяйки казино. Оба имеют административные полномочия.
+-- Формат: "Имя@ИгровойМир". Сверяется с UnitName("player") и GetRealmName().
 kazik.config = kazik.config or {}
-if type(kazik.config.owner) ~= "string" then
-    kazik.config.owner = ""
-end
+kazik.config.owners = {
+    "Микелина@Sirus x5",
+    "Илнуэль@Sirus x5",
+}
 
 function kazik:GetPlayerKey(unit)
     unit = unit or "player"
@@ -45,14 +45,20 @@ function kazik:NormalizePlayerKey(value)
 end
 
 function kazik:IsOwner()
-    local owner = self:NormalizePlayerKey(self.config.owner)
     local player = self:GetPlayerKey("player")
-    return owner ~= nil and player ~= nil and owner == player
+    if not player or type(self.config.owners) ~= "table" then return false end
+
+    for _, ownerName in ipairs(self.config.owners) do
+        local owner = self:NormalizePlayerKey(ownerName)
+        if owner and owner == player then return true end
+    end
+    return false
 end
 
 function kazik:IsReady()
     return self.initialized == true
-        and self:NormalizePlayerKey(self.config.owner) ~= nil
+        and type(self.config.owners) == "table"
+        and #self.config.owners > 0
 end
 
 function kazik:Initialize()
