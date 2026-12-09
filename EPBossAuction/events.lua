@@ -49,6 +49,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         -- (первый запуск или после смены схемы) даёт пустые таблицы — отдельной
         -- ветки "нет данных" нет.
         local db = auction:GetDB()
+        if auction.kazik then auction.kazik:Initialize() end
         local savedCount = 0
         if type(db.bids) == "table" then
             for bossName, bossBids in pairs(db.bids) do
