@@ -227,8 +227,8 @@ function wallet:CreateWindow()
         9, 0, -410, 460, 20)
 
     self.message = MakeText(frame, "", 9, 0, -465, 470, 20)
-    MakeText(frame, "|cff71899aМК: внутренняя игровая валюта, не золото и не EPGP.|r",
-        8, 0, -492, 470, 16)
+    MakeText(frame, "|cffffcc66ТЕСТОВЫЙ РЕЖИМ: МК условны и не имеют реальной ценности.|r\nБаланс и операции локальные, не влияют на игровые ресурсы и не дают реального выигрыша или потери.",
+        8, 0, -488, 470, 26)
 
     self.frame = frame
     table.insert(UISpecialFrames, "EPBAKazikWalletFrame")
