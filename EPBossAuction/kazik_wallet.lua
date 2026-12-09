@@ -58,7 +58,7 @@ end
 local function AddLedgerLine(parent, y, entry)
     local sign = entry.delta >= 0 and "+" or ""
     local color = entry.delta >= 0 and "|cff7fd6a5" or "|cffff8585"
-    local when = entry.time and entry.time > 0 and date("%d.%m %H:%M", entry.time) or "--"
+    local when = entry.time and entry.time > 0 and date and date("%d.%m %H:%M", entry.time) or "--"
     local line = MakeText(parent,
         when .. "  " .. tostring(entry.player) .. "  " ..
         color .. sign .. FormatAmount(entry.delta) .. "|r  " ..
@@ -96,8 +96,13 @@ function wallet:Refresh()
         local stats = bank:GetStats()
         self.treasury:SetText("В обороте: " .. FormatAmount(stats.totalSupply) .. " · счетов: " .. tostring(stats.accounts))
     end
-    self.adminPanel:SetShown(owner)
-    self.ownerNotice:SetShown(not owner)
+    if owner then
+        self.adminPanel:Show()
+        self.ownerNotice:Hide()
+    else
+        self.adminPanel:Hide()
+        self.ownerNotice:Show()
+    end
 end
 
 function wallet:AdminAction(operation)
