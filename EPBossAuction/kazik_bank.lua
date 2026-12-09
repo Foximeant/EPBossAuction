@@ -78,6 +78,18 @@ function bank:GetMyBalance()
     return self:GetBalance(kazik:GetPlayerKey("player"))
 end
 
+function bank:GetStats()
+    local total, accounts = 0, 0
+    if not self.data then return { totalSupply = 0, accounts = 0 } end
+    for _, balance in pairs(self.data.balances) do
+        if type(balance) == "number" and balance > 0 then
+            total = total + balance
+            accounts = accounts + 1
+        end
+    end
+    return { totalSupply = total, accounts = accounts }
+end
+
 function bank:GetLedger(limit)
     local result = {}
     if not self.data then return result end
