@@ -92,6 +92,10 @@ function wallet:Refresh()
     end
 
     local owner = bank:CanManage()
+    if owner and self.treasury then
+        local stats = bank:GetStats()
+        self.treasury:SetText("В обороте: " .. FormatAmount(stats.totalSupply) .. " · счетов: " .. tostring(stats.accounts))
+    end
     self.adminPanel:SetShown(owner)
     self.ownerNotice:SetShown(not owner)
 end
@@ -187,7 +191,8 @@ function wallet:CreateWindow()
     })
     self.adminPanel:SetBackdropColor(0.045, 0.065, 0.09, 1)
     self.adminPanel:SetBackdropBorderColor(0.28, 0.43, 0.55, 1)
-    MakeText(self.adminPanel, "|cffc8dce8КАССА ХОЗЯЙКИ|r", 10, 0, -8, 430, 18)
+    MakeText(self.adminPanel, "|cffc8dce8КАССА ХОЗЯЙКИ|r", 10, -145, -8, 150, 18)
+    self.treasury = MakeText(self.adminPanel, "В обороте: 0 МК", 9, 125, -8, 250, 18)
 
     self.targetInput = MakeInput(self.adminPanel, 190, 24, -112, 28, false, 96)
     self.targetInput:SetText("")
