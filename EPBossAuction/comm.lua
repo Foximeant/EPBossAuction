@@ -24,11 +24,9 @@ local auction = EPBossAuction
 --   LM_RESPONSE     игрок <- ЛМ           ответ на LM_REQUEST
 --   HELLO           ЛМ <- игрок           "пришли мне данные по боссу X"
 --   HELLO_ACK       игрок <- ЛМ           подтверждение получения HELLO
---   CHECK_VERSION   ЛМ <- игрок           "какие у тебя версии данных?"
---   VERSIONS        игрок <- ЛМ           ответ на CHECK_VERSION
 --   BID             ЛМ <- игрок           игрок делает/снимает ставку
 --   BIDOK           игрок <- ЛМ           подтверждение принятой ставки
---   SYNC            рейд <- ЛМ            полные данные по предмету + версия
+--   SYNC / SYNC2    рейд <- ЛМ            полные данные по предмету (ЛМ — источник истины, клиенты принимают их безусловно)
 --   SYNC_COMPLETE   рейд/игрок <- ЛМ      "синхронизация завершена"
 --   LOCK            рейд <- ЛМ            блокировка/разблокировка ставок
 --   LOCKED          игрок <- ЛМ           "ставки сейчас заблокированы"
@@ -436,7 +434,7 @@ function auction:SyncAllToRaid()
     for bossName, bossBids in pairs(self.bids) do
         for itemID, bidsForItem in pairs(bossBids) do
             if #bidsForItem > 0 then
-                self:SendSyncImmediate(bossName, itemID, 2, true)
+                self:SendSyncImmediate(bossName, itemID, 2)
                 syncCount = syncCount + 1
             end
         end
@@ -482,10 +480,9 @@ function auction:FlushSyncQueue()
 end
 
 -- Немедленно (без debounce) рассылает SYNC по одному предмету в RAID:
--- увеличивает dataVersion, собирает все ставки в строку вида
--- "игрок:сумма:офф-спек,...". Не сохраняет данные сама — это на таймере
--- автосейва (см. core.lua InitAutoSave).
-function auction:SendSyncImmediate(bossName, itemID, prio, noBump)
+-- собирает все ставки в строку вида "игрок:сумма[*],...". Не сохраняет данные
+-- сама — это на таймере автосейва (см. core.lua InitAutoSave).
+function auction:SendSyncImmediate(bossName, itemID, prio)
     if not bossName or not itemID then return end
     local bidsForItem = self.bids[bossName] and self.bids[bossName][itemID]
     if not bidsForItem then 
@@ -495,24 +492,25 @@ function auction:SendSyncImmediate(bossName, itemID, prio, noBump)
     -- Текст собирается в момент реальной отправки (см. auction:Send), поэтому
     -- в рейд всегда уходит самое свежее состояние предмета, а несколько
     -- изменений подряд сливаются в один SYNC (ключ "SYNC:босс:предмет").
-    -- noBump — не увеличивать версию данных (простая пересылка того же).
     self:Send(function()
         local bids = self.bids[bossName] and self.bids[bossName][itemID]
         if not bids then return nil end
-        local currentVersion = noBump and self:GetDataVersion(bossName, itemID) or self:IncrementDataVersion(bossName, itemID)
-        local message, sent = self:BuildSyncMessage(bossName, itemID, bids, currentVersion)
-        self:Debug("Отправка SYNC2 для босса "..bossName..": "..GetSafeItemInfo(itemID).." ("..sent.."/"..#bids.." ставок, "..#message.." байт), версия "..currentVersion)
+        local message, sent = self:BuildSyncMessage(bossName, itemID, bids)
+        self:Debug("Отправка SYNC2 для босса "..bossName..": "..GetSafeItemInfo(itemID).." ("..sent.."/"..#bids.." ставок, "..#message.." байт)")
         return message
     end, "RAID", nil, prio or 0, "SYNC:"..bossName..":"..itemID)
 end
 
 -- Компактный формат SYNC2 (вместо SYNC, который не влезал в 255 байт при
 -- кириллических никах):
---   SYNC2;<босс>;<itemID>;<версия>;<ник>:<сумма>[*],...[;<сколько не влезло>]
+--   SYNC2;<босс>;<itemID>;0;<ник>:<сумма>[*],...[;<сколько не влезло>]
 -- <босс> — номер в auction.bossOrder (короче имени); если босса там нет —
 -- само имя. "*" после суммы = офф-спек. Ставки идут по убыванию суммы;
 -- если все не помещаются в SYNC_MAX_BYTES, отправляются самые крупные, а
 -- число остальных пишется последним полем. У ЛМ остаются все ставки.
+-- Третье поле — наследие версий данных (их больше нет): ЛМ шлёт всегда 0, клиент его
+-- игнорирует. Поле оставлено, чтобы не ломать клиентов старых версий, которые разбирают
+-- SYNC2 по позициям; уберётся вместе с форматом SYNC2, когда у всех будет новая версия.
 -- Старый формат SYNC принимается (Handle_SYNC), но больше не отправляется.
 auction.SYNC_MAX_BYTES = 255   -- лимит клиента: префикс + табуляция + сообщение
 
@@ -531,14 +529,14 @@ function auction:ResolveBossRef(ref)
 end
 
 -- Возвращает (сообщение, сколько ставок вошло).
-function auction:BuildSyncMessage(bossName, itemID, bids, version)
+function auction:BuildSyncMessage(bossName, itemID, bids)
     local sorted = {}
     for _, bid in ipairs(bids) do sorted[#sorted + 1] = bid end
     table.sort(sorted, function(a, b)
         if a.amount ~= b.amount then return a.amount > b.amount end
         return tostring(a.player) < tostring(b.player)
     end)
-    local head = "SYNC2;"..self:GetBossRef(bossName)..";"..itemID..";"..version..";"
+    local head = "SYNC2;"..self:GetBossRef(bossName)..";"..itemID..";0;"
     -- запас: префикс + табуляция + ";<число>" для счётчика невлезших
     local budget = self.SYNC_MAX_BYTES - #self.prefix - 1 - #head - 5
     local parts, used = {}, 0
@@ -556,7 +554,7 @@ function auction:BuildSyncMessage(bossName, itemID, bids, version)
 end
 
 -- Запрос своих данных у текущего ЛМ (не-ЛМ вызывает при входе в мир и
--- при обнаружении нового ЛМ): шлёт LM_REQUEST + CHECK_VERSION + HELLO
+-- при обнаружении нового ЛМ): шлёт LM_REQUEST + HELLO
 -- (с именем выбранного босса, если есть). Через 8 сек проверяет по
 -- флагам receivedSync/receivedAck, дошёл ли ответ — только для Debug-лога.
 function auction:RequestDataFromLM()
@@ -570,7 +568,6 @@ function auction:RequestDataFromLM()
     self.receivedSync = false
     self.receivedAck = false
     self:SendToLootMaster("LM_REQUEST", 2, "LM_REQUEST")
-    self:SendToLootMaster("CHECK_VERSION", 2, "CHECK_VERSION")
     local bossParam = ""
     if self.selectedBoss then
         bossParam = ";"..self.selectedBoss
@@ -711,15 +708,13 @@ function auction:Handle_BID(rest, sender)
     self:Debug("Ставка обработана, отправлен SYNC")
 end
 
--- Приём полных данных по предмету от ЛМ (см. подробный разбор "or
--- senderIsLM" чуть ниже, у самой проверки версии).
+-- Приём полных данных по предмету от ЛМ (см. ApplySync).
 function auction:Handle_SYNC(rest, sender)
-    -- Старый формат (до 3.5.2): SYNC;босс;itemID;игрок:сумма:флаг,...;версия
+    -- Старый формат (до 3.5.2): SYNC;босс;itemID;игрок:сумма:флаг,...;версия (версия игнорируется)
     local parts = { strsplit(";", rest) }
     local bossName = parts[1]
     local itemID = tonumber(parts[2])
     local bidsPart = parts[3] or ""
-    local version = tonumber(parts[4]) or 0
     if not bossName or not itemID then
         self:Debug("Ошибка парсинга SYNC: "..rest)
         return 
@@ -732,15 +727,14 @@ function auction:Handle_SYNC(rest, sender)
             table.insert(newBids, {player = p[1], amount = amount, isOffspec = (p[3] == "1")})
         end
     end
-    self:ApplySync(bossName, itemID, newBids, version, sender)
+    self:ApplySync(bossName, itemID, newBids, sender)
 end
 
--- Новый формат: SYNC2;босс;itemID;версия;игрок:сумма[*],...[;невлезло]
+-- Новый формат: SYNC2;босс;itemID;(0 — устаревшее поле версии);игрок:сумма[*],...[;невлезло]
 function auction:Handle_SYNC2(rest, sender)
     local parts = { strsplit(";", rest) }
     local bossName = self:ResolveBossRef(parts[1])
     local itemID = tonumber(parts[2])
-    local version = tonumber(parts[3]) or 0
     local bidsPart = parts[4] or ""
     if not bossName or not itemID then
         self:Debug("Ошибка парсинга SYNC2: "..rest)
@@ -754,50 +748,37 @@ function auction:Handle_SYNC2(rest, sender)
             table.insert(newBids, {player = player, amount = amount, isOffspec = (bidStr:sub(-1) == "*")})
         end
     end
-    self:ApplySync(bossName, itemID, newBids, version, sender, tonumber(parts[5]))
+    self:ApplySync(bossName, itemID, newBids, sender, tonumber(parts[5]))
 end
 
 -- Применяет принятый список ставок (общая часть SYNC и SYNC2).
 -- omitted — сколько ставок отправитель не поместил в сообщение (только SYNC2).
-function auction:ApplySync(bossName, itemID, newBids, version, sender, omitted)
-    self:Debug("Получен SYNC для босса "..bossName..": "..itemID.." версия "..version.." от "..sender..(omitted and (" (ещё ставок: "..omitted..")") or ""))
+-- Текущий ЛМ — источник истины: его данные заменяют локальные безусловно, без сравнения
+-- каких-либо номеров версий (раньше они были, но клиенты залипали на устаревших данных
+-- при обрывах синхронизации). SYNC от всех остальных игнорируется.
+function auction:ApplySync(bossName, itemID, newBids, sender, omitted)
+    self:Debug("Получен SYNC для босса "..bossName..": "..itemID.." от "..sender..(omitted and (" (ещё ставок: "..omitted..")") or ""))
     self.receivedSync = true
-    local isLootMaster = self:IsLootMaster()
-    local senderIsLM = (sender == self.lastLM)
-    if isLootMaster then
+    if self:IsLootMaster() then
         self:Debug("Я лутер, игнорирую SYNC от "..sender)
         return
-    elseif not senderIsLM then
+    elseif sender ~= self.lastLM then
         self:Debug("Игнорируем SYNC от не-Loot Master: "..tostring(sender).." (ожидался "..tostring(self.lastLM)..")")
         return
     end
-    local lastVersion = self:GetLastVersion(bossName, itemID)
-    -- ВАЖНО: "or senderIsLM" — осознанное решение, не баг. Раньше были проблемы
-    -- с версированием (застревание на старой версии при обрывах синхронизации),
-    -- поэтому текущему ЛМ (senderIsLM) данные принимаются безусловно, даже если
-    -- версия не выше нашей — источник истины важнее номера версии. Не убирать
-    -- это условие "ради чистоты" без понимания, почему оно тут появилось.
-    if version > lastVersion or senderIsLM then
-        if version <= lastVersion and senderIsLM then
-            self:Debug("Принимаем данные от лутера с версией "..version.." (моя версия "..lastVersion..")")
+    self.receivedItems[itemID] = true
+    self.bids[bossName] = self.bids[bossName] or {}
+    self.bids[bossName][itemID] = newBids
+    self:UpdateSortedBids(bossName, itemID)
+    self:UpdateBidCaches(bossName, itemID)
+    if self.selectedBoss == bossName then
+        if not self:RefreshRowForItem(itemID) then
+            self:RequestRefresh()
         end
-        self:SetLastVersion(bossName, itemID, version)
-        self.receivedItems[itemID] = true
-        self.bids[bossName] = self.bids[bossName] or {}
-        self.bids[bossName][itemID] = newBids
-        self:UpdateSortedBids(bossName, itemID)
-        self:UpdateBidCaches(bossName, itemID)
-        if self.selectedBoss == bossName then
-            if not self:RefreshRowForItem(itemID) then
-                self:RequestRefresh()
-            end
-        end
-        self:FavoritesBidsChanged(bossName, itemID)
-        self:CheckIfOutbid(bossName, itemID)
-        self:Debug("SYNC для босса "..bossName.." обработан, ставок: "..#newBids)
-    else
-        self:Debug("Игнорируем SYNC с версией "..version.." <= "..lastVersion)
     end
+    self:FavoritesBidsChanged(bossName, itemID)
+    self:CheckIfOutbid(bossName, itemID)
+    self:Debug("SYNC для босса "..bossName.." обработан, ставок: "..#newBids)
 end
 
 -- Запрос данных от игрока (только ЛМ отвечает): либо по конкретному боссу
@@ -818,7 +799,7 @@ function auction:Handle_HELLO(rest, sender)
     self:QueueLMReply("hello", sender, requestedBoss)
 end
 
--- ЛМ отвечает на HELLO / LM_REQUEST / CHECK_VERSION НЕ каждому по отдельности,
+-- ЛМ отвечает на HELLO / LM_REQUEST НЕ каждому по отдельности,
 -- а одним общим ответом в рейд: запросы, пришедшие за LM_REPLY_DELAY секунд,
 -- копятся и обрабатываются разом (FlushLMReplies). Иначе при сборе рейда или
 -- смене ЛМ 25 игроков одновременно спрашивают ЛМ, и он отвечает каждому
@@ -837,8 +818,6 @@ function auction:QueueLMReply(kind, name, boss)
         p.hello[name] = boss or false
     elseif kind == "lm" then
         p.lm = true
-    elseif kind == "versions" then
-        p.versions = true
     end
     if not self.lmReplyTimer then
         self.lmReplyTimer = true
@@ -856,19 +835,6 @@ function auction:FlushLMReplies()
         self:Send("LM_RESPONSE;"..UnitName("player"), "RAID", nil, 2, "LM_RESPONSE")
     end
 
-    if p.versions then
-        -- список версий по предметам; в одно сообщение влезает не всё — лишнее
-        -- отбрасываем (ЛМ-данные клиенты всё равно принимают безусловно)
-        local msg = "VERSIONS"
-        local limit = self.SYNC_MAX_BYTES - #self.prefix - 1
-        for versionKey, version in pairs(self.dataVersions) do
-            local part = ";"..versionKey..":"..version
-            if #msg + #part > limit then break end
-            msg = msg..part
-        end
-        self:Send(msg, "RAID", nil, 2, "VERSIONS")
-    end
-
     if next(p.hello) then
         local bosses = {}
         for name, requested in pairs(p.hello) do
@@ -884,7 +850,7 @@ function auction:FlushLMReplies()
         for bossName in pairs(bosses) do
             for itemID, bidsForItem in pairs(self.bids[bossName] or {}) do
                 if #bidsForItem > 0 then
-                    self:SendSyncImmediate(bossName, itemID, 2, true)
+                    self:SendSyncImmediate(bossName, itemID, 2)
                     sentAny = true
                 end
             end
@@ -993,43 +959,6 @@ function auction:Handle_LM_RESPONSE(rest, sender)
     self:Debug("Лутер найден: "..lmName)
 end
 
--- --- Версии ДАННЫХ по предметам (не путать с версией самого аддона —
--- за неё отвечают MY_VERSION/BroadcastMyVersion выше). Тут version — это
--- счётчик изменений конкретного bossName:itemID, растёт при каждой ставке,
--- нужен только чтобы отличить свежие данные от устаревших при синхронизации ---
-function auction:Handle_CHECK_VERSION(rest, sender)
-    self:Debug("Получен CHECK_VERSION от "..sender)
-    if self:IsLootMaster() then
-        self:QueueLMReply("versions")
-    end
-end
-
--- Ответ ЛМ на мой CHECK_VERSION — список версий данных по предметам, кладёт их в self.dataVersions через NormalizeVersionTable.
-function auction:Handle_VERSIONS(rest, sender)
-    self:Debug("Получены версии от лутера: "..rest)
-    local needUpdate = false
-    for bossVersion in rest:gmatch("([^;]+)") do
-        local bossName, itemID, version = bossVersion:match("^(.*):(%d+):(%d+)$")
-        if bossName and itemID and version then
-            itemID = tonumber(itemID)
-            version = tonumber(version)
-            local myVersion = self:GetLastVersion(bossName, itemID)
-            if version > myVersion then
-                needUpdate = true
-                self:Debug("Босс "..bossName..": версия лутера "..version.." > моей "..myVersion)
-            end
-        end
-    end
-    if needUpdate then
-        self:MarkReconcile(self.selectedBoss)
-        local bossParam = ""
-        if self.selectedBoss then
-            bossParam = ";"..self.selectedBoss
-        end
-        self:SendToLootMaster("HELLO"..bossParam, 2, "HELLO")
-    end
-end
-
 -- Подтверждение от ЛМ, что моя ставка принята — печатает в чат подтверждение игроку.
 function auction:Handle_BIDOK(rest, sender)
     local amount, playerName, bossName, itemID = rest:match("([^;]+);([^;]+);([^;]+);([^;]+)")
@@ -1050,9 +979,8 @@ function auction:Handle_SYNC_COMPLETE(rest, sender)
 end
 
 -- Применяет очистку ставок+явки по боссу, ПРИШЕДШУЮ ИЗВНЕ (Handle_END/
--- Handle_END_ALL) — в отличие от ClearBossLocal в ui.lua (которым сам ЛМ
--- инициирует очистку), эта версия не увеличивает dataVersion, только
--- зеркалит уже принятое решение ЛМ.
+-- Handle_END_ALL) — в отличие от ClearBossLocal в UI.lua (которым сам ЛМ
+-- инициирует очистку), эта версия только зеркалит уже принятое решение ЛМ.
 function auction:ClearBossLocal_Remote(bossName)
     self.bids[bossName] = {}
     self:ResetOutbidNotified(bossName)   -- после очистки новое перебитие снова должно уведомить
@@ -1062,13 +990,6 @@ function auction:ClearBossLocal_Remote(bossName)
         for _, itemID in ipairs(self.bosses[bossName]) do
             self:UpdateSortedBids(bossName, itemID)
             self:UpdateBidCaches(bossName, itemID)
-            local key = self:GetVersionKey(bossName, itemID)
-            if key then
-                self.lastVersions[key] = nil
-                if not self:IsLootMaster() then
-                    self.dataVersions[key] = nil
-                end
-            end
         end
     end
 end

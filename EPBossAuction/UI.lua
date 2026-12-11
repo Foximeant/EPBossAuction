@@ -1551,7 +1551,6 @@ function auction:ClearBossLocal(bossName)
     self.signups[bossName] = nil
     if self.bosses[bossName] then
         for _, itemID in ipairs(self.bosses[bossName]) do
-            self:IncrementDataVersion(bossName, itemID)
             self:UpdateSortedBids(bossName, itemID)
             self:UpdateBidCaches(bossName, itemID)
         end

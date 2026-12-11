@@ -60,8 +60,6 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         end
         auction:Debug("В сохранении: "..savedCount.." ставок")
         auction.bids = (type(db.bids) == "table") and db.bids or {}
-        auction.dataVersions = auction:NormalizeVersionTable(db.versions or {})
-        auction.lastVersions = {}
         auction.signups = (type(db.signups) == "table") and db.signups or {}
         auction:PurgeObsoleteSignups() -- убираем категории, которых больше нет (напр. "валик")
         -- Данные модулей (посещаемость и др.) читают сами модули в onLoad (module.lua)
@@ -178,8 +176,8 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
             auction.groupRosterTimer = nil
             local playerName = UnitName("player")
             if not IsInRaid() and not IsInGroup() then
-                if auction.lastLM or next(auction.lastVersions) or next(auction.dataVersions) then
-                    auction:ResetVersionsOnGroupExit()
+                if auction.lastLM then
+                    auction:ResetOnGroupExit()
                 end
                 auction:UpdateLockCheckbox()
                 auction:UpdateLMButtonsState()
@@ -206,8 +204,9 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
                 end
             else
                 -- Я не ЛМ — определяю текущего через GetLootMethod у раид-ростера
-                -- (не по сети). Если ЛМ реально сменился — сбрасываю версии и
-                -- заново запрашиваю данные (CHECK_VERSION/HELLO) через 1 сек.
+                -- (не по сети). Если ЛМ реально сменился — сбрасываю состояние
+                -- синхронизации (новый ЛМ сам объявится через LM и получит HELLO); иначе
+                -- заново запрашиваю данные (HELLO) через 1 сек.
                 -- Я больше не ЛМ (способ лута сменили) — не считаем самого себя ЛМ,
                 -- иначе запросы данных уходили бы «самому себе» в рейд.
                 if auction.lastLM == playerName then auction.lastLM = nil end
@@ -217,10 +216,9 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
                     currentLM = GetRaidRosterInfo(raidIndex)
                 end
                 if currentLM and currentLM ~= auction.lastLM then
-                    auction:ResetVersionsForNewLM()
+                    auction:ResetForNewLM()
                     auction.lastLM = currentLM
                 elseif IsInRaid() or IsInGroup() then
-                    auction:SendToLootMaster("CHECK_VERSION")
                     if auction.groupHelloTimer then
                         auction:CancelTimer(auction.groupHelloTimer)
                         auction.groupHelloTimer = nil

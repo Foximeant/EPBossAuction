@@ -291,8 +291,6 @@ auction.selectedItem = nil
 auction.lastLM = nil
 auction.myEP = 0
 
-auction.dataVersions = {}
-auction.lastVersions = {}
 auction.sortedBids = {}
 auction.maxBidCache = {}
 auction.myBidCache = {}
@@ -691,91 +689,25 @@ function auction:UpdateBidCaches(bossName, itemID)
 end
 
 -- ======================
--- Версии данных по предметам (bossName:itemID -> счётчик).
--- Две РАЗНЫЕ таблицы, легко перепутать:
---   dataVersions — "моя авторитетная версия" (у ЛМ растёт при каждой
---                  ставке через IncrementDataVersion; у остальных — то,
---                  что прислал ЛМ по CHECK_VERSION/VERSIONS)
---   lastVersions — "версия, которую я последней применил из SYNC"
---                  (используется в comm.lua Handle_SYNC, чтобы не
---                  накатывать одни и те же/устаревшие данные повторно)
+-- Сброс сетевого состояния клиента
+-- Данные ставок — только от текущего ЛМ (он источник истины, версий данных нет),
+-- поэтому при смене ЛМ или выходе из группы достаточно сбросить флаги получения
+-- данных и публичный резерв прошлого ЛМ.
 -- ======================
-function auction:GetVersionKey(bossName, itemID)
-    if not bossName or not itemID then return nil end
-    return tostring(bossName) .. ":" .. tostring(itemID)
-end
 
--- Приводит таблицу версий (полученную из SavedVariables или по сети) к
--- единому формату ключей "boss:itemID". Нужна для обратной совместимости:
--- в старых сохранениях/сообщениях ключом мог быть просто bossName (версия
--- на всего босса разом) — тогда она разворачивается на все itemID этого
--- босса из auction.bosses.
-function auction:NormalizeVersionTable(versionTable)
-    local normalized = {}
-    if type(versionTable) ~= "table" then
-        return normalized
-    end
-
-    for key, version in pairs(versionTable) do
-        if type(version) == "number" then
-            local keyStr = tostring(key)
-            if keyStr:find(":", 1, true) then
-                normalized[keyStr] = version
-            elseif self.bosses[keyStr] then
-                for _, itemID in ipairs(self.bosses[keyStr]) do
-                    normalized[self:GetVersionKey(keyStr, itemID)] = version
-                end
-            end
-        end
-    end
-
-    return normalized
-end
-
--- Текущая версия данных (dataVersions) по предмету, 0 если ещё не было ставок.
-function auction:GetDataVersion(bossName, itemID)
-    local key = self:GetVersionKey(bossName, itemID)
-    return (key and self.dataVersions[key]) or 0
-end
-
--- Увеличивает dataVersions на 1 (вызывается ЛМ при каждом изменении
--- ставок по предмету) и возвращает новое значение.
-function auction:IncrementDataVersion(bossName, itemID)
-    local key = self:GetVersionKey(bossName, itemID)
-    if not key then return 0 end
-    self.dataVersions[key] = (self.dataVersions[key] or 0) + 1
-    return self.dataVersions[key]
-end
-
--- Версия, которую я последним применил из SYNC (lastVersions), 0 если ещё не применял.
-function auction:GetLastVersion(bossName, itemID)
-    local key = self:GetVersionKey(bossName, itemID)
-    return (key and self.lastVersions[key]) or 0
-end
-
--- Запоминает применённую версию SYNC для предмета (игнорирует version <= 0).
-function auction:SetLastVersion(bossName, itemID, version)
-    local key = self:GetVersionKey(bossName, itemID)
-    if key and version and version > 0 then
-        self.lastVersions[key] = version
-    end
-end
-
--- Сброс lastVersions/флагов получения данных при смене ЛМ (мой прогресс
--- синхронизации со старым лутером больше не актуален).
-function auction:ResetVersionsForNewLM()
-    self.lastVersions = {}
+-- Смена ЛМ: прогресс синхронизации со старым лутером больше не актуален.
+function auction:ResetForNewLM()
     self.receivedItems = {}
     self.receivedSync = false
     self.receivedAck = false
     self.reservePublic = {}     -- публичный резерв прислал прошлый ЛМ; новый пришлёт свой
     self.reservePending = {}
-    self:Debug("Сброшены версии ставок для нового Loot Master")
+    self:Debug("Сброшено состояние синхронизации для нового Loot Master")
 end
 
--- Полный сброс данных версий и lastLM при выходе из группы/рейда (больше
--- не с кем сверяться) — с немедленным SaveData, если аддон уже загружен.
-function auction:ResetVersionsOnGroupExit()
+-- Выход из группы/рейда: больше не с кем сверяться — сброс lastLM и данных чужого ЛМ,
+-- с немедленным SaveData, если аддон уже загружен.
+function auction:ResetOnGroupExit()
     -- Если мы знали чужого ЛМ, то наши ставки — лишь кэш его данных: после выхода
     -- из группы они устарели. Если ЛМ был я сам (или ЛМ неизвестен), ставки —
     -- единственный источник истины, их не трогаем. (При СМЕНЕ ЛМ ставки не чистятся.)
@@ -786,15 +718,13 @@ function auction:ResetVersionsOnGroupExit()
         if self.selectedBoss and self.frame and self.frame:IsShown() then self:RequestRefresh() end
     end
     self.reconcileBoss = nil
-    self.dataVersions = {}
-    self.lastVersions = {}
     self.lastLM = nil
     self.receivedItems = {}
     self.receivedSync = false
     self.receivedAck = false
     self.reservePublic = {}
     self.reservePending = {}
-    self:Debug("Сброшены версии ставок после выхода из группы/рейда")
+    self:Debug("Сброшено состояние после выхода из группы/рейда")
     if self.fullyLoaded then
         self:SaveData()
     end
@@ -1066,7 +996,7 @@ function auction:SaveData(force)
     local db = self:GetDB()
     db.dbVersion = self.DB_VERSION
     db.bids = self.bids
-    db.versions = self.dataVersions
+    db.versions = nil   -- устаревший ключ (версии данных ставок убраны): стираем из SavedVariables
     db.signups = self.signups
     db.reserves = self.reserves
     db.selectedBoss = self.selectedBoss

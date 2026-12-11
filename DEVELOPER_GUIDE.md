@@ -149,7 +149,7 @@ tests/                      тесты вне игры (в игру не поп�
 
 **Хранение данных.** Все данные аддона лежат в одной SavedVariable `EPBossAuctionDB`
 (объявлена в `.toc`); доступ — `auction:GetDB()` (создаёт таблицу при первом обращении).
-Поля: `settings`, `bids`, `versions`, `signups`, `attendance`, `attendanceMeta`, `reserves`,
+Поля: `settings`, `bids`, `signups`, `attendance`, `attendanceMeta`, `reserves`,
 `lootLog`, `diag`, `selectedBoss`, `selectedItem`, `bidsLocked`, `windowScale`, `minimapPos`,
 `helpSeen`, `farewellSeen`, `lastSeenVersion`, `updateNoticeVersion`, `dbVersion`
 (версия схемы, `auction.DB_VERSION`; при изменении формата данных повышается, а в
@@ -162,8 +162,6 @@ tests/                      тесты вне игры (в игру не поп�
 |---|---|---|
 | `auction.bids[boss][itemID]` | список `{player, amount, isOffspec}` — текущие ставки | `EPBossAuctionDB.bids` |
 | `auction.signups[boss][category]` | `{[playerName] = true}` — явка (`fight`/`rest`; список — `auction.SIGNUP_CATEGORIES`) | `EPBossAuctionDB.signups` |
-| `auction.dataVersions[boss:itemID]` | счётчик версии данных (у ЛМ растёт при каждой ставке) | `EPBossAuctionDB.versions` |
-| `auction.lastVersions[boss:itemID]` | последняя версия, которую **я** применил из SYNC | не сохраняется (сбрасывается при входе) |
 | `auction.attendance` | список записей посещаемости, по возрастанию времени (формат — в шапке `attendance.lua`) | `EPBossAuctionDB.attendance` |
 | `auction.attendanceMeta` | метки удаления/очистки (`clearedBefore`, `deleted`), чтобы синхронизация не вернула удалённое | `EPBossAuctionDB.attendanceMeta` |
 | `auction.reserves[boss][itemID]` | `{qty, note, t, by}` — резерв (только у тех, у кого есть доступ; `qty = 0` — «надгробие» для синхронизации) | `EPBossAuctionDB.reserves` |
@@ -173,9 +171,9 @@ tests/                      тесты вне игры (в игру не поп�
 | `EPBossAuctionDB.lootLog` | журнал выдач и массовых начислений ЛМ, последние 2000 записей (формат — в шапке `EPBossAuction_Stats/stats.lua`); источник вкладки «Статистика» | `EPBossAuctionDB.lootLog` |
 | `auction.bidsLocked` | заблокированы ли ставки | `EPBossAuctionDB.bidsLocked` |
 
-`dataVersions` и `lastVersions` — разные вещи, их легко перепутать по
-названию. Комментарий над этим блоком в `core.lua` объясняет разницу
-подробнее.
+Версий данных у ставок нет: источник истины — текущий ЛМ, его `SYNC2` заменяет локальные
+данные безусловно (см. «ЛМ — источник истины» ниже). Устаревший ключ `EPBossAuctionDB.versions`
+стирается при сохранении.
 
 `auction.bosses[bossName]` — статический список `itemID` по каждому боссу,
 правится руками в `core.lua`. Если сервер меняет лут-таблицу боссов — тут и
@@ -223,11 +221,9 @@ tests/                      тесты вне игры (в игру не поп�
 | `LM_RESPONSE` | RAID | ЛМ -> рейд | ответ на `LM_REQUEST` (один общий ответ на все запросы за ~1 с) |
 | `HELLO` | WHISPER | игрок -> ЛМ | "Пришли данные по боссу X" (или без параметра — по всем) |
 | `HELLO_ACK` | RAID | ЛМ -> рейд | подтверждение получения `HELLO` (одно на всех запросивших за ~1 с) |
-| `CHECK_VERSION` | WHISPER | игрок -> ЛМ | "Какие у тебя версии данных?" |
-| `VERSIONS` | RAID | ЛМ -> рейд | ответ на `CHECK_VERSION` (общий; список обрезается по лимиту 255 байт) |
 | `BID` | WHISPER | игрок -> ЛМ | ставка (`amount = 0` = отказ от ставки) |
 | `BIDOK` | WHISPER | ЛМ -> игрок | ставка принята |
-| `SYNC2` | RAID/WHISPER | ЛМ -> все | ставки по предмету + версия: `SYNC2;босс(№ в bossOrder);itemID;версия;ник:сумма[*],…[;невлезло]`. Влезают самые крупные ставки (лимит 255 байт). Старый `SYNC` с 3.5.2 только принимается (`Handle_SYNC`), не отправляется |
+| `SYNC2` | RAID/WHISPER | ЛМ -> все | ставки по предмету: `SYNC2;босс(№ в bossOrder);itemID;0;ник:сумма[*],…[;невлезло]`. Третье поле — наследие версий данных: ЛМ шлёт всегда `0`, клиент его игнорирует (поле оставлено ради клиентов старых версий; уберётся вместе с `SYNC2`). Влезают самые крупные ставки (лимит 255 байт). Старый `SYNC` с 3.5.2 только принимается (`Handle_SYNC`), не отправляется |
 | `SYNC_COMPLETE` | RAID/WHISPER | ЛМ -> все | "синхронизация завершена" |
 | `LOCK` | RAID | ЛМ -> рейд | блокировка/разблокировка ставок |
 | `LOCKED` | WHISPER | ЛМ -> игрок | "ставки сейчас заблокированы" (в ответ на BID во время лока) |
@@ -264,7 +260,7 @@ tests/                      тесты вне игры (в игру не поп�
 |---|---|---|
 | 0 `STATE` | состояние для всего рейда | `SYNC2`, `LOCK`, `END`, `END_ALL`, `LM` |
 | 1 `REPLY` | личные ответы по ставке, явка | `BIDOK`, `LOCKED`, `RESERVED`, `SIGNUP` |
-| 2 `WELCOME` | данные новичкам и по запросу | ответ на `HELLO`/`LM_REQUEST`/`CHECK_VERSION`, `RES`, `RES_ONE`, `RES_UPD` |
+| 2 `WELCOME` | данные новичкам и по запросу | ответ на `HELLO`/`LM_REQUEST`, `RES`, `RES_ONE`, `RES_UPD` |
 | 3 `BULK` | фоновая синхронизация | `ATT_*`, `RES_REQ/REC/DONE`, `MY_VERSION`, `SYNC_COMPLETE` |
 
 Фоновые (2–3) тратят жетоны, только пока их хотя бы два — один жетон всегда
@@ -276,7 +272,7 @@ tests/                      тесты вне игры (в игру не поп�
 сообщение выбрасывается (`BIDOK` — 4 с: он лишь очищает поле ввода). Состояние
 очереди видно в `/epba diag` («Сеть»): отправлено, в очереди, пик, макс. ожидание.
 
-Ответы ЛМ на `HELLO`, `LM_REQUEST` и `CHECK_VERSION` не шлются каждому игроку
+Ответы ЛМ на `HELLO` и `LM_REQUEST` не шлются каждому игроку
 отдельно: запросы за `LM_REPLY_DELAY` (1 с) копятся (`QueueLMReply`) и
 обрабатываются разом (`FlushLMReplies`) — один общий ответ в `RAID`. Число
 сообщений зависит от числа предметов со ставками, а не от числа игроков. Исключение —
@@ -286,17 +282,14 @@ tests/                      тесты вне игры (в игру не поп�
 Новую отправку делай только через `auction:Send` и выбирай приоритет; прямой
 `SendAddonMessage` обходит защиту от мута.
 
-### Важный неочевидный момент: `Handle_SYNC`
+### ЛМ — источник истины (`ApplySync`)
 
-```lua
-if version > lastVersion or senderIsLM then
-```
-
-Выглядит как баг (версия по факту не проверяется, если сообщение пришло от
-текущего ЛМ), но это осознанное решение — в прошлом были проблемы, когда
-из-за строгой проверки версии клиенты залипали на устаревших данных при
-обрывах синхронизации. Источник истины (текущий ЛМ) важнее номера версии.
-**Не убирать это условие без понимания истории вопроса.**
+Данные по ставкам клиент принимает только от текущего ЛМ (`sender == auction.lastLM`) и
+заменяет ими локальный список целиком, без сравнения номеров версий. Раньше у данных были
+версии (`dataVersions`/`lastVersions`, обмен `CHECK_VERSION`/`VERSIONS`), но клиенты залипали
+на устаревших данных при обрывах синхронизации; версии убрали, а доверие ЛМ осталось.
+**Не возвращай сравнение «моё/пришедшее» в `ApplySync`:** недошедшее сообщение чинится
+повторным `HELLO` (при входе, смене ЛМ, `GROUP_ROSTER_UPDATE`), а не сверкой номеров.
 
 ### Сверка ставок после HELLO (`ReconcileBossBids`)
 
@@ -308,14 +301,14 @@ SavedVariables. Чтобы «призрачные» ставки (убранны
 без имени босса сверки нет; если от ЛМ не пришло ни одного предмета босса — ничего не
 трогаем (пустой босс обрабатывает персональный `END`). При **смене ЛМ ставки не чистятся**;
 при выходе из группы чистятся только если ЛМ был известен и это не я
-(`ResetVersionsOnGroupExit`) — свои данные ЛМ не теряет.
+(`ResetOnGroupExit`) — свои данные ЛМ не теряет.
 
 ---
 
 ## Жизненный цикл: вход в игру
 
 1. `ADDON_LOADED` -> `LoadSettings()` + `CreateUI()` -> восстановление
-   `auction.bids`/`signups`/`dataVersions` из `SavedVariables` ->
+   `auction.bids`/`signups` из `SavedVariables` ->
    `ApplySettings()` -> `auction.fullyLoaded = true` -> `FlushModules()`. Модули (отдельные аддоны с
    `Dependencies: EPBossAuction`) грузятся ПОСЛЕ ядра: их `module.lua` вызывает `RegisterModule`, и `onLoad`,
    настройки и вкладки подключаются сразу, окно к этому времени уже построено (`tabs.lua` умеет добавлять вкладки позже).

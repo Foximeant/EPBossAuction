@@ -377,4 +377,70 @@ do
     noErrors("ранний модуль")
 end
 
+-- ======================================================
+-- Сценарий E: сеть без версий данных — ЛМ всегда источник истины
+-- ======================================================
+do
+    local auction = boot({})
+    local boss, itemID
+    for name, list in pairs(auction.bosses) do
+        if #list > 0 then boss, itemID = name, list[1] break end
+    end
+    check(boss and itemID, "в данных есть босс с предметом")
+    local ref = auction:GetBossRef(boss)
+
+    -- версий данных в коде больше нет
+    for _, name in ipairs({ "Handle_CHECK_VERSION", "Handle_VERSIONS", "GetDataVersion", "IncrementDataVersion",
+                            "GetLastVersion", "SetLastVersion", "NormalizeVersionTable", "ResetVersionsForNewLM" }) do
+        check(auction[name] == nil, "версионирование убрано: " .. name)
+    end
+    check(auction.dataVersions == nil and auction.lastVersions == nil, "таблиц версий нет")
+
+    -- отправка (ЛМ): третье поле SYNC2 всегда 0, влезают крупнейшие ставки
+    local bids = { { player = "Alice", amount = 300, isOffspec = true }, { player = "Bob", amount = 500 } }
+    local msg, sent = auction:BuildSyncMessage(boss, itemID, bids)
+    check(msg == "SYNC2;" .. ref .. ";" .. itemID .. ";0;Bob:500,Alice:300*" and sent == 2, "формат SYNC2: " .. msg)
+
+    -- приём (клиент): только от текущего ЛМ и всегда с заменой, что бы ни стояло в поле «версия»
+    S.lootMethod, S.raidIndex = "freeforall", nil
+    auction.lastLM = "Lead"
+    auction:HandleMessage("SYNC2;" .. ref .. ";" .. itemID .. ";0;Bob:500,Cat:300*", "Lead")
+    local got = auction.bids[boss] and auction.bids[boss][itemID]
+    check(got and #got == 2 and got[1].player == "Bob" and got[2].isOffspec == true, "SYNC2 от ЛМ применён")
+    auction:HandleMessage("SYNC2;" .. ref .. ";" .. itemID .. ";9999;Dan:10", "Lead")
+    check(#auction.bids[boss][itemID] == 1 and auction.bids[boss][itemID][1].player == "Dan", "большое «старое» поле версии не мешает")
+    auction:HandleMessage("SYNC2;" .. ref .. ";" .. itemID .. ";1;Eve:20", "Lead")
+    check(#auction.bids[boss][itemID] == 1 and auction.bids[boss][itemID][1].player == "Eve", "меньшее поле версии тоже принимается")
+    auction:HandleMessage("SYNC2;" .. ref .. ";" .. itemID .. ";0;Mallory:999", "Mallory")
+    check(auction.bids[boss][itemID][1].player == "Eve", "SYNC не от ЛМ игнорируется")
+    auction:HandleMessage("SYNC2;" .. ref .. ";" .. itemID .. ";0;", "Lead")
+    check(#auction.bids[boss][itemID] == 0, "пустой SYNC от ЛМ очищает предмет")
+
+    -- ЛМ (локально) своим SYNC не перезаписывается
+    S.inRaid, S.inGroup, S.nGroup = true, true, 1
+    S.roster = { { name = "Me" } }
+    S.lootMethod, S.raidIndex = "master", 1
+    auction.bids[boss][itemID] = { { player = "Me", amount = 100 } }
+    auction:HandleMessage("SYNC2;" .. ref .. ";" .. itemID .. ";0;Eve:20", "Lead")
+    check(auction.bids[boss][itemID][1].player == "Me", "ЛМ не принимает чужой SYNC")
+
+    -- в SavedVariables устаревший ключ versions стирается
+    auction:GetDB().versions = { [boss .. ":" .. itemID] = 7 }
+    auction.dataDirty = true
+    auction:SaveData()
+    check(auction:GetDB().versions == nil, "db.versions стирается при сохранении")
+
+    -- выход из группы: чужие ставки (кэш данных ЛМ) сбрасываются, lastLM забыт
+    reset()
+    auction.lastLM = "Lead"
+    auction.bids[boss][itemID] = { { player = "Bob", amount = 50 } }
+    auction:ResetOnGroupExit()
+    check(auction.lastLM == nil and next(auction.bids) == nil, "выход из группы сбрасывает данные чужого ЛМ")
+    auction.lastLM = "Me"
+    auction.bids[boss] = { [itemID] = { { player = "Me", amount = 50 } } }
+    auction:ResetOnGroupExit()
+    check(auction.lastLM == nil and auction.bids[boss][itemID][1].amount == 50, "свои данные ЛМ при выходе из группы не теряются")
+    noErrors("сеть без версий")
+end
+
 print("EPBossAuction 5.4.8 / modules smoke tests passed.")

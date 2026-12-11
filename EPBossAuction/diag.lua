@@ -585,26 +585,6 @@ Check("Данные: ставки (auction.bids)", function()
     return "ok", detail
 end)
 
-Check("Данные: версии данных (dataVersions)", function()
-    if type(auction.dataVersions) ~= "table" then return "fail", "dataVersions не таблица" end
-    local problems, n = {}, 0
-    for key, v in pairs(auction.dataVersions) do
-        n = n + 1
-        local boss, id = tostring(key):match("^(.+):(%d+)$")
-        if not boss then
-            problems[#problems + 1] = "ключ «"..tostring(key).."» не вида босс:itemID"
-        elseif not auction.bosses[boss] then
-            problems[#problems + 1] = "версия для неизвестного босса «"..boss.."»"
-        end
-        if type(v) ~= "number" then problems[#problems + 1] = tostring(key)..": версия типа "..type(v) end
-    end
-    local lv = 0
-    for _ in pairs(auction.lastVersions or {}) do lv = lv + 1 end
-    local detail = string.format("dataVersions: %d, lastVersions: %d", n, lv)
-    if #problems > 0 then return "warn", detail.."\n"..table.concat(problems, "\n", 1, math.min(#problems, 15)) end
-    return "ok", detail
-end)
-
 Check("Данные: явка (signups)", function()
     local s = auction.signups
     if s == nil then return "info", "ещё не создана (создаётся при первой отметке)" end
@@ -929,8 +909,8 @@ function diag.BuildSummary()
         local bc, bcs = diag.BidsChecksum(auction.selectedBoss)
         add("Ставок на выбранном боссе: %d, сумма: %d", bc, bcs)
     end
-    add("Посещаемость: %d зап. | журнал выдач: %d зап. | версий данных: %d",
-        auction.attendance and #auction.attendance or 0, auction:GetDB().lootLog and #auction:GetDB().lootLog or 0, CountNodes(auction.dataVersions))
+    add("Посещаемость: %d зап. | журнал выдач: %d зап.",
+        auction.attendance and #auction.attendance or 0, auction:GetDB().lootLog and #auction:GetDB().lootLog or 0)
     add("")
     add("== Сеть и ошибки ==")
     local n = diag.net
