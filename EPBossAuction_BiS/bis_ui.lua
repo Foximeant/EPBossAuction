@@ -52,6 +52,7 @@ local function Notice(text)
 end
 
 local function Backdrop(frame, bg, border)
+    auction:Shape(frame)
     frame:SetBackdrop({
         bgFile = WHITE, edgeFile = WHITE, edgeSize = 1,
         insets = { left = 1, right = 1, top = 1, bottom = 1 },
@@ -252,11 +253,12 @@ function auction:CreateBisPanel(frame)
     local panel = CreateFrame("Frame", "EPBossAuctionBisPanel", frame)
     panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -45)
     panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, 16)
+    auction:Shape(panel)
     panel:SetBackdrop({
         bgFile = WHITE, edgeFile = WHITE, edgeSize = 1,
     })
-    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.9)
-    panel:SetBackdropBorderColor(0, 0, 0, 1)
+    panel:SetBackdropColor(unpack(auction.theme.colors.surface))
+    panel:SetBackdropBorderColor(unpack(auction.theme.colors.surfaceBorder))
     self:SkinPanel(panel)
     panel:Hide()
     self.bisPanel = panel

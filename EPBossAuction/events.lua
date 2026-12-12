@@ -34,6 +34,7 @@ f:RegisterEvent("EPGP_DATA_CHANGED")
 f:SetScript("OnEvent", function(selfF, event, arg1, ...)
     if event == "ADDON_LOADED" and arg1 == "EPBossAuction" then
         auction:LoadSettings()
+        auction:ApplyTheme()   -- форма и палитра из db.general; до CreateUI
         -- Миграция: прежняя единая галочка «рейд-варн» -> две раздельные (блокировка / очистка)
         local g = auction.db.general
         if not g.announceMigrated then

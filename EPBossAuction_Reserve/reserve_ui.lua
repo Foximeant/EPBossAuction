@@ -56,13 +56,14 @@ function auction:CreateReservePanel(frame)
     local panel = CreateFrame("Frame", "EPBossAuctionReservePanel", frame)
     panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -45)
     panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, 16)
+    auction:Shape(panel)
     panel:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
     })
-    panel:SetBackdropColor(0.05, 0.05, 0.05, 0.9)
-    panel:SetBackdropBorderColor(0, 0, 0, 1)
+    panel:SetBackdropColor(unpack(auction.theme.colors.surface))
+    panel:SetBackdropBorderColor(unpack(auction.theme.colors.surfaceBorder))
     self:SkinPanel(panel)
     panel:Hide()
     self.reservePanel = panel

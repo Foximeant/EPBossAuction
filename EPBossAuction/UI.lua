@@ -36,13 +36,26 @@ function auction:CreateUI()
     local frame = CreateFrame("Frame", "EPBossAuctionFrame", UIParent)
     frame:SetSize(self.db.window.width, self.db.window.height)
     frame:SetPoint(self.db.window.point or "CENTER", UIParent, self.db.window.relativePoint or "CENTER", self.db.window.x or 0, self.db.window.y or 0)
-    frame:SetBackdrop({
-        bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
-        edgeFile="Interface/Tooltips/UI-Tooltip-Border",
-        tile=true, tileSize=32, edgeSize=32,
-        insets={left=8, right=8, top=8, bottom=8}
-    })
-    frame:SetBackdropColor(0,0,0,1)
+    auction:Shape(frame)
+    if self:IsRound() then
+        local c = self.theme.colors
+        frame:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8x8",
+            edgeFile = "Interface\\Buttons\\WHITE8x8",
+            edgeSize = 1,
+            insets = { left = 1, right = 1, top = 1, bottom = 1 }
+        })
+        frame:SetBackdropColor(c.window[1], c.window[2], c.window[3], c.window[4])
+        frame:SetBackdropBorderColor(c.windowBorder[1], c.windowBorder[2], c.windowBorder[3], c.windowBorder[4])
+    else
+        frame:SetBackdrop({
+            bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
+            edgeFile="Interface/Tooltips/UI-Tooltip-Border",
+            tile=true, tileSize=32, edgeSize=32,
+            insets={left=8, right=8, top=8, bottom=8}
+        })
+        frame:SetBackdropColor(0,0,0,1)
+    end
     frame:SetAlpha(self.db.window.alpha)
     frame:SetMovable(not self.db.window.locked)
     frame:EnableMouse(true)
@@ -152,12 +165,13 @@ function auction:CreateUI()
     leftPanel:SetWidth(170)
     leftPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -45)
     leftPanel:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 16, 16)
+    auction:Shape(leftPanel)
     leftPanel:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
     })
-    leftPanel:SetBackdropColor(0.05, 0.05, 0.05, 0.9)
+    leftPanel:SetBackdropColor(unpack(auction.theme.colors.surface))
     leftPanel:SetBackdropBorderColor(0,0,0,1)
     self.leftPanel = leftPanel
     self:SkinPanel(leftPanel)
@@ -440,12 +454,13 @@ function auction:CreateUI()
     -- ПРАВАЯ ОБЛАСТЬ – ТАБЛИЦА
     -- ======================
     local scrollBG = CreateFrame("Frame", "EPBossAuctionScrollBG", frame)
+    auction:Shape(scrollBG)
     scrollBG:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
     })
-    scrollBG:SetBackdropColor(0.05, 0.05, 0.05, 0.9)
+    scrollBG:SetBackdropColor(unpack(auction.theme.colors.surface))
     scrollBG:SetBackdropBorderColor(0,0,0,1)
     self.scrollBG = scrollBG
     self:SkinPanel(scrollBG)
@@ -764,6 +779,7 @@ function auction:CreateSignupButtons(parent, anchorAbove)
             btn:SetPoint("TOP", self.signupButtons[i - 1], "BOTTOM", 0, -4)
         end
 
+        auction:Shape(btn)
         btn:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
             edgeFile = "Interface\\Buttons\\WHITE8x8",

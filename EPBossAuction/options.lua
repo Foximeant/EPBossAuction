@@ -554,6 +554,30 @@ function auction:CreateSettingsPanel(frame)
         function() return auction.db.window.hideInCombat == true end,
         function(state) auction.db.window.hideInCombat = state; Commit() end,
         "При входе в бой окно скроется и вернётся после боя.")
+    Dropdown(left, "EPBASetShapeDropdown", "Форма:",
+        { { value = "round", text = "Скруглённая" }, { value = "square", text = "Квадратная" } },
+        function() return auction.db.general.shape or "round" end,
+        function(value)
+            if auction.db.general.shape == value then return end
+            auction.db.general.shape = value
+            Commit()
+            StaticPopup_Show("EPBA_RELOAD_THEME")
+        end, "Скруглённая")
+    Dropdown(left, "EPBASetPaletteDropdown", "Цвета:",
+        (function()
+            local list = {}
+            for _, key in ipairs(auction.PALETTE_ORDER) do
+                table.insert(list, { value = key, text = auction.PALETTE_LABELS[key] })
+            end
+            return list
+        end)(),
+        function() return auction.db.general.palette or "dark" end,
+        function(value)
+            if auction.db.general.palette == value then return end
+            auction.db.general.palette = value
+            Commit()
+            StaticPopup_Show("EPBA_RELOAD_THEME")
+        end, "Тёмная")
 
     Header(right, "Ставки и звук")
     Check(right, "EPBASetConfirmBid", "Подтверждать ставку перед отправкой",

@@ -54,3 +54,5 @@ jobs:
         run: lua5.1 tests/chess_engine_test.lua
       - name: Smoke test (client 5.4.8, core and modules)
         run: lua5.1 tests/smoke_548.lua
+      - name: Theme tests
+        run: lua5.1 tests/theme_test.lua
