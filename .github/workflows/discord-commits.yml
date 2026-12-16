@@ -1,0 +1,138 @@
+
+name: EPBossAuction Discord Notifications
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    name: Send commits to Discord
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send commit notifications
+        uses: actions/github-script@v7
+
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const branch = context.ref.replace(
+              "refs/heads/", ""
+            );
+
+            const commits = context.payload.commits || [];
+
+            if (!commits.length) {
+              core.info("No commits to notify.");
+              return;
+            }
+
+            for (const pushed of commits) {
+              const { data } =
+                await github.rest.repos.getCommit({
+                  owner,
+                  repo,
+                  ref: pushed.id
+                });
+
+              const message = data.commit.message || "No message";
+              const [subject, ...bodyLines] = message.split("\n");
+              const body = bodyLines.join("\n").trim();
+
+              const files = data.files || [];
+              const additions = data.stats?.additions || 0;
+              const deletions = data.stats?.deletions || 0;
+
+              const fileList = files
+                .slice(0, 15)
+                .map(f => {
+                  const icon =
+                    f.status === "added" ? "🟢" :
+                    f.status === "removed" ? "🔴" :
+                    f.status === "renamed" ? "🔀" : "📝";
+
+                  return `${icon} \`${f.filename}\``;
+                });
+
+              if (files.length > 15) {
+                fileList.push(
+                  `... и ещё ${files.length - 15} файлов`
+                );
+              }
+
+              const embed = {
+                title: subject.slice(0, 256),
+                url: data.html_url,
+                description: body.slice(0, 3500) || null,
+                color: 5793266,
+                author: {
+                  name:
+                    data.author?.login ||
+                    data.commit.author?.name ||
+                    "Unknown"
+                },
+                fields: [
+                  {
+                    name: "🌿 Ветка",
+                    value: `\`${branch}\``,
+                    inline: true
+                  },
+                  {
+                    name: "📊 Изменения",
+                    value:
+                      `🟢 +${additions}  🔴 -${deletions}`,
+                    inline: true
+                  },
+                  {
+                    name: `📁 Изменённые файлы (${files.length})`,
+                    value: fileList.join("\n").slice(0, 1024) ||
+                      "Нет информации",
+                    inline: false
+                  },
+                  {
+                    name: "🔗 Commit",
+                    value: `[\`${pushed.id.slice(0, 7)}\`](${data.html_url})`,
+                    inline: true
+                  }
+                ],
+                timestamp: data.commit.author?.date ||
+                  new Date().toISOString(),
+                footer: {
+                  text: "EPBossAuction • GitHub"
+                }
+              };
+
+              const response = await fetch(
+                `${process.env.DISCORD_WEBHOOK}?wait=true`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json"
+                  },
+                  body: JSON.stringify({
+                    username: "EPBossAuction",
+                    embeds: [embed],
+                    allowed_mentions: {
+                      parse: []
+                    }
+                  })
+                }
+              );
+
+              if (!response.ok) {
+                throw new Error(
+                  `Discord error: ${response.status} ` +
+                  await response.text()
+                );
+              }
+
+              core.info(
+                `Notified commit ${pushed.id.slice(0, 7)}`
+              );
+            }
