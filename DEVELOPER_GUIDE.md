@@ -28,6 +28,7 @@ Loot Master видит список ставок по каждому предм�
 - [Как выпустить новую версию](#как-выпустить-новую-версию)
 - [Как добавить новую сетевую команду](#как-добавить-новую-сетевую-команду)
 - [Клиент 5.4.8: что поменялось в API](#клиент-548-что-поменялось-в-api)
+- [Темы оформления](#темы-оформления)
 - [Известные особенности и грабли](#известные-особенности-и-грабли)
 - [Отладка](#отладка)
 - [Слэш-команды](#слэш-команды)
@@ -112,7 +113,7 @@ tests/                      тесты вне игры (в игру не поп�
 | `ui.lua` | Главное окно, таблица предметов, кнопки явки, окно "Что нового?", слэш-команды. Не трогает сеть напрямую — вызывает функции из `comm.lua`. |
 | `events.lua` | Единственная точка входа: один фрейм, один `OnEvent`, реагирует на `ADDON_LOADED`, `PLAYER_ENTERING_WORLD`, `CHAT_MSG_ADDON`, `GROUP_ROSTER_UPDATE`, `PARTY_LOOT_METHOD_CHANGED`, `PLAYER_LOGOUT`, `EPGP_UPDATE`; до создания фрейма регистрирует префикс аддон-сообщений (`RegisterAddonMessagePrefix`). |
 | `epgp.lua` | Мост к внешнему EPGP-аддону (EPGP / EPGP_Auction / CEPGP / EPGPCore) — получение EP игрока, с резолвом твинк -> мейн. |
-| `theme.lua` | Палитра + хелперы `SkinPanel`/`SkinButton`/`SkinInput`/`SkinCheckbox`/`SkinDropdown`/`SkinScrollBar` для единого тёмного стиля. |
+| `theme.lua` | Темы оформления (форма `round`/`square` и палитры `dark`/`midnight`/`warcraft`: `ApplyTheme`, `auction.theme.colors`, `auction:Shape`) + хелперы `SkinPanel`/`SkinButton`/`SkinInput`/`SkinCheckbox`/`SkinDropdown`/`SkinScrollBar`. См. «Темы оформления». |
 | `options.lua` | Вкладка «Настройки» главного окна (шестерёнка, `OpenOptions`, `RefreshSettings`) и заглушка в Interface Options с кнопкой «Открыть настройки». Только выпадающие списки/галочки/кнопки. |
 | `bossep.lua` | Окно «ЕП за боссов» (только ЛМ): по каждому боссу — сколько ЕП рейд получает. Открывается из настроек (раздел «ЕП за боссов»), читается/пишется через `auction:GetBossEP/SetBossEP` (`lootmaster.lua`), значение подставляется в блок «Массовое начисление» окна добычи. |
 | `watchlist.lua` | Белый список предметов: звёздочка ★ в строке таблицы, кнопка «★ Мои» в шапке, фильтр «только отмеченные» (`auction.db.watchlist`, `db.table.watchlistOnly`). Личный, в сеть не уходит. |
@@ -619,6 +620,18 @@ MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **�
 режим `auction.db.table.watchlistOnly`. Фильтр применяется в `RefreshTable` (UI.lua) вместе
 со скрытием «до конца сессии» (правый клик) и `hideNoBids`; в сеть ничего не уходит.
 
+## Темы оформления
+
+Оформление задают два независимых параметра в `auction.db.general`: `shape` (`"round"` — скруглённые панели, кнопки и поля, по умолчанию; `"square"` — прежний квадратный вид с 1px-рамкой и стандартной рамкой Blizzard у главного окна) и `palette` (`"dark"` по умолчанию, `"midnight"`, `"warcraft"`). Выбор — в «Настройках» («Форма:», «Цвета:»). Читается один раз при загрузке: `auction:ApplyTheme()` вызывается в `events.lua` по `ADDON_LOADED` сразу после `LoadSettings()` и до `CreateUI()`; смена в настройках показывает окно `EPBA_RELOAD_THEME` с предложением `/reload`.
+
+- `auction.theme.colors` заполняется `ApplyTheme` **на месте** (таблица не пересоздаётся): `Skin*`-функции и хуки держат ссылку, а не копию. Ключи: `panel`, `border`, `button`, `buttonHover`, `buttonDisabled`, `accent`, `inputBg`, `surface`, `surfaceBorder`, `window`, `windowBorder`. Цвета панелей берите оттуда (например `unpack(auction.theme.colors.surface)`), а не константами.
+- `auction:Shape(frame)` — подготовка фрейма к скруглению (идемпотентна, безопасна и в `square`); вызывать **до первого** `SetBackdrop` на фрейме. В `round` плоский backdrop (`WHITE8x8`) снимается, вместо него — две нарезки на 9 частей: заливка и контур (`media/round_fill*.tga`, `media/round_edge*.tga`: 32x32 с углом 8 px для крупных панелей, `_s` 16x16 с углом 6 px для кнопок и полей); `SetBackdropColor`/`SetBackdropBorderColor` перенаправляются в текстуры. Остальной код вызывает те же `SetBackdrop*`, что и раньше. `SkinPanel`, `SkinButton`, `SkinInput`, `SkinCheckbox`, `SkinDropdown`, `SkinScrollBar` вызывают `Shape` сами; свои панели вкладок (в ядре и в модулях) делайте так: `auction:Shape(panel)`, затем `SetBackdrop` и цвета из `auction.theme.colors`.
+- Главное окно (`CreateUI`): в `round` — плоская рамка с цветами `window`/`windowBorder`, в `square` — прежний диалоговый backdrop.
+- Новая палитра: запись в `PALETTES` (`theme.lua`) и в `auction.PALETTE_ORDER`/`PALETTE_LABELS` (выпадающий список в `options.lua` строится из них). У всех палитр должен быть одинаковый набор ключей цвета; поправки только для скруглённой формы — в поле `round` палитры.
+- Тест: `lua5.1 tests/theme_test.lua` (палитры, `ApplyTheme`, `Shape` на заглушках). Внешний вид проверяется только в игре.
+
+---
+
 ---
 
 ## Как выпустить новую версию
@@ -656,7 +669,7 @@ MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **�
 ## Клиент 5.4.8: что поменялось в API
 
 С версии для 5.4.8 клиент 3.3.5 не поддерживается; слоя совместимости нет. Полные таблицы изменений (3.3.5 -> 4.3.4 ->
-5.4.8) — в справочниках `09_mop_548_changes.md` и `10_api_chain_335_434_548.md` (файлы проекта).
+5.4.8) — в архивных справочниках `API + Context/История порта/09_mop_548_changes.md` и `10_api_chain_335_434_548.md`; описание патча 4.2.0 — `API + Context/13_patch_4.2.0.md`.
 
 | Что | Как в коде |
 |---|---|
@@ -742,7 +755,7 @@ MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **�
   `GetDiagnosticsString`. Проверка «API клиента» берёт список имён из `diag.API_USED`: добавили вызов нового API —
   допишите его туда.
 - **Тесты вне игры** (Lua 5.1, из корня репозитория): `lua5.1 tests/chess_engine_test.lua` (правила шахмат)
-  и `lua5.1 tests/smoke_548.lua` (ядро и модули по их `.toc` поверх заглушек WoW API: группы, лидер/помощник,
+  и `lua5.1 tests/theme_test.lua` (темы оформления), и `lua5.1 tests/smoke_548.lua` (ядро и модули по их `.toc` поверх заглушек WoW API: группы, лидер/помощник,
   кандидаты мастер-лута по слотам, события, префикс, монах; ядро без модулей, каждый модуль с одним ядром, реестр модулей и вкладок). UI в заглушках пустой — проверка внешнего вида только в игре.
 - `/epgpfind` — сканирует `_G` в поисках EPGP-подобных таблиц, полезно при
   проблемах с получением EP на новом сервере/версии EPGP.
