@@ -1793,13 +1793,15 @@ function auction:ShowWhatsNewWindow(manual)
     local frame = self.whatsNewFrame
     frame.versionText:SetText("Версия "..self.version)
 
+    -- Строки версии (разделы «Добавлено/Изменено/Исправлено») даёт changelog.lua
     local lines = {}
     for _, v in ipairs(versions) do
+        if #lines > 0 then table.insert(lines, "") end
         if #versions > 1 then
             table.insert(lines, "|cffffd200"..v.."|r")
         end
-        for _, entry in ipairs(self.changelog[v] or {}) do
-            table.insert(lines, "  • "..entry)
+        for _, line in ipairs(self:GetChangelogLines(v)) do
+            table.insert(lines, line)
         end
     end
     frame.body.text:SetText(table.concat(lines, "\n"))

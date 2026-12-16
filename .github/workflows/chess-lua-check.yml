@@ -56,3 +56,5 @@ jobs:
         run: lua5.1 tests/smoke_548.lua
       - name: Theme tests
         run: lua5.1 tests/theme_test.lua
+      - name: Changelog tests
+        run: lua5.1 tests/changelog_test.lua
