@@ -22,12 +22,29 @@ local function NewFrame(w, h)
     function f:SetBackdropColor(...) self.raw.color = { ... } end
     function f:SetBackdropBorderColor(...) self.raw.border = { ... } end
     function f:CreateTexture() local t = NewTexture(); table.insert(self.textures, t); return t end
-    function f:HookScript(name, fn) self.hooks[name] = fn end
     function f:GetWidth() return w end
     function f:GetHeight() return h end
+    function f:SetSize(nw, nh) w, h = nw, nh end
+    function f:GetRegions() return end
+    function f:SetNormalTexture() end
+    function f:SetPushedTexture() end
+    function f:SetHighlightTexture() end
+    function f:SetCheckedTexture() end
+    function f:SetDisabledCheckedTexture() end
+    function f:GetFrameLevel() return 1 end
+    function f:SetFrameLevel() end
+    function f:ClearAllPoints() self.pointCount = 0 end
+    function f:SetPoint(...) self.lastPoint = { ... } end
+    function f:SetScript(name, fn) self.scripts = self.scripts or {}; self.scripts[name] = fn end
+    function f:HookScript(name, fn) self.hooks[name] = self.hooks[name] or {}; table.insert(self.hooks[name], fn) end
+    function f:IsVisible() return self.visible ~= false end
+    function f:IsEnabled() return self.enabled ~= false end
+    function f:GetChecked() return self.checked end
+    function f:Fire(name) for _, fn in ipairs(self.hooks[name] or {}) do fn(self) end end
     return f
 end
 
+CreateFrame = function() return NewFrame(0, 0) end
 dofile("EPBossAuction/theme.lua")
 local auction = EPBossAuction
 local FLAT = "Interface\\Buttons\\WHITE8x8"
@@ -92,4 +109,36 @@ sq:SetBackdrop(bd); sq:SetBackdropColor(1, 1, 1, 1)
 if sq.raw.backdrop ~= bd or not sq.raw.color or #sq.textures ~= 0 then Fail("square не должен создавать текстуры") end
 -- идемпотентность
 auction:Shape(sq); auction:Shape(sq)
+-- тугл-свитч (round): размер, ползунок, анимация, контракт _epbaRefresh
+auction.db.general.shape = "round"; auction:ApplyTheme()
+local box = NewFrame(32, 32)
+box.checked = false
+auction:SkinCheckbox(box)
+if box:GetWidth() ~= 34 or box:GetHeight() ~= 18 then Fail("тугл должен быть 34x18") end
+if not box._epbaKnob or not box._epbaRefresh or not box._epbaSkinned then Fail("тугл: нет ползунка/refresh") end
+if box._epbaPos ~= 0 then Fail("выключенный тугл: ползунок слева") end
+box.checked = true
+box:Fire("OnClick")
+if not box.scripts or not box.scripts.OnUpdate then Fail("после клика должна запуститься анимация") end
+box.scripts.OnUpdate(box, 0.05)
+if not (box._epbaPos > 0 and box._epbaPos < 1) then Fail("анимация должна идти постепенно") end
+box.scripts.OnUpdate(box, 1)
+if box._epbaPos ~= 1 or box.scripts.OnUpdate ~= nil then Fail("анимация должна завершиться и сняться") end
+local x = box._epbaKnob.lastPoint[4]
+if x ~= 3 + (34 - 12 - 6) then Fail("включённый тугл: ползунок справа, x=" .. tostring(x)) end
+-- программный SetChecked на скрытом фрейме применяется сразу
+local hidden = NewFrame(32, 32); hidden.visible = false; hidden.checked = false
+auction:SkinCheckbox(hidden)
+hidden.checked = true; hidden._epbaRefresh(hidden)
+if hidden._epbaPos ~= 1 then Fail("скрытый тугл должен переключаться мгновенно") end
+-- square: классический чекбокс, ползунка нет
+auction.db.general.shape = "square"; auction:ApplyTheme()
+local classic = NewFrame(20, 20)
+classic.CreateFontString = function() local t = { SetPoint = function() end, SetText = function() end, Hide = function() end, Show = function() end, SetFontObject = function() end } return t end
+GameFontNormal = {}
+auction.TrySetSymbolFont = function() return true end
+classic.checked = false
+auction:SkinCheckbox(classic)
+if classic._epbaKnob then Fail("в square тугла быть не должно") end
+if classic:GetWidth() ~= 20 then Fail("в square размер чекбокса не меняется") end
 print("EPBossAuction theme tests passed.")

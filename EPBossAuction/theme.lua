@@ -447,6 +447,7 @@ end
 -- показывается/прячется через RefreshState по OnClick/OnShow.
 function auction:SkinCheckbox(checkbox)
     if not checkbox or checkbox._epbaSkinned then return end
+    if self:IsRound() then return self:SkinToggle(checkbox) end
     self:Shape(checkbox)
     local c = self.theme.colors
     self:HideDefaultTextures(checkbox)
@@ -505,6 +506,100 @@ function auction:SkinCheckbox(checkbox)
 
     RefreshState(checkbox)
     checkbox._epbaSkinned = true
+end
+
+-- Тугл-свитч вместо чекбокса (форма "round"). Тот же контракт, что у
+-- классического SkinCheckbox: фрейм остаётся CheckButton, состояние читается
+-- через GetChecked, после программного SetChecked вызывается box._epbaRefresh(box)
+-- (util: H.SetCheckboxChecked). Размер фрейма принудительно становится
+-- TOGGLE_W x TOGGLE_H — подписи, привязанные к правому краю чекбокса, сдвигаются сами.
+-- Дорожка — скруглённая форма (Shape), ползунок — маленький скруглённый фрейм
+-- поверх неё; при клике ползунок плавно едет, цвет дорожки перетекает в акцентный.
+local TOGGLE_W, TOGGLE_H, KNOB, KNOB_PAD, TOGGLE_TIME = 34, 18, 12, 3, 0.12
+local KNOB_OFF = { 0.70, 0.70, 0.72, 1 }
+local KNOB_ON = { 1, 1, 1, 1 }
+
+local function Lerp(a, b, t) return a + (b - a) * t end
+local function LerpColor(c1, c2, t)
+    return Lerp(c1[1], c2[1], t), Lerp(c1[2], c2[2], t), Lerp(c1[3], c2[3], t), Lerp(c1[4], c2[4], t)
+end
+
+function auction:SkinToggle(box)
+    local c = self.theme.colors
+    self:HideDefaultTextures(box)
+    box:SetNormalTexture("")
+    box:SetPushedTexture("")
+    box:SetHighlightTexture("")
+    box:SetCheckedTexture("")
+    box:SetDisabledCheckedTexture("")
+    box:SetSize(TOGGLE_W, TOGGLE_H)
+    self:Shape(box)
+    box:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8x8",
+        edgeFile = "Interface\\Buttons\\WHITE8x8",
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 }
+    })
+
+    local knob = CreateFrame("Frame", nil, box)
+    knob:SetSize(KNOB, KNOB)
+    knob:SetFrameLevel(box:GetFrameLevel() + 1)
+    self:Shape(knob)
+    knob:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+    box._epbaKnob = knob
+    box._epbaPos, box._epbaTarget = 0, 0
+
+    local function Paint(b)
+        local t = b._epbaPos
+        local x = KNOB_PAD + (TOGGLE_W - KNOB - KNOB_PAD * 2) * t
+        b._epbaKnob:ClearAllPoints()
+        b._epbaKnob:SetPoint("LEFT", b, "LEFT", x, 0)
+        if b:IsEnabled() then
+            b:SetBackdropColor(LerpColor(c.inputBg, c.accent, t))
+            b._epbaKnob:SetBackdropColor(LerpColor(KNOB_OFF, KNOB_ON, t))
+        else
+            b:SetBackdropColor(c.buttonDisabled[1], c.buttonDisabled[2], c.buttonDisabled[3], c.buttonDisabled[4])
+            b._epbaKnob:SetBackdropColor(0.35, 0.35, 0.37, 1)
+        end
+        local border = (t > 0.5) and c.accent or c.border
+        b:SetBackdropBorderColor(border[1], border[2], border[3], border[4])
+    end
+
+    local function OnUpdate(b, elapsed)
+        local step = elapsed / TOGGLE_TIME
+        if b._epbaPos < b._epbaTarget then
+            b._epbaPos = math.min(b._epbaTarget, b._epbaPos + step)
+        else
+            b._epbaPos = math.max(b._epbaTarget, b._epbaPos - step)
+        end
+        Paint(b)
+        if b._epbaPos == b._epbaTarget then b:SetScript("OnUpdate", nil) end
+    end
+
+    -- instant: без анимации (первый показ, скрытый фрейм)
+    local function Refresh(b, instant)
+        b._epbaTarget = b:GetChecked() and 1 or 0
+        if instant or not b:IsVisible() then
+            b._epbaPos = b._epbaTarget
+            b:SetScript("OnUpdate", nil)
+            Paint(b)
+        elseif b._epbaPos ~= b._epbaTarget then
+            b:SetScript("OnUpdate", OnUpdate)
+        end
+    end
+
+    box._epbaRefresh = function(b) Refresh(b, false) end
+    box:HookScript("OnClick", function(b) Refresh(b, false) end)
+    box:HookScript("OnShow", function(b) Refresh(b, true) end)
+    box:HookScript("OnEnable", function(b) Refresh(b, true) end)
+    box:HookScript("OnDisable", function(b) Paint(b) end)
+    box:HookScript("OnEnter", function(b)
+        if b:IsEnabled() then b:SetBackdropBorderColor(c.accent[1], c.accent[2], c.accent[3], c.accent[4]) end
+    end)
+    box:HookScript("OnLeave", function(b) Paint(b) end)
+
+    Refresh(box, true)
+    box._epbaSkinned = true
 end
 
 -- Красит стандартный UIDropDownMenu Blizzard: прячет его 3-частную
