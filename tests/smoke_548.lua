@@ -130,7 +130,7 @@ _G.bit = _G.bit or { band = function(a, b) return a % (b + 1) end, bor = functio
 local function loadAddon(folder)
     local order = {}
     for line in io.lines(ROOT .. folder .. "/" .. folder .. ".toc") do
-        line = line:gsub("\r", "")
+        line = line:gsub("\r", ""):gsub("\\", "/")
         if line ~= "" and not line:match("^#") then order[#order + 1] = line end
     end
     -- В .toc имена могут отличаться регистром от файлов (ui.lua / UI.lua): Windows и клиент WoW
@@ -147,7 +147,7 @@ local function loadAddon(folder)
     end
 end
 
-local MODULES = { "Attendance", "Stats", "Reserve", "BiS", "Chess" }
+local MODULES = { "Attendance", "Stats", "Reserve", "BiS", "Games" }
 local function check(cond, msg) if not cond then error("FAILED: " .. msg, 2) end end
 
 local function reset()
@@ -194,10 +194,10 @@ do
         check(auction.tabDefs[key], "вкладка ядра: " .. key)
         check(auction.mainTabs[key], "кнопка вкладки ядра: " .. key)
     end
-    for _, key in ipairs({ "attendance", "reserve", "stats", "bis", "chess" }) do
+    for _, key in ipairs({ "attendance", "reserve", "stats", "bis", "games" }) do
         check(not auction.tabDefs[key], "без модулей нет вкладки " .. key)
     end
-    auction:ShowMainTab("chess")
+    auction:ShowMainTab("games")
     check(auction.activeTab == "bids", "неизвестная вкладка заменяется на «Ставки»")
     auction:ShowMainTab("favorites")
     check(auction.activeTab == "favorites", "вкладка избранного открывается")
@@ -289,12 +289,12 @@ do
     local auction = boot(MODULES)
     noErrors("все модули")
     for key, p in pairs(auction.moduleProblems) do error("FAILED: модуль " .. key .. " не запустился: " .. p) end
-    for _, key in ipairs({ "attendance", "stats", "reserve", "bis", "chess" }) do
+    for _, key in ipairs({ "attendance", "stats", "reserve", "bis", "games" }) do
         check(auction:IsModuleLoaded(key), "модуль загружен: " .. key)
         check(auction.tabDefs[key] and auction.mainTabs[key], "вкладка модуля: " .. key)
     end
-    check(not auction.tabDefs.attendance.public and auction.tabDefs.bis.public and auction.tabDefs.chess.public,
-        "доступ: Посещаемость офицерам, BiS и шахматы всем")
+    check(not auction.tabDefs.attendance.public and auction.tabDefs.bis.public and auction.tabDefs.games.public,
+        "доступ: Посещаемость офицерам, BiS и мини-игры всем")
 
     S.officer = true
     auction:ShowMainTab("attendance")
@@ -302,8 +302,14 @@ do
     S.officer = false
     auction:ShowMainTab("attendance")
     check(auction.activeTab == "bids", "без доступа вкладка Посещаемости не открывается")
-    auction:ShowMainTab("chess")
-    check(auction.activeTab == "chess", "шахматы доступны всем")
+    auction:ShowMainTab("games")
+    check(auction.activeTab == "games", "мини-игры доступны всем")
+    check(auction.games.chess and auction.games.chess.panel, "шахматы зарегистрированы в мини-играх")
+    auction:OpenGame("chess")
+    check(auction.activeTab == "games", "OpenGame открывает вкладку мини-игр")
+    auction:ShowGameLobby()
+    check(not auction:RegisterModule("chess", { api = auction.MODULE_API, title = "Шахматы" }),
+        "старый модуль шахмат не подключается")
     S.officer = true
 
     -- сохранение: данные посещаемости берутся из модуля

@@ -1104,7 +1104,8 @@ end
 -- не меняет, но правки всё равно нужно делать в обеих копиях или удалить эту.
 function auction:UpdateScrollFrameSize()
     if not self.frame or not self.scrollFrame then return end
-    self.scrollFrame:SetPoint("TOPLEFT", self.leftPanel, "TOPRIGHT", 10, 0)
+    -- сверху место под кнопки шапки («Меню», «★ Мои», закрыть)
+    self.scrollFrame:SetPoint("TOPLEFT", self.leftPanel, "TOPRIGHT", 10, self.LEFT_PANEL_MARGIN - 45)
     self.scrollFrame:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -16, 16)
     if self.scrollBG then
         self.scrollBG:SetPoint("TOPLEFT", self.scrollFrame, "TOPLEFT", -2, 2)

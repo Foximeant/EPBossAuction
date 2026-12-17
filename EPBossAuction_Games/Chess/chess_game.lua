@@ -57,8 +57,7 @@ function auction:ChessStartGame(id, opponent, color)
     self.chessSelected=nil
     if self.ChessClosePromotionPopup then self:ChessClosePromotionPopup() end
     if self.frame then
-        self.frame:Show()
-        if self.ShowMainTab then self:ShowMainTab("chess") end
+        self:OpenGame("chess")
     end
     if self.RefreshChessPanel then self:RefreshChessPanel() end
     return true

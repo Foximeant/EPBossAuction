@@ -64,8 +64,7 @@ function auction:Handle_CHESS_HERE(rest,sender)
 end
 
 function auction:ChessOpenTab()
-    if self.frame and not self.frame:IsShown() then self.frame:Show() end
-    if self.ShowMainTab then self:ShowMainTab("chess") end
+    self:OpenGame("chess")
 end
 
 function auction:ChessChallenge(target)

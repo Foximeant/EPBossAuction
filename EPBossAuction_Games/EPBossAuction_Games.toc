@@ -1,0 +1,15 @@
+## Interface: 50400
+## Title: EPBossAuction: Мини-игры
+## Author: Demissa
+## Version: 4.1.4
+## Notes: Мини-игры с игроками EPBossAuction (модуль EPBossAuction)
+## Dependencies: EPBossAuction
+## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction_Games
+## X-Sirus-Category 8
+games.lua
+Chess\chess_engine.lua
+Chess\chess_game.lua
+Chess\chess_ui.lua
+Chess\chess_comm.lua
+Chess\chess.lua
+module.lua

@@ -1,5 +1,7 @@
 local auction = EPBossAuction
 
+auction.LEFT_PANEL_MARGIN = 14   -- отступ левой панели от краёв окна
+
 -- ============================================================
 -- ui.lua — весь визуальный интерфейс аддона
 -- ============================================================
@@ -95,11 +97,6 @@ function auction:CreateUI()
     self.frame = frame
     self:SkinPanel(frame)
 
-    -- Заголовок окна
-    local title = frame:CreateFontString("EPBossAuctionTitle", "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOP", 0, -5)
-    title:SetText("EPBA "..self.version)
-
     -- Кнопка закрытия
     local close = CreateFrame("Button", "EPBossAuctionCloseButton", frame)
     self.closeButton = close
@@ -163,8 +160,9 @@ function auction:CreateUI()
     -- ======================
     local leftPanel = CreateFrame("Frame", "EPBossAuctionLeftPanel", frame)
     leftPanel:SetWidth(170)
-    leftPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -45)
-    leftPanel:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 16, 16)
+    local margin = self.LEFT_PANEL_MARGIN
+    leftPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", margin, -margin)
+    leftPanel:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", margin, margin)
     auction:Shape(leftPanel)
     leftPanel:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -176,11 +174,28 @@ function auction:CreateUI()
     self.leftPanel = leftPanel
     self:SkinPanel(leftPanel)
 
+    -- Шапка панели: иконка и название аддона (по центру одной строкой)
+    local header = CreateFrame("Frame", nil, leftPanel)
+    header:SetHeight(28)
+    header:SetPoint("TOP", leftPanel, "TOP", 0, -12)
+    local logo = header:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(28, 28)
+    logo:SetPoint("LEFT", header, "LEFT", 0, 0)
+    logo:SetTexture("Interface\\AddOns\\EPBossAuction\\icon.tga")   -- та же, что у кнопки миникарты
+    if not logo:GetTexture() then   -- файла нет в папке аддона
+        logo:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
+        logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+    local addonName = header:CreateFontString("EPBossAuctionTitle", "OVERLAY", "GameFontNormal")
+    addonName:SetPoint("LEFT", logo, "RIGHT", 6, 0)
+    addonName:SetText("EPBossAuction")
+    header:SetWidth(34 + (addonName:GetStringWidth() or 100))
+
     -- 0. Выбор босса: одно двухуровневое меню Подземелье -> Босс
     -- (как на вкладках Attendance и «Резерв»). Подземелье — пункт первого
     -- уровня со стрелкой, боссы выбранного подземелья — второй уровень.
     local bossLabel = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    bossLabel:SetPoint("TOP", leftPanel, "TOP", 0, -10)
+    bossLabel:SetPoint("TOP", leftPanel, "TOP", 0, -56)
     bossLabel:SetJustifyH("CENTER")
     bossLabel:SetText("Босс:")
     local dropdown = CreateFrame("Frame", "EPBossDropdown", leftPanel, "UIDropDownMenuTemplate")
@@ -328,32 +343,24 @@ function auction:CreateUI()
     end)
     self:SkinButton(button)
 
-    -- 5. Чекбоксы
-    local lockCheckbox = CreateFrame("CheckButton", "EPBossAuctionLockCheckbox", leftPanel, "UICheckButtonTemplate")
-    lockCheckbox:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -12)
-    lockCheckbox:SetSize(20, 20)
-    local lockText = lockCheckbox:CreateFontString("EPBossAuctionLockCheckboxText", "OVERLAY", "GameFontNormal")
-    lockText:SetPoint("LEFT", lockCheckbox, "RIGHT", 2, 0)
-    lockText:SetText("Блок")
-    lockCheckbox:SetChecked(self.bidsLocked or false)
-    lockCheckbox.text = lockText
-    if not self:IsLootMaster() then
-        lockCheckbox:Disable()
-        lockCheckbox:SetAlpha(0.5)
-    else
-        lockCheckbox:SetScript("OnClick", function(self)
-            local checked = self:GetChecked()
-            local state = (checked == 1)
-            auction:SetBidsLocked(state)
-            auction:Send("LOCK;"..(state and "true" or "false"), "RAID", nil, 0, "LOCK")
-            auction:AnnounceToRaid(state and "Ставки ЗАБЛОКИРОВАНЫ" or "Ставки ОТКРЫТЫ", "lock")
-        end)
-    end
-    self.lockCheckbox = lockCheckbox
-    self:SkinCheckbox(lockCheckbox)
+    -- 5. Доступный ЕП и максимальная ставка
+    local epText = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    epText:SetPoint("TOP", button, "BOTTOM", 0, -10)
+    epText:SetJustifyH("CENTER")
+    epText:SetText("Ваш ЕП: ...")
+    auction.myEPText = epText
 
+    -- Текст максимальной ставки
+    local maxBidText = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    maxBidText:SetPoint("TOP", epText, "BOTTOM", 0, -2)
+    maxBidText:SetJustifyH("CENTER")
+    maxBidText:SetText("Макс. ставка: ...")
+    maxBidText:SetTextColor(0.7, 0.7, 0.7)
+    auction.maxBidText = maxBidText
+
+    -- 6. Чекбоксы: офф-спек, затем блок
     local offspecCheckbox = CreateFrame("CheckButton", "EPBossAuctionOffspecCheckbox", leftPanel, "UICheckButtonTemplate")
-    offspecCheckbox:SetPoint("TOPLEFT", lockCheckbox, "BOTTOMLEFT", 0, -6)
+    offspecCheckbox:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -50)
     offspecCheckbox:SetSize(20, 20)
     local offspecText = offspecCheckbox:CreateFontString("EPBossAuctionOffspecCheckboxText", "OVERLAY", "GameFontNormal")
     offspecText:SetPoint("LEFT", offspecCheckbox, "RIGHT", 2, 0)
@@ -375,21 +382,37 @@ function auction:CreateUI()
     self.offspecCheckbox = offspecCheckbox
     self:SkinCheckbox(offspecCheckbox)
 
-    -- 6. Кнопка "Запросить"
-    local requestButton = CreateFrame("Button", "EPBossAuctionRequestButton", leftPanel, "UIPanelButtonTemplate")
-    self.requestButton = requestButton
-    requestButton:SetSize(140, 25)
-    requestButton:SetPoint("TOP", button, "BOTTOM", 0, -62)
-    requestButton:SetText("Запросить данные")
-    requestButton:SetScript("OnClick", function()
-        auction:RequestDataFromLM()
-    end)
-    self:SkinButton(requestButton)
+    local lockCheckbox = CreateFrame("CheckButton", "EPBossAuctionLockCheckbox", leftPanel, "UICheckButtonTemplate")
+    lockCheckbox:SetPoint("TOPLEFT", offspecCheckbox, "BOTTOMLEFT", 0, -6)
+    lockCheckbox:SetSize(20, 20)
+    local lockText = lockCheckbox:CreateFontString("EPBossAuctionLockCheckboxText", "OVERLAY", "GameFontNormal")
+    lockText:SetPoint("LEFT", lockCheckbox, "RIGHT", 2, 0)
+    lockText:SetText("Блок")
+    lockCheckbox:SetChecked(self.bidsLocked or false)
+    lockCheckbox.text = lockText
+    if not self:IsLootMaster() then
+        lockCheckbox:Disable()
+        lockCheckbox:SetAlpha(0.5)
+    else
+        lockCheckbox:SetScript("OnClick", function(self)
+            local checked = self:GetChecked()
+            local state = (checked == 1)
+            auction:SetBidsLocked(state)
+            auction:Send("LOCK;"..(state and "true" or "false"), "RAID", nil, 0, "LOCK")
+            auction:AnnounceToRaid(state and "Ставки ЗАБЛОКИРОВАНЫ" or "Ставки ОТКРЫТЫ", "lock")
+        end)
+    end
+    self.lockCheckbox = lockCheckbox
+    self:SkinCheckbox(lockCheckbox)
 
-    -- 7. Кнопка "Очистить таблицу"
+    -- 7. Явка на босса (хочу бить / хочу отдохнуть). Привязана к кнопке ставки,
+    -- чтобы стоять по центру панели, а не по левому краю чекбоксов.
+    self:CreateSignupButtons(leftPanel, button, -108)
+
+    -- 8. Кнопка "Очистить таблицу"
     local endButton = CreateFrame("Button", "EPBossAuctionEndButton", leftPanel, "UIPanelButtonTemplate")
     endButton:SetSize(140, 25)
-    endButton:SetPoint("TOP", requestButton, "BOTTOM", 0, -8)
+    endButton:SetPoint("TOP", self.signupButtons[#self.signupButtons], "BOTTOM", 0, -12)
     endButton:SetText("Очистить таблицу")
     endButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     endButton:SetScript("OnClick", function(_, clickButton)
@@ -432,23 +455,34 @@ function auction:CreateUI()
     end)
     endButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    -- 8. Текст "Ваш ЕП"
-    local epText = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    epText:SetPoint("TOP", endButton, "BOTTOM", 0, -15)
-    epText:SetJustifyH("CENTER")
-    epText:SetText("Ваш ЕП: ...")
-    auction.myEPText = epText
+    -- 9. Низ панели (снизу вверх): версия, «Обновить таблицу», специализация, ник
+    local versionText = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    versionText:SetPoint("BOTTOM", leftPanel, "BOTTOM", 0, 8)
+    versionText:SetText("Версия "..self.version)
 
-    -- 9. Текст максимальной ставки
-    local maxBidText = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    maxBidText:SetPoint("TOP", epText, "BOTTOM", 0, -2)
-    maxBidText:SetJustifyH("CENTER")
-    maxBidText:SetText("Макс. ставка: ...")
-    maxBidText:SetTextColor(0.7, 0.7, 0.7)
-    auction.maxBidText = maxBidText
+    local requestButton = CreateFrame("Button", "EPBossAuctionRequestButton", leftPanel, "UIPanelButtonTemplate")
+    self.requestButton = requestButton
+    requestButton:SetSize(140, 25)
+    requestButton:SetPoint("BOTTOM", versionText, "TOP", 0, 6)
+    requestButton:SetText("Обновить таблицу")
+    requestButton:SetScript("OnClick", function()
+        auction:RequestDataFromLM()
+    end)
+    self:SkinButton(requestButton)
 
-    -- 10. Явка на босса (хочу бить / хочу отдохнуть)
-    self:CreateSignupButtons(leftPanel, maxBidText)
+    local specText = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    specText:SetPoint("BOTTOM", requestButton, "TOP", 0, 8)
+    self.playerSpecText = specText
+
+    local nameText = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    nameText:SetPoint("BOTTOM", specText, "TOP", 0, 3)
+    self.playerNameText = nameText
+    self:UpdatePlayerInfo()
+
+    leftPanel:RegisterEvent("PLAYER_ENTERING_WORLD")
+    leftPanel:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+    leftPanel:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+    leftPanel:SetScript("OnEvent", function() auction:UpdatePlayerInfo() end)
 
     -- ======================
     -- ПРАВАЯ ОБЛАСТЬ – ТАБЛИЦА
@@ -614,6 +648,7 @@ function auction:CreateUI()
         auction:ForceClickable()
         auction:UpdateLMButtonsState()
         auction:ForceEPUpdate()
+        auction:UpdatePlayerInfo()
         if auction.selectedBoss then
             auction:RefreshTable()
         end
@@ -622,11 +657,33 @@ function auction:CreateUI()
 end
 
 -- ======================
+-- Персонаж внизу левой панели
+-- ======================
+-- Ник цветом класса и текущая специализация.
+function auction:UpdatePlayerInfo()
+    if not self.playerNameText then return end
+    local _, class = UnitClass("player")
+    local color = class and RAID_CLASS_COLORS[class]
+    self.playerNameText:SetText(UnitName("player") or "")
+    if color then
+        self.playerNameText:SetTextColor(color.r, color.g, color.b)
+    end
+    local index = GetSpecialization()
+    local specName
+    if index then
+        local _, name = GetSpecializationInfo(index)
+        specName = name
+    end
+    self.playerSpecText:SetText(specName or "Без специализации")
+end
+
+-- ======================
 -- Обновление размеров скролл-фрейма
 -- ======================
 function auction:UpdateScrollFrameSize()
     if not self.frame or not self.scrollFrame then return end
-    self.scrollFrame:SetPoint("TOPLEFT", self.leftPanel, "TOPRIGHT", 10, 0)
+    -- сверху место под кнопки шапки («Меню», «★ Мои», закрыть)
+    self.scrollFrame:SetPoint("TOPLEFT", self.leftPanel, "TOPRIGHT", 10, self.LEFT_PANEL_MARGIN - 45)
     self.scrollFrame:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -16, 16)
     if self.scrollBG then
         self.scrollBG:SetPoint("TOPLEFT", self.scrollFrame, "TOPLEFT", -2, 2)
@@ -765,7 +822,7 @@ end
 -- якорем, каждая — со своим ручным скином (см. комментарий про SkinButton
 -- в theme.lua), обработчиком клика (ToggleSignup) и тултипом со списком
 -- отметившихся.
-function auction:CreateSignupButtons(parent, anchorAbove)
+function auction:CreateSignupButtons(parent, anchorAbove, offsetY)
     local c = self.theme.colors
     self.signupButtons = {}
     local prevAnchor = anchorAbove
@@ -774,7 +831,7 @@ function auction:CreateSignupButtons(parent, anchorAbove)
         local btn = CreateFrame("Button", nil, parent)
         btn:SetSize(140, 22)
         if i == 1 then
-            btn:SetPoint("TOP", prevAnchor, "BOTTOM", 0, -14)
+            btn:SetPoint("TOP", prevAnchor, "BOTTOM", 0, offsetY or -14)
         else
             btn:SetPoint("TOP", self.signupButtons[i - 1], "BOTTOM", 0, -4)
         end

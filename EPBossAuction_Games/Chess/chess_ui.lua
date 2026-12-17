@@ -4,7 +4,7 @@ local auction=EPBossAuction
 local BOARD_SIZE=34
 local BOARD_GAP=2
 -- 4x4 TGA atlas, aligned with the 12 generated Staunton piece textures.
-local PIECE_ATLAS="Interface\\AddOns\\EPBossAuction_Chess\\media\\chess\\pieces.tga"
+local PIECE_ATLAS="Interface\\AddOns\\EPBossAuction_Games\\Chess\\media\\chess\\pieces.tga"
 local PIECE_ATLAS_POS={
     w={k={0,0},q={1,0},r={2,0},b={0,1},n={1,1},p={2,1}},
     b={k={0,2},q={1,2},r={2,2},b={0,3},n={1,3},p={2,3}}
@@ -27,8 +27,7 @@ end
 
 function auction:CreateChessPanel(frame)
     local panel=CreateFrame("Frame","EPBossAuctionChessPanel",frame)
-    panel:SetPoint("TOPLEFT",frame,"TOPLEFT",15,-44)
-    panel:SetPoint("BOTTOMRIGHT",frame,"BOTTOMRIGHT",-12,14)
+    panel:SetAllPoints(frame)   -- frame — панель мини-игр (games.lua)
     if self.SkinPanel then self:SkinPanel(panel) end
     panel:Hide()
     self.chessPanel=panel

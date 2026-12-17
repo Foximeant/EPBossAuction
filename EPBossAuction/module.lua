@@ -9,7 +9,7 @@ local auction = EPBossAuction
 --   EPBossAuction_Stats       Статистика (офицеры)
 --   EPBossAuction_Reserve     редактор резерва (офицеры); сам резерв и запрет ставок — в ядре
 --   EPBossAuction_BiS         конструктор BiS-листов
---   EPBossAuction_Chess       шахматы
+--   EPBossAuction_Games       мини-игры (шахматы и другие)
 -- Лаунчер ставит модуль только тогда, когда игрок установил его сам, и дальше обновляет;
 -- поэтому ядро обязано работать без любого из модулей, а о доступных модулях рассказывать
 -- (окно «Модули», /epba modules, одноразовая подсказка в чате).
@@ -97,11 +97,22 @@ local function InitModule(self, def)
     return true
 end
 
+-- Модули, заменённые другими: ключ -> что сказать игроку. Старая папка может остаться в AddOns
+-- и без этого дала бы вторую вкладку рядом с новой.
+local REPLACED_MODULES = {
+    chess = "шахматы переехали в «Мини-игры»: удалите папку EPBossAuction_Chess и установите EPBossAuction_Games",
+}
+
 function auction:RegisterModule(key, def)
     if type(key) ~= "string" or type(def) ~= "table" then return false end
     if self.modules[key] then return false end
     for _, p in ipairs(pending) do if p.key == key then return false end end
     def.key = key
+    if REPLACED_MODULES[key] then
+        self.moduleProblems[key] = REPLACED_MODULES[key]
+        self:Say("Модуль «"..(def.title or key).."» не загружен: "..self.moduleProblems[key], true)
+        return false
+    end
     if def.api ~= self.MODULE_API then
         self.moduleProblems[key] = "модуль написан под API "..tostring(def.api)..", а ядро даёт API "
             ..self.MODULE_API.." — обновите EPBossAuction и модуль через лаунчер"
@@ -142,8 +153,8 @@ auction.knownModules = {
     { key = "bis", folder = "EPBossAuction_BiS", title = "BiS-листы", who = "все",
       desc = "Конструктор BiS-листов по классам и специализациям, заметки, экспорт и обмен ссылками в чате.",
       hasData = function(db) return type(db.bis) == "table" and type(db.bis.lists) == "table" and next(db.bis.lists) ~= nil end },
-    { key = "chess", folder = "EPBossAuction_Chess", title = "Шахматы", who = "все",
-      desc = "Шахматные партии один на один с игроками EPBossAuction." },
+    { key = "games", folder = "EPBossAuction_Games", title = "Мини-игры", who = "все",
+      desc = "Игры с другими игроками EPBossAuction (шахматы)." },
 }
 
 -- Одна строка в чат о модулях, которых нет, но которые игроку были бы нужны: у него остались

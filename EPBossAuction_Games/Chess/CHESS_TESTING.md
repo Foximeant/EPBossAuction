@@ -17,8 +17,8 @@
 
 После распаковки проверьте наличие файлов:
 
-- `Interface/AddOns/EPBossAuction_Chess/media/chess/pieces.svg`
-- `Interface/AddOns/EPBossAuction_Chess/media/chess/pieces.tga`
+- `Interface/AddOns/EPBossAuction_Games/Chess/media/chess/pieces.svg`
+- `Interface/AddOns/EPBossAuction_Games/Chess/media/chess/pieces.tga`
 
 TGA-атлас размером 128×128 с прозрачностью генерируется GitHub Actions из исходного SVG. При использовании готового релизного ZIP он уже должен находиться в папке аддона. После установки выполните `/reload`.
 

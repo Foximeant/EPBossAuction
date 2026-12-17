@@ -377,7 +377,7 @@ end
 -- Если чего-то нет на клиенте — аддон упадёт ровно там, где это вызывается.
 diag.API_USED = {
     "CanEditOfficerNote", "CloseDropDownMenus", "CreateFrame", "GetAddOnMetadata", "GetBuildInfo",
-    "GetCursorPosition", "GetItemIcon", "GetItemInfo", "GetLootMethod", "GetLootSlotInfo",
+    "GetCursorPosition", "GetItemIcon", "GetItemInfo", "GetSpecialization", "GetSpecializationInfo", "UnitClass", "GetLootMethod", "GetLootSlotInfo",
     "GetLootSlotLink", "GetLootThreshold", "GetMasterLootCandidate", "GetNumLootItems",
     "GetNumGroupMembers", "GetNumSubgroupMembers", "GetRaidRosterInfo", "GetTime", "GiveMasterLoot",
     "HideUIPanel", "InCombatLockdown", "InterfaceOptionsFrame_OpenToCategory",
