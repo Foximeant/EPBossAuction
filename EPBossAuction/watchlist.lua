@@ -4,7 +4,7 @@ local auction = EPBossAuction
 -- watchlist.lua — белый список предметов («Мои предметы»)
 -- ============================================================
 -- Личный фильтр таблицы ставок: игрок отмечает нужные предметы звёздочкой
--- (★ справа в колонке предметов), а кнопка «★ Мои» в шапке окна включает
+-- (★ справа в колонке предметов), а кнопка «★ Мои» в строке фильтров включает
 -- режим «показывать только отмеченные». Всё хранится у игрока локально
 -- (auction.db.watchlist = { [itemID] = true }), в сеть ничего не уходит и
 -- на ставки/синхронизацию не влияет — это только то, что рисует таблица.
@@ -20,10 +20,10 @@ local auction = EPBossAuction
 --               LayoutRowStar/UpdateRowStar; RefreshTable фильтрует по
 --               IsWatchlistOnly()/IsWatched();
 --   options.lua раздел «Мои предметы» (галочка, счётчик, очистка);
---   attendance_ui.lua ShowMainTab прячет кнопку «★ Мои» вне вкладки «Ставки».
+--   ShowMainTab по-прежнему прячет кнопку «★ Мои» вне вкладки «Ставки».
 -- ============================================================
 
-auction.STAR_SPACE = 20   -- сколько места в колонке предметов занимает звёздочка
+auction.STAR_SPACE = 30   -- отдельная правая «корзина» колонки предметов под звёздочку
 
 local STAR_GOLD = { 1.0, 0.82, 0.0 }
 local STAR_OFF  = { 0.45, 0.45, 0.45 }
@@ -93,13 +93,13 @@ StaticPopupDialogs["EPBA_CLEAR_WATCHLIST"] = {
 }
 
 -- ======================
--- Кнопка «★ Мои» в шапке окна
+-- Кнопка «★ Мои» в строке сортировки/фильтров таблицы
 -- ======================
--- Стоит левее кнопки «Меню», видна только на вкладке «Ставки».
+-- Точную позицию в ряду задаёт UpdateTableToolbar (справа, рядом с чипами).
 function auction:CreateWatchlistButton(frame, anchor)
     local btn = CreateFrame("Button", "EPBossAuctionWatchButton", frame)
     btn:SetSize(66, 22)
-    btn:SetPoint("TOPRIGHT", anchor, "TOPLEFT", -8, 0)
+    btn:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 8, 0)
     self:SkinButton(btn)
 
     -- Свой текст вместо SetText: символ ★ есть только в шрифте аддона, а
@@ -168,7 +168,7 @@ function auction:CreateRowStar(row)
             GameTooltip:AddLine("Нажмите, чтобы снять отметку", 0.5, 1, 0.5)
         else
             GameTooltip:AddLine("Отметить как «мой» предмет")
-            GameTooltip:AddLine("Кнопка «★ Мои» вверху покажет только отмеченные", 0.5, 1, 0.5, true)
+        GameTooltip:AddLine("Кнопка «★ Мои» в строке фильтров покажет только отмеченные", 0.5, 1, 0.5, true)
         end
         GameTooltip:Show()
     end)
@@ -181,7 +181,7 @@ end
 function auction:LayoutRowStar(row, itemWidth)
     if not row.star then return end
     row.star:ClearAllPoints()
-    row.star:SetPoint("RIGHT", row, "LEFT", itemWidth - 4, 0)
+    row.star:SetPoint("RIGHT", row, "LEFT", itemWidth - 6, 0)
     row.star:Show()
 end
 

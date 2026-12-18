@@ -396,12 +396,16 @@ local function CreateFavRow()
     -- Левая зона (предмет): выбор и тултип предмета
     row.left = CreateFrame("Button", nil, row)
     row.left:RegisterForClicks("LeftButtonUp")
-    row.left:SetScript("OnClick", function() if row.itemID then SelectFavorite(row.boss, row.itemID) end end)
+    row.left:SetScript("OnClick", function()
+        if not row.itemID or auction:HandleItemModifiedClick(row.itemID) then return end
+        SelectFavorite(row.boss, row.itemID)
+    end)
     row.left:SetScript("OnEnter", function(z)
         if not row.itemID then return end
         GameTooltip:SetOwner(z, auction:GetTooltipAnchor())
         GameTooltip:SetHyperlink("item:"..row.itemID)
         auction:AppendReserveTooltip(row.itemID, row.boss)
+        auction:AppendItemClickHint()
         GameTooltip:Show()
         hover(row)
     end)
@@ -410,7 +414,10 @@ local function CreateFavRow()
     -- Правая зона (ставки): выбор и тултип со всеми ставками
     row.right = CreateFrame("Button", nil, row)
     row.right:RegisterForClicks("LeftButtonUp")
-    row.right:SetScript("OnClick", function() if row.itemID then SelectFavorite(row.boss, row.itemID) end end)
+    row.right:SetScript("OnClick", function()
+        if not row.itemID or auction:HandleItemModifiedClick(row.itemID) then return end
+        SelectFavorite(row.boss, row.itemID)
+    end)
     row.right:SetScript("OnEnter", function(z)
         if not row.itemID then return end
         GameTooltip:SetOwner(z, auction:GetTooltipAnchor())
@@ -481,7 +488,7 @@ local function FillFavRow(row, entry, index, m)
     row.itemName:ClearAllPoints()
     row.itemName:SetWidth(m.itemWidth - (m.showIcons and 32 or 12))
     if m.colorMode == "gold" then
-        row.itemName:SetTextColor(1, 0.8, 0)
+        row.itemName:SetTextColor(0.95, 0.93, 0.86)
     else
         local _, _, quality = GetItemInfo(entry.itemID)
         local qc = quality and ITEM_QUALITY_COLORS[quality]

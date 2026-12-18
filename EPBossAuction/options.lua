@@ -59,7 +59,7 @@ local TABLE_SIZES = {
 }
 
 local COLOR_MODES = {
-    { value = "gold",    text = "Золотой" },
+    { value = "gold",    text = "Светлый" },
     { value = "quality", text = "По редкости" },
 }
 
@@ -526,7 +526,7 @@ function auction:CreateSettingsPanel(frame)
     Dropdown(left, "EPBASetColorMode", "Цвет названий:", COLOR_MODES,
         function() return auction.db.table.itemColorMode or "gold" end,
         function(value) auction.db.table.itemColorMode = value; Commit() end,
-        "Золотой")
+        "Светлый")
 
     Dropdown(left, "EPBASetTopBids", "Ставок в строке:",
         (function()

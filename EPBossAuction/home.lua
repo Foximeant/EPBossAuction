@@ -125,13 +125,15 @@ local function CreateHomeRow(self)
         GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink("item:" .. r.itemID)
         GameTooltip:AddLine("Нажмите, чтобы открыть предмет в таблице ставок", 0.5, 1, 0.5, true)
+        auction:AppendItemClickHint()
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function(r)
         GameTooltip:Hide()
         PaintHomeRowBackground(r)
     end)
-    row:SetScript("OnClick", function(r)
+    row:SetScript("OnClick", function(r, button)
+        if button == "LeftButton" and auction:HandleItemModifiedClick(r.itemID) then return end
         if r.boss and r.itemID then auction:OpenHomeBid(r.boss, r.itemID) end
     end)
     return row
