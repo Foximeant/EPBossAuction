@@ -1,7 +1,7 @@
 local auction = EPBossAuction
 
 -- ============================================================
--- bossep.lua — окно «ЕП за боссов» (только для Loot Master)
+-- bossep.lua — окно «ЕП за боссов»
 -- ============================================================
 -- Список всех боссов (по рейдам, в порядке auction.instanceOrder) с полем
 -- ввода: сколько ЕП рейд получает за босса. Число подставляется в окно добычи
@@ -13,7 +13,8 @@ local auction = EPBossAuction
 -- auction:GetBossEP / auction:SetBossEP (lootmaster.lua).
 --
 -- Открывается из настроек: раздел «ЕП за боссов», кнопка «Настроить»
--- (options.lua; раздел виден только ЛМ). Tab в поле — к следующему боссу.
+-- (options.lua; раздел виден всем). Смотреть таблицу может любой игрок,
+-- редактировать — только Loot Master. Tab в поле — к следующему боссу.
 -- ============================================================
 
 local WIN_W, WIN_H = 440, 560
@@ -21,10 +22,6 @@ local ROW_H = 26
 local INST_H = 30        -- высота заголовка рейда
 local NAME_W = 290
 local CONTENT_W = 360
-
-local function Say(msg, isError)
-    DEFAULT_CHAT_FRAME:AddMessage((isError and "|cffff0000[EPBA]|r " or "|cff00ff00[EPBA]|r ") .. msg)
-end
 
 -- Строит содержимое списка один раз: заголовки рейдов и строки «босс — поле».
 local function BuildRows(frame)
@@ -34,6 +31,7 @@ local function BuildRows(frame)
     local y = 0
 
     local function Commit(box)
+        if not auction:IsLootMaster() then return end
         local value = tonumber(box:GetText())
         auction:SetBossEP(box.boss, value)
         box:SetText(auction:GetBossEP(box.boss) and tostring(auction:GetBossEP(box.boss)) or "")
@@ -96,9 +94,24 @@ end
 
 -- Подставляет сохранённые значения в поля (при каждом открытии окна).
 local function RefreshValues(frame)
+    local isLM = auction:IsLootMaster()
     for _, box in ipairs(frame.boxes or {}) do
         local v = auction:GetBossEP(box.boss)
         box:SetText(v and tostring(v) or "")
+        if isLM then
+            box:Enable()
+            box:SetAlpha(1)
+        else
+            box:Disable()
+            box:SetAlpha(0.65)
+        end
+    end
+    if frame.hint then
+        local hintText = "Сколько ЕП рейд получает за босса. Число подставляется в окне добычи в блок «Массовое начисление». Пусто или 0 — не подставлять."
+        if not isLM then
+            hintText = hintText .. "\nТолько просмотр: изменять значения может лутмастер."
+        end
+        frame.hint:SetText(hintText)
     end
 end
 
@@ -129,9 +142,10 @@ function auction:CreateBossEPWindow()
     hint:SetPoint("TOP", title, "BOTTOM", 0, -6)
     hint:SetWidth(WIN_W - 40)
     hint:SetText("Сколько ЕП рейд получает за босса. Число подставляется в окне добычи в блок «Массовое начисление». Пусто или 0 — не подставлять.")
+    f.hint = hint
 
     local scroll = CreateFrame("ScrollFrame", "EPBossAuctionBossEPScroll", f, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 16, -78)
+    scroll:SetPoint("TOPLEFT", 16, -100)   -- запас под подсказку, которая у не-ЛМ длиннее на строку
     scroll:SetPoint("BOTTOMRIGHT", -34, 52)
     local scrollBar = _G["EPBossAuctionBossEPScrollScrollBar"]
     if scrollBar then self:SkinScrollBar(scrollBar) end
@@ -154,12 +168,8 @@ function auction:CreateBossEPWindow()
     return f
 end
 
--- Открывает/закрывает окно. Только для Loot Master.
+-- Открывает/закрывает окно. Доступно всем: смотрят все, правят только ЛМ.
 function auction:ShowBossEPWindow()
-    if not self:IsLootMaster() then
-        Say("Список «ЕП за боссов» доступен только Loot Master.", true)
-        return
-    end
     local f = self:CreateBossEPWindow()
     if f:IsShown() then f:Hide() else f:Show() end
 end

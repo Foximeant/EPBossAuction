@@ -388,10 +388,6 @@ auction.defaults = {
     },
     minimap = {
         show = true,
-        radius = 70,
-        size = 32,
-        strata = "MEDIUM",
-        tooltip = true,
         position = { angle = 0 },
     },
     -- Белый список предметов (watchlist.lua): [itemID] = true
@@ -913,6 +909,13 @@ function auction:LoadSettings()
     self.db.general.offspecMultiplier = nil
     self.db.window.width = math.max(650, self.db.window.width or 650)
     self.db.window.height = math.max(605, self.db.window.height or 605)
+    -- Старые поля кнопки миникарты (свободно плавающий квадрат, радиус от
+    -- центра, размер/слои/тултип) больше не используются новой кнопкой в
+    -- стиле LibDBIcon — вычищаем их из сохранённых настроек.
+    self.db.minimap.radius = nil
+    self.db.minimap.size = nil
+    self.db.minimap.strata = nil
+    self.db.minimap.tooltip = nil
     self.debug = self.db.general.debug
     self.windowScale = self.db.window.scale
     self.minimapButtonPosition = self.db.minimap.position
@@ -928,6 +931,7 @@ end
 -- (по умолчанию 1 сек) схлопываются в одно фактическое SaveData —
 -- чтобы не писать в SavedVariables на каждую мелкую правку подряд.
 function auction:RequestSaveData(delay)
+    if self.HomeRefreshSoon then self:HomeRefreshSoon() end
     self.dataDirty = true
 
     if self.pendingSaveTimer then
@@ -965,19 +969,8 @@ function auction:ApplySettings()
             self.frame:RegisterForDrag("LeftButton")
         end
     end
-    if self.minimapButton then
-        if self.db.minimap.show then
-            self.minimapButton:Show()
-            self.minimapButton:SetSize(self.db.minimap.size, self.db.minimap.size)
-            self.minimapButton:SetFrameStrata(self.db.minimap.strata)
-            local angle = self.db.minimap.position.angle or 0
-            local x = self.db.minimap.radius * math.cos(math.rad(angle))
-            local y = self.db.minimap.radius * math.sin(math.rad(angle))
-            self.minimapButton:SetPoint("CENTER", Minimap, "CENTER", x, y)
-        else
-            self.minimapButton:Hide()
-        end
-    end
+    -- Кнопка миникарты сама знает свою геометрию и настройки (minimap.lua).
+    if self.UpdateMinimapButton then self:UpdateMinimapButton() end
     if self.selectedBoss then
         self:RequestRefresh()
     end
@@ -1104,19 +1097,24 @@ end
 -- не меняет, но правки всё равно нужно делать в обеих копиях или удалить эту.
 function auction:UpdateScrollFrameSize()
     if not self.frame or not self.scrollFrame then return end
-    -- сверху место под кнопки шапки («Меню», «★ Мои», закрыть)
-    self.scrollFrame:SetPoint("TOPLEFT", self.leftPanel, "TOPRIGHT", 10, self.LEFT_PANEL_MARGIN - 45)
+    -- Сверху место под кнопки шапки («Меню», «★ Мои», закрыть) и
+    -- неподвижный заголовок колонок; сам ScrollFrame начинается под ним.
+    local headerH = self.TABLE_HEADER_HEIGHT or 24
+    self.scrollFrame:SetPoint("TOPLEFT", self.leftPanel, "TOPRIGHT", 10, self.LEFT_PANEL_MARGIN - 45 - headerH)
     self.scrollFrame:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -16, 16)
     if self.scrollBG then
-        self.scrollBG:SetPoint("TOPLEFT", self.scrollFrame, "TOPLEFT", -2, 2)
+        -- Фон таблицы поднимается на высоту шапки и остаётся под ней.
+        self.scrollBG:SetPoint("TOPLEFT", self.scrollFrame, "TOPLEFT", -2, 2 + headerH)
         self.scrollBG:SetPoint("BOTTOMRIGHT", self.scrollFrame, "BOTTOMRIGHT", 2, -2)
     end
+    if self.UpdateTableHeader then self:UpdateTableHeader() end
 end
 
 -- Отложенная (0.1 сек) перерисовка таблицы предметов с debounce — несколько
 -- быстрых изменений подряд (например, серия входящих SYNC) схлопываются в
 -- один вызов RefreshTable вместо перерисовки на каждое.
 function auction:RequestRefresh()
+    if self.HomeRefreshSoon then self:HomeRefreshSoon() end
     if self.refreshTimer then
         self:CancelTimer(self.refreshTimer)
         self.refreshTimer = nil

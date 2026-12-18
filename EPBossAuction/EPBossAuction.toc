@@ -21,6 +21,7 @@ diag.lua
 help.lua
 reserve.lua
 watchlist.lua
+home.lua
 favorites.lua
 bossep.lua
 lootlog.lua

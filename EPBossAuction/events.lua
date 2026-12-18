@@ -25,6 +25,7 @@ f:RegisterEvent("CHAT_MSG_ADDON")
 f:RegisterEvent("GROUP_ROSTER_UPDATE")
 f:RegisterEvent("PARTY_LOOT_METHOD_CHANGED")    -- смена способа лута / назначение ЛМ без изменения состава
 f:RegisterEvent("PLAYER_LOGOUT")
+f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -112,7 +113,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
             db.helpSeen = true
             if not db.lastSeenVersion then
                 auction:ScheduleTimer(function()
-                    auction:ShowHelpWindow()
+                    auction:ShowHelpWindow(true)
                 end, 3)
             end
         end
@@ -152,7 +153,13 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         -- Флаги «о перебитии уже уведомили» (auction.outbidNotified) по таймеру НЕ чистим:
         -- иначе то же перебитие всплывало бы снова с очередным SYNC. См. ResetOutbidNotified.
 
+    elseif event == "PLAYER_LOGIN" then
+        -- Шрифт символов иногда недоступен во время ADDON_LOADED; к моменту
+        -- входа в мир повторяем SetFont для уже созданных FontString.
+        if auction.RetrySymbolFonts then auction:RetrySymbolFonts(true) end
+
     elseif event == "PLAYER_ENTERING_WORLD" then
+        if auction.RetrySymbolFonts then auction:RetrySymbolFonts(true) end
         auction:Debug("PLAYER_ENTERING_WORLD (pending)")
         if not auction.fullyLoaded then
             auction.pendingWorldEnter = true

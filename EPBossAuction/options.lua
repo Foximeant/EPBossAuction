@@ -9,13 +9,16 @@ local auction = EPBossAuction
 -- Панель Interface Options осталась как «заглушка» с кнопкой, которая
 -- открывает эту вкладку (чтобы настройки находились и там).
 --
--- Три страницы (кнопки вверху панели), на каждой две колонки:
---   «Окно и таблица»        слева «Окно», «Миникарта», «Таблица ставок»;
---                           справа «Мои предметы» (watchlist.lua), «ЕП за боссов» (только ЛМ, bossep.lua)
---   «Ставки и уведомления»  порядок/фильтры таблицы, подтверждение ставки, способ
---                           уведомления о перебитии, звук, служебные сообщения аддона
---   «Loot Master»           окно выдачи добычи, списание ЕП (db.lootset, lootmaster.lua)
---   внизу (на всех страницах) «Режим отладки» и «Сбросить настройки»
+-- Четыре страницы (кнопки вверху панели), на каждой две колонки и своя
+-- вертикальная прокрутка (content-фрейм внутри `page`, высоту задаёт FinishPage):
+--   «Окно»                  окно (масштаб, прозрачность, закрепление, бой),
+--                           оформление (форма/цвета), миникарта
+--   «Таблица»               внешний вид таблицы, сортировка/фильтры, «Мои предметы»
+--   «Ставки и уведомления»  подтверждение и автоблокировка ставок, перебитие/звук,
+--                           служебные сообщения аддона, рейд-варн
+--   «Loot Master»           окно выдачи, массовое начисление, игнорируемые предметы,
+--                           выдача/списание, «ЕП за боссов» (виден всем, bossep.lua)
+--   внизу (на всех страницах) «Режим отладки», «Модули» и «Сбросить настройки»
 -- Минимальная ставка и коэффициент офф-спека здесь не выводятся: это
 -- константы в core.lua (auction.MIN_BID, auction.OFFSPEC_MULTIPLIER),
 -- их проверяет клиент каждого игрока.
@@ -209,19 +212,38 @@ function auction:CreateSettingsPanel(frame)
     -- Все виджеты строятся на текущей странице `page` (рамка поверх panel); внизу
     -- панели (отладка/сброс) остаются на самой panel и видны всегда.
     local PAGES = {
-        { key = "main",  text = "Окно и таблица" },
-        { key = "bids",  text = "Ставки и уведомления" },
-        { key = "loot",  text = "Loot Master" },
+        { key = "window", text = "Окно", width = 80 },
+        { key = "table",  text = "Таблица", width = 96 },
+        { key = "bids",   text = "Ставки и уведомления", width = 180 },
+        { key = "loot",   text = "Loot Master", width = 120 },
     }
-    local pageFrames, tabButtons = {}, {}
+    -- Каждая вкладка — отдельный ScrollFrame с content-фреймом внутри:
+    -- настройки остаются в два столбца и растут вниз, а вкладка прокручивается.
+    -- Колонки и виджеты строятся на content-фрейме (переменная page ниже).
+    local pageFrames, pageContents, tabButtons = {}, {}, {}
     local page
+    local SETTINGS_CONTENT_W = RIGHT_X + COL_W + 6
     for _, def in ipairs(PAGES) do
-        local f = CreateFrame("Frame", nil, panel)
-        f:SetAllPoints(panel)
-        f:Hide()
-        pageFrames[def.key] = f
+        local scrollName = "EPBossAuctionSettings" .. def.key .. "Scroll"
+        local sf = CreateFrame("ScrollFrame", scrollName, panel, "UIPanelScrollFrameTemplate")
+        sf:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -36)
+        sf:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 40)
+        local sb = _G[scrollName .. "ScrollBar"]
+        if sb then
+            sb:ClearAllPoints()
+            sb:SetPoint("TOPRIGHT", sf, "TOPRIGHT", 0, 0)
+            sb:SetPoint("BOTTOMRIGHT", sf, "BOTTOMRIGHT", 0, 0)
+            auction:SkinScrollBar(sb)
+        end
+        local content = CreateFrame("Frame", nil, sf)
+        content:SetSize(SETTINGS_CONTENT_W, 1)
+        sf:SetScrollChild(content)
+        sf:Hide()
+        pageFrames[def.key] = sf
+        pageContents[def.key] = content
     end
     local function ShowPage(key)
+        if not pageFrames[key] then key = "window" end
         auction.settingsPageKey = key
         for pkey, f in pairs(pageFrames) do
             if pkey == key then f:Show() else f:Hide() end
@@ -230,8 +252,16 @@ function auction:CreateSettingsPanel(frame)
     end
 
     -- ---- Колонки: курсор y движется вниз по мере добавления виджетов ----
-    -- Верхние 32 px заняты полосой вкладок страниц.
-    local function NewColumn(x) return { x = x, y = -44, first = true } end
+    -- Вкладки и полоса прокрутки находятся на panel; внутри content начинаем
+    -- почти от самого верха (8 px отступ).
+    local function NewColumn(x) return { x = x, y = -8, first = true } end
+
+    -- Задаёт высоту content по самой нижней колонке (нужна для прокрутки).
+    local function FinishPage(leftCol, rightCol)
+        page:SetHeight(math.max(1, -leftCol.y, -rightCol.y) + 18)
+    end
+
+    local function LS() return auction.db.lootset end
 
     -- Заголовок раздела: золотой текст и тонкая линия под ним.
     local function Header(col, text)
@@ -374,14 +404,12 @@ function auction:CreateSettingsPanel(frame)
         return box
     end
 
-    page = pageFrames.main
-    local left, right = NewColumn(LEFT_X), NewColumn(RIGHT_X)
-
     -- =====================================================
-    -- ЛЕВАЯ КОЛОНКА
+    -- ВКЛАДКА 1: ОКНО (окно, оформление, миникарта)
     -- =====================================================
+    page = pageContents.window
+    left, right = NewColumn(LEFT_X), NewColumn(RIGHT_X)
 
-    -- ---- Окно ----
     Header(left, "Окно")
     Dropdown(left, "EPBASetScaleDropdown", "Масштаб:",
         (function()
@@ -408,6 +436,11 @@ function auction:CreateSettingsPanel(frame)
         function(state) auction.db.window.locked = state; Commit() end,
         "Окно нельзя будет перетащить. Масштаб (Ctrl+колесо мыши) и размер (правый нижний угол) менять по-прежнему можно.")
 
+    Check(left, "EPBASetHideInCombat", "Прятать окно в бою",
+        function() return auction.db.window.hideInCombat == true end,
+        function(state) auction.db.window.hideInCombat = state; Commit() end,
+        "При входе в бой окно скроется и вернётся после боя.")
+
     Button(left, "Сбросить позицию", 136, function()
         if not auction.frame then return end
         auction.db.window.point, auction.db.window.relativePoint = "CENTER", "CENTER"
@@ -425,19 +458,52 @@ function auction:CreateSettingsPanel(frame)
         Commit()
     end, 144)
 
-    -- ---- Миникарта ----
-    Header(left, "Миникарта")
-    Check(left, "EPBASetShowMinimap", "Показывать кнопку у миникарты",
+    Header(right, "Оформление")
+    Dropdown(right, "EPBASetShapeDropdown", "Форма:",
+        { { value = "round", text = "Скруглённая" }, { value = "square", text = "Квадратная" } },
+        function() return auction.db.general.shape or "round" end,
+        function(value)
+            if auction.db.general.shape == value then return end
+            auction.db.general.shape = value
+            Commit()
+            StaticPopup_Show("EPBA_RELOAD_THEME")
+        end, "Скруглённая")
+    Dropdown(right, "EPBASetPaletteDropdown", "Цвета:",
+        (function()
+            local list = {}
+            for _, key in ipairs(auction.PALETTE_ORDER) do
+                table.insert(list, { value = key, text = auction.PALETTE_LABELS[key] })
+            end
+            return list
+        end)(),
+        function() return auction.db.general.palette or "dark" end,
+        function(value)
+            if auction.db.general.palette == value then return end
+            auction.db.general.palette = value
+            Commit()
+            StaticPopup_Show("EPBA_RELOAD_THEME")
+        end, "Тёмная")
+    Hint(right, "Форма и цвета применяются после перезагрузки интерфейса.", 24)
+
+    Header(right, "Миникарта")
+    Check(right, "EPBASetShowMinimap", "Показывать кнопку у миникарты",
         function() return auction.db.minimap.show ~= false end,
         function(state) auction.db.minimap.show = state; Commit() end)
-    Button(left, "Сбросить позицию кнопки", 180, function()
+    Button(right, "Сбросить позицию кнопки", 180, function()
         auction.db.minimap.position = { angle = 0 }
         auction.minimapButtonPosition = auction.db.minimap.position
         Commit()
     end)
 
-    -- ---- Таблица ставок ----
-    Header(left, "Таблица ставок")
+    FinishPage(left, right)
+
+    -- =====================================================
+    -- ВКЛАДКА 2: ТАБЛИЦА (вид, сортировка, фильтры, мои предметы)
+    -- =====================================================
+    page = pageContents.table
+    left, right = NewColumn(LEFT_X), NewColumn(RIGHT_X)
+
+    Header(left, "Внешний вид таблицы")
     Dropdown(left, "EPBASetTableSize", "Размер таблицы:",
         (function()
             local list = {}
@@ -482,16 +548,29 @@ function auction:CreateSettingsPanel(frame)
         function() return auction.db.table.showIcons ~= false end,
         function(state) auction.db.table.showIcons = state; Commit() end)
 
-    Check(left, "EPBASetHideNoBids", "Скрывать предметы без ставок",
+    Header(right, "Сортировка и фильтры")
+    Dropdown(right, "EPBASetSortMode", "Порядок:", {
+            { value = "list",  text = "Как в списке" },
+            { value = "name",  text = "По названию" },
+            { value = "bids",  text = "Со ставками выше" },
+            { value = "mine",  text = "Мои выше" },
+        },
+        function() return auction.db.table.sortMode or "list" end,
+        function(value) auction.db.table.sortMode = value; Commit(); auction:RequestRefresh() end,
+        "Как в списке")
+    Check(right, "EPBASetHideNoBids", "Скрывать предметы без ставок",
         function() return auction.db.table.hideNoBids == true end,
         function(state) auction.db.table.hideNoBids = state; Commit() end,
         "В таблице останутся только предметы, на которые уже кто-то поставил.")
+    Check(right, "EPBASetHideReserved", "Скрывать зарезервированные предметы",
+        function() return auction.db.table.hideReserved == true end,
+        function(state) auction.db.table.hideReserved = state; Commit(); auction:RequestRefresh() end,
+        "Предметы, проданные заранее (резерв), пропадут из таблицы ставок.")
+    Check(right, "EPBASetAlwaysMyBid", "Всегда показывать мою ставку",
+        function() return auction.db.table.alwaysShowMyBid == true end,
+        function(state) auction.db.table.alwaysShowMyBid = state; Commit(); auction:RequestRefresh() end,
+        "Если ваша ставка не попала в топ строки (см. «Ставок в строке»), она добавится в конец: «#место Вы - сумма».")
 
-    -- =====================================================
-    -- ПРАВАЯ КОЛОНКА
-    -- =====================================================
-
-    -- ---- Мои предметы (белый список) ----
     Header(right, "Мои предметы")
     Check(right, "EPBASetWatchOnly", "Показывать только отмеченные ★",
         function() return auction:IsWatchlistOnly() end,
@@ -506,85 +585,20 @@ function auction:CreateSettingsPanel(frame)
         StaticPopup_Show("EPBA_CLEAR_WATCHLIST")
     end)
 
-    -- ---- ЕП за боссов (только Loot Master) ----
-    -- Раздел целиком показывается только ЛМ (RefreshSettings при открытии вкладки
-    -- и при смене состава рейда).
-    local epLabel, epLine = Header(right, "ЕП за боссов (Loot Master)")
-    local epHint = Hint(right, "", 52)
-    local epButton = Button(right, "Настроить", 136, function() auction:ShowBossEPWindow() end)
-    Register(function()
-        local isLM = auction:IsLootMaster()
-        local filled, total = 0, 0
-        for _, boss in ipairs(auction.bossOrder or {}) do
-            total = total + 1
-            if auction:GetBossEP(boss) then filled = filled + 1 end
-        end
-        epHint:SetText("Сколько ЕП рейд получает за каждого босса. Число подставляется в окне добычи в блок «Массовое начисление». Заполнено: " .. filled .. " из " .. total .. ".")
-        for _, widget in ipairs({ epLabel, epLine, epHint, epButton }) do
-            if isLM then widget:Show() else widget:Hide() end
-        end
-    end)
+    FinishPage(left, right)
 
     -- =====================================================
-    -- СТРАНИЦА 2: СТАВКИ И УВЕДОМЛЕНИЯ
+    -- ВКЛАДКА 3: СТАВКИ И УВЕДОМЛЕНИЯ
     -- =====================================================
-    page = pageFrames.bids
+    page = pageContents.bids
     left, right = NewColumn(LEFT_X), NewColumn(RIGHT_X)
 
-    Header(left, "Порядок и фильтры таблицы")
-    Dropdown(left, "EPBASetSortMode", "Порядок:", {
-            { value = "list",  text = "Как в списке" },
-            { value = "name",  text = "По названию" },
-            { value = "bids",  text = "Со ставками выше" },
-            { value = "mine",  text = "Мои выше" },
-        },
-        function() return auction.db.table.sortMode or "list" end,
-        function(value) auction.db.table.sortMode = value; Commit(); auction:RequestRefresh() end,
-        "Как в списке")
-    Check(left, "EPBASetHideReserved", "Скрывать зарезервированные предметы",
-        function() return auction.db.table.hideReserved == true end,
-        function(state) auction.db.table.hideReserved = state; Commit(); auction:RequestRefresh() end,
-        "Предметы, проданные заранее (резерв), пропадут из таблицы ставок.")
-    Check(left, "EPBASetAlwaysMyBid", "Всегда показывать мою ставку",
-        function() return auction.db.table.alwaysShowMyBid == true end,
-        function(state) auction.db.table.alwaysShowMyBid = state; Commit(); auction:RequestRefresh() end,
-        "Если ваша ставка не попала в топ строки (см. «Ставок в строке»), она добавится в конец: «#место Вы - сумма».")
-    Header(left, "Окно")
-    Check(left, "EPBASetHideInCombat", "Прятать окно в бою",
-        function() return auction.db.window.hideInCombat == true end,
-        function(state) auction.db.window.hideInCombat = state; Commit() end,
-        "При входе в бой окно скроется и вернётся после боя.")
-    Dropdown(left, "EPBASetShapeDropdown", "Форма:",
-        { { value = "round", text = "Скруглённая" }, { value = "square", text = "Квадратная" } },
-        function() return auction.db.general.shape or "round" end,
-        function(value)
-            if auction.db.general.shape == value then return end
-            auction.db.general.shape = value
-            Commit()
-            StaticPopup_Show("EPBA_RELOAD_THEME")
-        end, "Скруглённая")
-    Dropdown(left, "EPBASetPaletteDropdown", "Цвета:",
-        (function()
-            local list = {}
-            for _, key in ipairs(auction.PALETTE_ORDER) do
-                table.insert(list, { value = key, text = auction.PALETTE_LABELS[key] })
-            end
-            return list
-        end)(),
-        function() return auction.db.general.palette or "dark" end,
-        function(value)
-            if auction.db.general.palette == value then return end
-            auction.db.general.palette = value
-            Commit()
-            StaticPopup_Show("EPBA_RELOAD_THEME")
-        end, "Тёмная")
-
-    Header(right, "Ставки и звук")
-    Check(right, "EPBASetConfirmBid", "Подтверждать ставку перед отправкой",
+    Header(left, "Подтверждение ставки")
+    Check(left, "EPBASetConfirmBid", "Подтверждать ставку перед отправкой",
         function() return auction.db.general.confirmBid == true end,
         function(state) auction.db.general.confirmBid = state; Commit() end,
         "Перед отправкой ставки появится окно с предметом и суммой.")
-    Dropdown(right, "EPBASetConfirmThreshold", "Когда:", {
+    Dropdown(left, "EPBASetConfirmThreshold", "Когда:", {
             { value = 0,    text = "Всегда" },
             { value = 100,  text = "От 100 ЕП" },
             { value = 500,  text = "От 500 ЕП" },
@@ -594,6 +608,21 @@ function auction:CreateSettingsPanel(frame)
         function() return tonumber(auction.db.general.confirmThreshold) or 0 end,
         function(value) auction.db.general.confirmThreshold = value; Commit() end,
         "Своё")
+
+    Header(left, "Блокировка ставок")
+    Dropdown(left, "EPBASetAutoLock", "Автоблок ставок:", {
+            { value = 0,   text = "Выключено" },
+            { value = 30,  text = "Через 30 сек" },
+            { value = 60,  text = "Через 60 сек" },
+            { value = 90,  text = "Через 90 сек" },
+            { value = 120, text = "Через 120 сек" },
+        },
+        function() return tonumber(LS().autoLockSeconds) or 0 end,
+        function(value) LS().autoLockSeconds = value; Commit() end,
+        "Выключено")
+    Hint(left, "Автоблокировка срабатывает, когда вы как лутмастер открываете окно добычи.", 26)
+
+    Header(right, "Уведомления о ставках")
     Dropdown(right, "EPBASetOutbidNotify", "Перебили:", {
             { value = "screen", text = "Текст на экране" },
             { value = "chat",   text = "В чат" },
@@ -631,13 +660,24 @@ function auction:CreateSettingsPanel(frame)
         function() return auction.db.general.showLoadMessage ~= false end,
         function(state) auction.db.general.showLoadMessage = state; Commit() end)
 
+    Header(right, "Рейд-варн")
+    Check(right, "EPBASetAnnounceLock", "Объявлять блокировку ставок",
+        function() return auction.db.general.announceLock == true end,
+        function(state) auction.db.general.announceLock = state; Commit() end,
+        "«Ставки ЗАБЛОКИРОВАНЫ / ОТКРЫТЫ» — в рейд-варн (или в рейд-чат, если нет прав на варн).")
+    Check(right, "EPBASetAnnounceClear", "Объявлять очистку таблицы",
+        function() return auction.db.general.announceClear == true end,
+        function(state) auction.db.general.announceClear = state; Commit() end,
+        "Очистка ставок по боссу или по всем боссам — в рейд-варн (или в рейд-чат, если нет прав на варн).")
+
+    FinishPage(left, right)
+
     -- =====================================================
-    -- СТРАНИЦА 3: LOOT MASTER
+    -- ВКЛАДКА 4: LOOT MASTER
     -- =====================================================
-    page = pageFrames.loot
+    page = pageContents.loot
     left, right = NewColumn(LEFT_X), NewColumn(RIGHT_X)
 
-    local function LS() return auction.db.lootset end
     local function NumList(values, fmt)
         local list = {}
         for _, v in ipairs(values) do table.insert(list, { value = v, text = fmt(v) }) end
@@ -731,34 +771,30 @@ function auction:CreateSettingsPanel(frame)
         function() return LS().snapshotWithMass == true end,
         function(state) LS().snapshotWithMass = state; Commit() end,
         "Вместе с массовым начислением ЕП будет записан снимок посещаемости босса (как кнопка «Создать снимок»).")
-    Dropdown(right, "EPBASetAutoLock", "Автоблок ставок:", {
-            { value = 0,   text = "Выключено" },
-            { value = 30,  text = "Через 30 сек" },
-            { value = 60,  text = "Через 60 сек" },
-            { value = 90,  text = "Через 90 сек" },
-            { value = 120, text = "Через 120 сек" },
-        },
-        function() return tonumber(LS().autoLockSeconds) or 0 end,
-        function(value) LS().autoLockSeconds = value; Commit() end,
-        "Выключено")
-
-    Header(right, "Рейд-варн")
-    Check(right, "EPBASetAnnounceLock", "Объявлять блокировку ставок",
-        function() return auction.db.general.announceLock == true end,
-        function(state) auction.db.general.announceLock = state; Commit() end,
-        "«Ставки ЗАБЛОКИРОВАНЫ / ОТКРЫТЫ» — в рейд-варн (или в рейд-чат, если нет прав на варн).")
-    Check(right, "EPBASetAnnounceClear", "Объявлять очистку таблицы",
-        function() return auction.db.general.announceClear == true end,
-        function(state) auction.db.general.announceClear = state; Commit() end,
-        "Очистка ставок по боссу или по всем боссам — в рейд-варн (или в рейд-чат, если нет прав на варн).")
     Hint(right, "Выдали, но не списали ЕП (перезагрузка, вылет)? Команда /epbaloot pending вернёт такие выдачи в окно списания.", 40)
+
+    -- ЕП за боссов теперь доступен для просмотра всем; поля редактирует
+    -- только лутмастер (само окно bossep.lua проверяет роль при открытии).
+    Header(right, "ЕП за боссов")
+    local epHint = Hint(right, "", 52)
+    local epButton = Button(right, "Настроить", 136, function() auction:ShowBossEPWindow() end)
+    Register(function()
+        local filled, total = 0, 0
+        for _, boss in ipairs(auction.bossOrder or {}) do
+            total = total + 1
+            if auction:GetBossEP(boss) then filled = filled + 1 end
+        end
+        epHint:SetText("Сколько ЕП рейд получает за каждого босса. Число подставляется в окне добычи в блок «Массовое начисление». Заполнено: " .. filled .. " из " .. total .. ".")
+    end)
+
+    FinishPage(left, right)
 
     -- Полоса вкладок страниц (на самой panel, видна всегда)
     page = panel
     do
         local x = LEFT_X
         for _, def in ipairs(PAGES) do
-            local width = (def.key == "loot") and 110 or 160
+            local width = def.width or 120
             local button = H.MakeButton(self, panel, def.text, width, x, -10, function() ShowPage(def.key) end)
             tabButtons[def.key] = button
             x = x + width + 6
@@ -788,7 +824,7 @@ function auction:CreateSettingsPanel(frame)
     modulesButton:ClearAllPoints()
     modulesButton:SetPoint("RIGHT", resetButton, "LEFT", -8, 0)
 
-    ShowPage(auction.settingsPageKey or "main")
+    ShowPage(auction.settingsPageKey or "window")
     self:RefreshSettings()
 end
 
@@ -802,8 +838,9 @@ function auction:CreateInterfaceOptionsStub()
     panel.name = "EP Boss Auction"
     panel:Hide()
 
+    self:AddWindowBrandLogo(panel, 22)
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetPoint("TOPLEFT", 64, -14)
     title:SetText("EP Boss Auction")
 
     local info = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")

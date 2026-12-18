@@ -59,6 +59,9 @@ function auction:AddMainTab(def)
     local tab = CreateFrame("Button", nil, frame)
     tab:SetSize(TAB_SIZE, TAB_SIZE)
     tab:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, -TAB_TOP_OFFSET)   -- точное место ставит UpdateMainTabs
+    -- В скруглённой теме вкладка получает тот же 9-slice-шов, что панели и
+    -- кнопки (в квадратной Shape ничего не меняет — остаётся 1px-рамка).
+    self:Shape(tab)
     tab:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
@@ -76,11 +79,13 @@ function auction:AddMainTab(def)
     end
     tab.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
-    -- Золотая полоска слева — только у активной вкладки
+    -- Золотая полоска слева — только у активной вкладки. В скруглённой теме
+    -- укорачиваем её сверху/снизу, чтобы не вылезала за скруглённые углы.
+    local accentInset = self:IsRound() and 6 or 1
     tab.accent = tab:CreateTexture(nil, "OVERLAY")
     tab.accent:SetTexture(c.accent[1], c.accent[2], c.accent[3], 1)
-    tab.accent:SetPoint("TOPLEFT", 1, -1)
-    tab.accent:SetPoint("BOTTOMLEFT", 1, 1)
+    tab.accent:SetPoint("TOPLEFT", 1, -accentInset)
+    tab.accent:SetPoint("BOTTOMLEFT", 1, accentInset)
     tab.accent:SetWidth(2)
 
     -- "Заплатка" цвета панели поверх правой рамки вкладки и левой рамки
@@ -90,6 +95,7 @@ function auction:AddMainTab(def)
     tab.cover:SetPoint("TOPRIGHT", tab, "TOPRIGHT", 1, -1)
     tab.cover:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", 1, 1)
     tab.cover:SetWidth(3)
+    if self:IsRound() then tab.cover:Hide() end
 
     tab.key = def.key
     tab.label = def.label
@@ -120,6 +126,12 @@ function auction:AddMainTab(def)
     self.mainTabs[def.key] = tab
 end
 
+-- Вкладка, открываемая после входа в игру/перезагрузки интерфейса. Если
+-- модуль «Главная» почему-то не загружен — «Ставки».
+function auction:GetDefaultTab()
+    return self.tabDefs and self.tabDefs.home and "home" or "bids"
+end
+
 -- Строит вкладки и панели всех зарегистрированных вкладок. Вызывается один раз из CreateUI
 -- (UI.lua), когда левая панель и таблица ставок уже созданы.
 function auction:CreateTabs(frame)
@@ -129,14 +141,17 @@ function auction:CreateTabs(frame)
     for _, def in ipairs(tabOrder) do
         if def.create then def.create(frame) end
     end
-    self.activeTab = "bids"
-    self:UpdateMainTabs()
+    -- При входе открываем «Главную». Дальше Hide/Show окна не пересоздаёт
+    -- вкладки и не трогает activeTab — последняя открытая вкладка запоминается
+    -- до конца игровой сессии.
+    self.activeTab = self:GetDefaultTab()
+    self:ShowMainTab(self.activeTab)
 end
 
 -- Перекрашивает вкладки под активную и раскладывает видимые в колонку. Вкладки с
 -- public = true видны всем, остальные — тем, у кого офицерский доступ (у остальных окно
 -- выглядит как раньше, плюс шестерёнка и общие вкладки). Если доступ пропал, а открыта
--- закрытая вкладка — возвращает на «Ставки».
+-- закрытая вкладка — возвращает на «Главную».
 function auction:UpdateMainTabs()
     if not self.mainTabs then return end
     local c = self.theme.colors
@@ -144,7 +159,7 @@ function auction:UpdateMainTabs()
 
     local active = self.tabDefs[self.activeTab]
     if active and not (hasAccess or active.public) then
-        self:ShowMainTab("bids")
+        self:ShowMainTab(self:GetDefaultTab())
         return
     end
 
@@ -170,7 +185,11 @@ function auction:UpdateMainTabs()
                     tab.icon:SetDesaturated(false)
                     tab.icon:SetAlpha(1)
                     tab.accent:Show()
-                    tab.cover:Show()
+                    if self:IsRound() then
+                        tab.cover:Hide()   -- у скруглённой вкладки нет прямого шва к окну
+                    else
+                        tab.cover:Show()
+                    end
                 else
                     tab:SetBackdropColor(c.inputBg[1], c.inputBg[2], c.inputBg[3], 1)
                     if tab.hover then
@@ -192,18 +211,28 @@ end
 
 -- Переключает содержимое окна: "bids" (левая панель + таблица ставок) или панель вкладки
 -- (одна панель на всю ширину). Без офицерского доступа закрытые вкладки не пускает;
--- неизвестную вкладку (модуль не установлен) заменяет на «Ставки».
+-- неизвестную вкладку (модуль не установлен) заменяет на «Главную».
 function auction:ShowMainTab(tab)
     local def = self.tabDefs[tab]
     if not def or not (def.public or self:HasOfficerAccess()) then
-        tab = "bids"
-        def = self.tabDefs.bids
+        tab = self:GetDefaultTab()
+        def = self.tabDefs[tab]
     end
     self.activeTab = tab
 
     -- Кнопка «★ Мои» (белый список, watchlist.lua) нужна только над таблицей ставок
     if self.watchButton then
         if tab == "bids" then self.watchButton:Show() else self.watchButton:Hide() end
+    end
+    -- Строка статуса над таблицей («Босс: …», «Вы — лутмастер…», «Ставки
+    -- закрыты») относится только к вкладке «Ставки».
+    if self.bidHeader then
+        if tab == "bids" then self.bidHeader:Show() else self.bidHeader:Hide() end
+    end
+    -- Логотип-бренд в шапке окна нужен там, где нет левой панели с большим
+    -- логотипом EPBA (то есть на всех вкладках, кроме «Ставок»).
+    if self.brandButton then
+        if tab == "bids" then self.brandButton:Hide() else self.brandButton:Show() end
     end
 
     -- Прячем панели всех остальных вкладок
@@ -216,6 +245,7 @@ function auction:ShowMainTab(tab)
         self.leftPanel:Show()
         self.scrollFrame:Show()
         if self.scrollBG then self.scrollBG:Show() end
+        self:UpdateHeaderStatus()
         if self.selectedBoss then self:RequestRefresh() end
     else
         self.leftPanel:Hide()

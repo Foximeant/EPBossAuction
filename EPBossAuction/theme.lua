@@ -22,6 +22,7 @@ local auction = EPBossAuction
 -- Если на каком-то клиенте большие уровни ведут себя странно, достаточно поменять эту константу.
 auction.MAIN_FRAME_LEVEL = 100
 auction.WINDOW_FRAME_LEVEL = 200
+auction.BRAND_LOGO_TEXTURE = "Interface\\AddOns\\EPBossAuction\\media\\logo.tga"
 
 -- Дополнительно при каждом Show() окно поднимается Raise(): движок ставит его над всеми
 -- окнами этой страты, поэтому окно оказывается поверх главного, даже если уровни по какой-то
@@ -33,6 +34,27 @@ function auction:SetupWindow(frame)
     frame:SetFrameLevel(auction.WINDOW_FRAME_LEVEL)
     frame:SetToplevel(true)
     hooksecurefunc(frame, "Show", function(f) f:Raise() end)
+end
+
+-- Логотип EPBA (как в окне ставок) в левом верхнем углу окна: справка,
+-- «Что нового», контакты, заглушка Interface Options. Логотип 512x256, поэтому
+-- высота `height` даёт ширину 2*height. Не перекрывает центрированные заголовки
+-- этих окон. Идемпотентна.
+function auction:AddWindowBrandLogo(frame, height)
+    if not frame then return end
+    if frame._epbaBrandLogo then return frame._epbaBrandLogo end
+    height = height or 28
+    local logo = frame:CreateTexture(nil, "ARTWORK")
+    logo:SetSize(height * 2, height)
+    logo:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -10)
+    logo:SetTexture(self.BRAND_LOGO_TEXTURE)
+    if not logo:GetTexture() then
+        logo:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
+        logo:SetSize(height, height)
+        logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+    frame._epbaBrandLogo = logo
+    return logo
 end
 
 -- ------------------------------------------------------------
@@ -342,6 +364,81 @@ function auction:TrySetSymbolFont(fontString, size)
     return false
 end
 
+-- Ставит символ-глиф и запасной текст, а при неудаче ставит обычный шрифт и
+-- запоминает FontString для повторной попытки. На первом входе файл шрифта
+-- иногда ещё не успевает стать доступен во время ADDON_LOADED: SetFont
+-- возвращает false, и раньше оставался навсегда запасной «x»/«v»/«*»/«Мои».
+-- После PLAYER_ENTERING_WORLD и по таймеру повторяем попытку уже для готовых
+-- FontString — без пересоздания окон. После успеха возвращаем символ.
+function auction:SetSymbolText(fontString, size, symbolText, fallbackText)
+    if not fontString then return false end
+    fontString._epbaSymbolFontSize = size
+    fontString._epbaSymbolText = symbolText
+    if self:TrySetSymbolFont(fontString, size) then
+        fontString:SetText(symbolText)
+        fontString._epbaSymbolFontPending = nil
+        return true
+    end
+    fontString:SetFontObject(GameFontNormal)
+    fontString:SetText(fallbackText or "")
+    fontString._epbaSymbolFontPending = true
+    local list = self.symbolFontPending
+    if not list then
+        list = {}
+        self.symbolFontPending = list
+    end
+    local known = false
+    for _, fs in ipairs(list) do
+        if fs == fontString then known = true break end
+    end
+    if not known then
+        list[#list + 1] = fontString
+        self._symbolFontRetryAttempts = 0
+    end
+    self:ScheduleSymbolFontRetry(0.5)
+    return false
+end
+
+function auction:ScheduleSymbolFontRetry(delay)
+    if self._symbolFontRetryTimer then return end
+    self._symbolFontRetryTimer = self:ScheduleTimer(function()
+        auction._symbolFontRetryTimer = nil
+        auction:RetrySymbolFonts(false)
+    end, delay or 0.5)
+end
+
+-- Повторяет SetFont для всех FontString, у которых при создании не получилось
+-- применить символьный шрифт. Вызывается по таймеру и на PLAYER_ENTERING_WORLD
+-- (reset = true сбрасывает счётчик попыток).
+function auction:RetrySymbolFonts(reset)
+    local list = self.symbolFontPending
+    if not list or #list == 0 then
+        self._symbolFontRetryAttempts = nil
+        return
+    end
+    if reset then self._symbolFontRetryAttempts = 0 end
+    local i = 1
+    while i <= #list do
+        local fs = list[i]
+        if self:TrySetSymbolFont(fs, fs._epbaSymbolFontSize or 14) then
+            fs:SetText(fs._epbaSymbolText or "")
+            fs._epbaSymbolFontPending = nil
+            table.remove(list, i)
+        else
+            i = i + 1
+        end
+    end
+    if #list > 0 then
+        local attempts = (self._symbolFontRetryAttempts or 0) + 1
+        self._symbolFontRetryAttempts = attempts
+        if attempts <= 20 then
+            self:ScheduleSymbolFontRetry(0.5)
+        end
+    else
+        self._symbolFontRetryAttempts = nil
+    end
+end
+
 -- Скрывает все текстуры фрейма (обходит frame:GetRegions()), не трогая
 -- шрифтовые строки и другие типы регионов. Первый шаг перед покраской
 -- почти любого стандартного элемента Blizzard в SkinXxx-функциях ниже.
@@ -470,14 +567,8 @@ function auction:SkinCheckbox(checkbox)
     local markSize = math.max(10, math.floor((checkbox:GetHeight() > 0 and checkbox:GetHeight() or 20) * 0.7))
     local mark = checkbox:CreateFontString(nil, "OVERLAY")
     mark:SetPoint("CENTER", 0, -1)
-    local ok = self:TrySetSymbolFont(mark, markSize)
     local symbols = self.theme.symbols or {}
-    if ok then
-        mark:SetText(symbols.check or "✓")
-    else
-        mark:SetFontObject(GameFontNormal)
-        mark:SetText(symbols.checkFallback or "x")
-    end
+    self:SetSymbolText(mark, markSize, symbols.check or "✓", symbols.checkFallback or "x")
     mark:Hide()
     checkbox._epbaMark = mark
 
@@ -630,14 +721,8 @@ function auction:SkinDropdown(dropdown)
             button:SetSize(h, h)
             local arrow = button:CreateFontString(nil, "OVERLAY")
             arrow:SetPoint("CENTER", 0, -1)
-            local ok = self:TrySetSymbolFont(arrow, math.max(10, math.floor(h * 0.7)))
             local symbols = self.theme.symbols or {}
-            if ok then
-                arrow:SetText(symbols.arrowDown or "▼")
-            else
-                arrow:SetFontObject(GameFontNormal)
-                arrow:SetText(symbols.arrowFallback or "v")
-            end
+            self:SetSymbolText(arrow, math.max(10, math.floor(h * 0.7)), symbols.arrowDown or "▼", symbols.arrowFallback or "v")
         end
     end
 
@@ -661,48 +746,248 @@ function auction:SkinDropdown(dropdown)
     dropdown._epbaSkinned = true
 end
 
--- Красит вертикальный скроллбар (ScrollUpButton/ScrollDownButton через
--- SkinButton, ползунок — заливка акцентным цветом).
-function auction:SkinScrollBar(scrollBar)
-    if not scrollBar or scrollBar._epbaSkinned then return end
-    self:Shape(scrollBar)
-    local c = self.theme.colors
-    self:HideDefaultTextures(scrollBar)
-    local up = scrollBar.ScrollUpButton or _G[scrollBar:GetName() .. "ScrollUpButton"]
-    local down = scrollBar.ScrollDownButton or _G[scrollBar:GetName() .. "ScrollDownButton"]
-    local thumb = scrollBar.ThumbTexture or _G[scrollBar:GetName() .. "ThumbTexture"]
-    -- Стрелки полосы прокрутки рисуем шрифтом с символами (▲ ▼ симметричны и
-    -- встают по центру кнопки; ˄ ˅ из-за своих метрик съезжали вправо-вверх).
-    -- Если шрифт недоступен — обычные ^ и v.
-    -- SCROLL_ARROW_FONT_SIZE — размер (больше число = крупнее стрелка);
-    -- SCROLL_ARROW_OFFSET_X/Y — сдвиг от центра кнопки в пикселях.
-    local SCROLL_ARROW_FONT_SIZE = 14
-    local SCROLL_ARROW_OFFSET_X, SCROLL_ARROW_OFFSET_Y = 0, 0
-    local function SetArrow(button, glyph, fallback)
-        button:SetText(glyph)
-        local fs = button:GetFontString()
-        if fs and self:TrySetSymbolFont(fs, SCROLL_ARROW_FONT_SIZE) then
-            fs:ClearAllPoints()
-            fs:SetPoint("CENTER", button, "CENTER", SCROLL_ARROW_OFFSET_X, SCROLL_ARROW_OFFSET_Y)
-            fs:SetJustifyH("CENTER")
-        else
-            button:SetText(fallback)
+-- ============================================================
+-- Стиль раскрытых выпадающих списков
+-- ============================================================
+-- UIDropDownMenu показывает пункты не внутри кнопки-дропдауна, а в общих
+-- фреймах DropDownList1..N. Их фон состоит из двух дочерних фреймов
+-- (Backdrop / MenuBackdrop), а строки — из кнопок DropDownListNButtonM.
+-- Перекрашиваем их один раз при каждом открытии: в круглой теме — скруглённая
+-- панель темы, в квадратной — тонкая 1px-рамка; подсветка строки — в цвет
+-- кнопок при наведении, стрелки и галочки — в акцент.
+local function SkinDropDownBackdrop(frame)
+    if not frame or frame._epbaMenuBackdropStyled then return end
+    auction:Shape(frame)
+    local c = auction.theme.colors
+    frame:SetBackdrop({
+        bgFile = FLAT,
+        edgeFile = FLAT,
+        edgeSize = 1,
+        insets = { left = 1, right = 1, top = 1, bottom = 1 },
+    })
+    frame:SetBackdropColor(c.panel[1], c.panel[2], c.panel[3], c.panel[4])
+    frame:SetBackdropBorderColor(c.windowBorder[1], c.windowBorder[2], c.windowBorder[3], c.windowBorder[4])
+    frame._epbaMenuBackdropStyled = true
+end
+
+local function SkinDropDownListButton(button)
+    if not button or button._epbaMenuButtonStyled then return end
+    local c = auction.theme.colors
+    local name = button:GetName()
+    if not name then return end
+    local highlight = _G[name .. "Highlight"]
+    if highlight then
+        highlight:SetTexture(FLAT)
+        highlight:SetVertexColor(c.buttonHover[1], c.buttonHover[2], c.buttonHover[3], 0.85)
+        -- режим ADD из шаблона оставляем: на тёмном фоне это мягкая подсветка
+    end
+    local check = _G[name .. "Check"]
+    if check then check:SetVertexColor(c.accent[1], c.accent[2], c.accent[3], 1) end
+    local uncheck = _G[name .. "UnCheck"]
+    if uncheck then uncheck:SetVertexColor(0.42, 0.42, 0.42, 0.9) end
+    local arrow = _G[name .. "ExpandArrow"]
+    if arrow then
+        local arrowTexture = arrow.GetNormalTexture and arrow:GetNormalTexture()
+        if arrowTexture then arrowTexture:SetVertexColor(c.accent[1], c.accent[2], c.accent[3]) end
+    end
+    button._epbaMenuButtonStyled = true
+end
+
+function auction:SkinDropDownLists()
+    local maxLevel = UIDROPDOWNMENU_MAXLEVELS or 2
+    local maxButton = UIDROPDOWNMENU_MAXBUTTONS or 8
+    for level = 1, maxLevel do
+        local list = _G["DropDownList" .. level]
+        if list then
+            local name = list:GetName()
+            if name then
+                SkinDropDownBackdrop(_G[name .. "Backdrop"])
+                SkinDropDownBackdrop(_G[name .. "MenuBackdrop"])
+                for i = 1, maxButton do
+                    SkinDropDownListButton(_G[name .. "Button" .. i])
+                end
+            end
         end
     end
-    if up then self:SkinButton(up); SetArrow(up, "▲", "^") end
-    if down then self:SkinButton(down); SetArrow(down, "▼", "v") end
+end
+
+-- ToggleDropDownMenu вызывается при каждом открытии/переоткрытии меню (в том
+-- числе вложенных). hooksecurefunc срабатывает после штатного кода, когда
+-- список уже показан и его ширина пересчитана. В тестах hooksecurefunc может
+-- отсутствовать — тогда стилизация просто не подключается.
+if hooksecurefunc and not auction._epbaDropDownListsHooked then
+    auction._epbaDropDownListsHooked = true
+    hooksecurefunc("ToggleDropDownMenu", function() auction:SkinDropDownLists() end)
+end
+
+-- ============================================================
+-- Минималистичные скрывающиеся скроллбары
+-- ============================================================
+-- Вместо массивной стандартной полосы со стрелками — тонкая дорожка и
+-- прямоугольник-ползунок. Они видны только при наведении курсора на
+-- прокручиваемую область/полосу или после прокрутки, затем плавно исчезают.
+-- Сама полоса Blizzard остаётся (её value/minmax/thumb использует
+-- UIPanelScrollFrameTemplate), мы лишь прячем штатные текстуры, сужаем её до
+-- 6 px и перекрашиваем ThumbTexture в акцентную заливку.
+local SCROLLBAR_WIDTH = 6
+local SCROLLBAR_TRACK_WIDTH = 4
+local SCROLLBAR_FADE_TIME = 0.12
+local SCROLLBAR_HIDE_DELAY = 1.0
+local SCROLLBAR_LEAVE_DELAY = 0.12
+
+function auction:SkinScrollBar(scrollBar)
+    if not scrollBar or scrollBar._epbaSkinned then return end
+    local c = self.theme.colors
+    self:HideDefaultTextures(scrollBar)
+
+    local name = scrollBar.GetName and scrollBar:GetName()
+    local up = scrollBar.ScrollUpButton or (name and _G[name .. "ScrollUpButton"])
+    local down = scrollBar.ScrollDownButton or (name and _G[name .. "ScrollDownButton"])
+    local thumb = scrollBar.ThumbTexture or (name and _G[name .. "ThumbTexture"])
+
+    -- Стрелки больше не рисуем и не даём им перехватывать мышь. Гасим и
+    -- alpha, и мышь: если шаблон Blizzard попробует показать их сам, они
+    -- останутся невидимыми.
+    if up then
+        up:EnableMouse(false)
+        up:SetAlpha(0)
+        up:Hide()
+    end
+    if down then
+        down:EnableMouse(false)
+        down:SetAlpha(0)
+        down:Hide()
+    end
+
+    scrollBar:SetWidth(SCROLLBAR_WIDTH)
+    if scrollBar.SetBackdrop then scrollBar:SetBackdrop(nil) end
+
+    -- Старые вызовы SkinScrollBar оставляли сверху/снизу отступы по 17-20 px
+    -- под кнопки-стрелки. Стрелок больше нет — поджимаем вертикальные поля до
+    -- 3 px, чтобы тонкая дорожка шла почти на всю высоту прокручиваемой зоны.
+    local p1, rel1, rp1, x1, y1 = scrollBar:GetPoint(1)
+    local p2, rel2, rp2, x2, y2 = scrollBar:GetPoint(2)
+    if p1 and p2 and rel1 and rel2 and y1 and y2 then
+        local function SmallMargin(y)
+            if y < 0 then return -math.min(-y, 3) end
+            return math.min(y, 3)
+        end
+        scrollBar:ClearAllPoints()
+        scrollBar:SetPoint(p1, rel1, rp1, x1 or 0, SmallMargin(y1))
+        scrollBar:SetPoint(p2, rel2, rp2, x2 or 0, SmallMargin(y2))
+    end
+
+    scrollBar:SetAlpha(0)
+    scrollBar._epbaAlpha = 0
+    scrollBar._epbaTarget = 0
+    scrollBar._epbaFading = false
+
+    -- Дорожка: тонкая полупрозрачная полоса на всю высоту скроллбара.
+    local track = scrollBar:CreateTexture(nil, "BACKGROUND")
+    track:SetTexture("Interface\\Buttons\\WHITE8x8")
+    track:SetVertexColor(c.accent[1], c.accent[2], c.accent[3], 0.18)
+    track:SetPoint("TOP", scrollBar, "TOP", 0, 0)
+    track:SetPoint("BOTTOM", scrollBar, "BOTTOM", 0, 0)
+    track:SetWidth(SCROLLBAR_TRACK_WIDTH)
+    scrollBar._epbaTrack = track
+
+    -- Ползунок: уже существующий ThumbTexture слайдера (его двигает и меняет
+    -- ему высоту сам ScrollFrame), только теперь это прямоугольник акцентного
+    -- цвета без стандартной текстуры-«капли».
     if thumb then
         thumb:SetTexture("Interface\\Buttons\\WHITE8x8")
         thumb:SetVertexColor(c.accent[1], c.accent[2], c.accent[3], 0.9)
+        thumb:SetWidth(SCROLLBAR_TRACK_WIDTH)
+        thumb:SetAlpha(1)   -- HideDefaultTextures выше погасил все текстуры
         thumb:Show()
+        scrollBar._epbaThumb = thumb
     end
-    scrollBar:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = 1,
-        insets = { left = 1, right = 1, top = 1, bottom = 1 }
-    })
-    scrollBar:SetBackdropColor(c.inputBg[1], c.inputBg[2], c.inputBg[3], 0.9)
-    scrollBar:SetBackdropBorderColor(c.border[1], c.border[2], c.border[3], c.border[4])
+
+    local function ShowBar(bar)
+        if not bar:IsShown() then return end
+        if bar._epbaHideTimer then
+            self:CancelTimer(bar._epbaHideTimer)
+            bar._epbaHideTimer = nil
+        end
+        bar._epbaTarget = 1
+        bar._epbaFading = true
+    end
+
+    local function ScheduleHide(bar, delay)
+        if bar._epbaHideTimer then self:CancelTimer(bar._epbaHideTimer) end
+        bar._epbaHideTimer = self:ScheduleTimer(function()
+            bar._epbaHideTimer = nil
+            if bar._epbaHoverScroll or bar._epbaHoverBar or bar._epbaDragging then return end
+            bar._epbaTarget = 0
+            bar._epbaFading = true
+        end, delay or SCROLLBAR_HIDE_DELAY)
+    end
+
+    -- Плавное появление/исчезновение: alpha меняется только пока идёт переход,
+    -- в остальное время апдейт ничего не делает.
+    scrollBar:HookScript("OnUpdate", function(bar, elapsed)
+        if not bar._epbaFading then return end
+        local alpha = bar._epbaAlpha or 0
+        local target = bar._epbaTarget or 0
+        local step = elapsed / SCROLLBAR_FADE_TIME
+        if alpha < target then
+            alpha = math.min(target, alpha + step)
+        else
+            alpha = math.max(target, alpha - step)
+        end
+        bar._epbaAlpha = alpha
+        bar:SetAlpha(alpha)
+        if alpha == target then bar._epbaFading = false end
+    end)
+
+    scrollBar:HookScript("OnEnter", function(bar)
+        bar._epbaHoverBar = true
+        ShowBar(bar)
+    end)
+    scrollBar:HookScript("OnLeave", function(bar)
+        bar._epbaHoverBar = false
+        ScheduleHide(bar, SCROLLBAR_LEAVE_DELAY)
+    end)
+    scrollBar:HookScript("OnMouseDown", function(bar)
+        bar._epbaDragging = true
+        ShowBar(bar)
+    end)
+    scrollBar:HookScript("OnMouseUp", function(bar)
+        bar._epbaDragging = false
+        ScheduleHide(bar, SCROLLBAR_HIDE_DELAY)
+    end)
+    scrollBar:HookScript("OnHide", function(bar)
+        bar._epbaHoverBar = false
+        bar._epbaDragging = false
+    end)
+
+    -- Показ при наведении/прокрутке самой прокручиваемой области. Полоса —
+    -- дочерний элемент ScrollFrame, поэтому её OnEnter/OnLeave работают и при
+    -- наведении прямо на неё.
+    local scroll = scrollBar:GetParent()
+    if scroll and scroll.HookScript then
+        scroll:HookScript("OnEnter", function()
+            scrollBar._epbaHoverScroll = true
+            ShowBar(scrollBar)
+        end)
+        scroll:HookScript("OnLeave", function()
+            scrollBar._epbaHoverScroll = false
+            ScheduleHide(scrollBar, SCROLLBAR_LEAVE_DELAY)
+        end)
+        scroll:HookScript("OnMouseWheel", function()
+            ShowBar(scrollBar)
+            ScheduleHide(scrollBar, SCROLLBAR_HIDE_DELAY)
+        end)
+        -- OnVerticalScroll срабатывает при любом изменении прокрутки (колесо,
+        -- клавиши, перетаскивание ползунка).
+        scroll:HookScript("OnVerticalScroll", function()
+            ShowBar(scrollBar)
+            ScheduleHide(scrollBar, SCROLLBAR_HIDE_DELAY)
+        end)
+        scroll:HookScript("OnHide", function()
+            scrollBar._epbaHoverScroll = false
+        end)
+    end
+
     scrollBar._epbaSkinned = true
 end

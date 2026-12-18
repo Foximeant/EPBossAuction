@@ -106,12 +106,7 @@ function auction:CreateWatchlistButton(frame, anchor)
     -- состояние кнопки (наведение) не должно сбрасывать шрифт.
     local label = btn:CreateFontString(nil, "OVERLAY")
     label:SetPoint("CENTER", 0, 0)
-    if self:TrySetSymbolFont(label, 12) then
-        label:SetText("★ Мои")
-    else
-        label:SetFontObject(GameFontNormal)
-        label:SetText("Мои")
-    end
+    self:SetSymbolText(label, 12, "★ Мои", "Мои")
     btn.label = label
 
     btn:SetScript("OnClick", function()
@@ -157,12 +152,7 @@ function auction:CreateRowStar(row)
 
     local mark = star:CreateFontString(nil, "OVERLAY")
     mark:SetPoint("CENTER", 0, 0)
-    if self:TrySetSymbolFont(mark, 14) then
-        mark:SetText("★")
-    else
-        mark:SetFontObject(GameFontNormal)
-        mark:SetText("*")
-    end
+    self:SetSymbolText(mark, 14, "★", "*")
     star.mark = mark
 
     star:SetScript("OnClick", function()

@@ -426,12 +426,7 @@ local function CreateFavRow()
     row.star:SetFrameLevel(row:GetFrameLevel() + 5)
     local mark = row.star:CreateFontString(nil, "OVERLAY")
     mark:SetPoint("CENTER", 0, 0)
-    if auction:TrySetSymbolFont(mark, 14) then
-        mark:SetText("★")
-    else
-        mark:SetFontObject(GameFontNormal)
-        mark:SetText("*")
-    end
+    auction:SetSymbolText(mark, 14, "★", "*")
     mark:SetTextColor(STAR_GOLD[1], STAR_GOLD[2], STAR_GOLD[3])
     row.star:SetScript("OnClick", function()
         if row.itemID then
@@ -597,6 +592,7 @@ end
 -- ======================
 -- Перерисовка с задержкой 0.15 с: серия входящих SYNC схлопывается в одну.
 function auction:FavoritesRefreshSoon()
+    if self.HomeRefreshSoon then self:HomeRefreshSoon() end
     if not (self.favPanel and self.favPanel:IsVisible()) then return end
     if self._favRefreshTimer then return end
     self._favRefreshTimer = self:ScheduleTimer(function()

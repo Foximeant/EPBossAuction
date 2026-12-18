@@ -89,8 +89,10 @@ end
 
 function auction:CreateGamesPanel(frame)
     local panel = CreateFrame("Frame", "EPBossAuctionGamesPanel", frame)
-    panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 15, -44)
-    panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 14)
+    -- Те же поля, что у остальных вкладок главного окна (home/favorites/
+    -- settings/модули): 16 px слева/справа, 45 px сверху, 16 px снизу.
+    panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -45)
+    panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, 16)
     panel:Hide()
     self.gamesPanel = panel
 

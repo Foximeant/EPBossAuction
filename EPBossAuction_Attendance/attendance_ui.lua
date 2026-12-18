@@ -799,6 +799,8 @@ function auction:ShowAttendanceReportWindow()
         edit:SetScript("OnEscapePressed", function() frame:Hide() end)
         scroll:SetScrollChild(edit)
         frame.edit = edit
+        local reportScrollBar = _G["EPBossAuctionAttendanceReportScrollScrollBar"]
+        if reportScrollBar then self:SkinScrollBar(reportScrollBar) end
 
         local close = CreateFrame("Button", nil, frame)
         close:SetSize(120, 24)
