@@ -22,8 +22,12 @@ auction:RegisterModule("attendance", {
         end
     end,
     onSave = function(db)
-        db.attendance = auction.attendance
-        db.attendanceMeta = auction.attendanceMeta
+        -- В «Режиме разработчика» в памяти лежит псевдоистория для проверки
+        -- вкладки. В сохранённый профиль пишем настоящие таблицы, снятые до
+        -- подмены, чтобы тестовые данные не пережили выключение режима.
+        local orig = auction.IsDeveloperMode and auction:IsDeveloperMode() and auction.devOriginalData or nil
+        db.attendance = orig and orig.attendance or auction.attendance
+        db.attendanceMeta = orig and orig.attendanceMeta or auction.attendanceMeta
     end,
     callbacks = {
         -- один раз за сессию, через 25 сек после входа в мир (attendance_sync.lua)

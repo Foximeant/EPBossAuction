@@ -605,14 +605,17 @@ function auction:CreateChessMoveNotification()
     frame:SetPoint("CENTER",UIParent,"CENTER",0,35)
     frame:SetFrameStrata("DIALOG")
     frame:EnableMouse(false)
+    if auction.Shape then auction:Shape(frame) end
     if frame.SetBackdrop then
         frame:SetBackdrop({
-            bgFile="Interface\\DialogFrame\\UI-DialogBox-Background",
-            edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",
-            tile=true,tileSize=32,edgeSize=24,
-            insets={left=6,right=6,top=6,bottom=6}
+            bgFile="Interface\\Buttons\\WHITE8x8",
+            edgeFile="Interface\\Buttons\\WHITE8x8",
+            edgeSize=1,
+            insets={left=1,right=1,top=1,bottom=1},
         })
         frame:SetBackdropColor(0.035,0.045,0.065,0.96)
+        local c=auction.theme and auction.theme.colors
+        if c and c.accent then frame:SetBackdropBorderColor(c.accent[1],c.accent[2],c.accent[3],0.65) end
     end
     frame:Hide()
 

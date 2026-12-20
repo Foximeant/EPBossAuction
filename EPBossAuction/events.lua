@@ -121,10 +121,6 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         -- "Что нового?": показываем, если аддон обновился с прошлого входа
         if db.lastSeenVersion and auction:CompareVersions(auction.version, db.lastSeenVersion) > 0 then
             auction.pendingWhatsNew = db.lastSeenVersion
-            -- Окно «Итоги пути» (farewell.lua): один раз тем, кто обновился до 4.0.0+
-            if not db.farewellSeen and auction:CompareVersions(auction.version, "4.0.0") >= 0 then
-                auction.pendingFarewell = true
-            end
         end
         db.lastSeenVersion = auction.version
 
@@ -137,14 +133,7 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         if auction.pendingWhatsNew and auction.db.general.showWhatsNew == false then
             auction.pendingWhatsNew = nil   -- «Что нового» выключено; смотреть можно в «Меню»
         end
-        if auction.pendingFarewell then
-            -- «Что нового?» (если оно нужно) откроется после закрытия окна итогов
-            auction.pendingFarewell = nil
-            auction.whatsNewAfterFarewell = (auction.pendingWhatsNew ~= nil)
-            auction:ScheduleTimer(function()
-                auction:ShowFarewellWindow()
-            end, 2)
-        elseif auction.pendingWhatsNew then
+        if auction.pendingWhatsNew then
             auction:ScheduleTimer(function()
                 auction:ShowWhatsNewWindow()
             end, 2)
@@ -154,11 +143,18 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
         -- иначе то же перебитие всплывало бы снова с очередным SYNC. См. ResetOutbidNotified.
 
     elseif event == "PLAYER_LOGIN" then
+        auction._loginComplete = true
         -- Шрифт символов иногда недоступен во время ADDON_LOADED; к моменту
         -- входа в мир повторяем SetFont для уже созданных FontString.
         if auction.RetrySymbolFonts then auction:RetrySymbolFonts(true) end
+        -- Псевдоданные разработчика ставим после загрузки модулей (к этому
+        -- моменту Attendance уже прочитала свою историю из профиля).
+        if auction.fullyLoaded and auction:IsDeveloperMode() and auction.ApplyDeveloperSamples then
+            auction:ApplyDeveloperSamples()
+        end
 
     elseif event == "PLAYER_ENTERING_WORLD" then
+        auction._loginComplete = true
         if auction.RetrySymbolFonts then auction:RetrySymbolFonts(true) end
         auction:Debug("PLAYER_ENTERING_WORLD (pending)")
         if not auction.fullyLoaded then
@@ -166,6 +162,9 @@ f:SetScript("OnEvent", function(selfF, event, arg1, ...)
             return
         end
         auction:HandleWorldEnter()
+        if auction:IsDeveloperMode() and auction.ApplyDeveloperSamples then
+            auction:ApplyDeveloperSamples()
+        end
 
     elseif event == "CHAT_MSG_ADDON" then
         local prefix, msg, channel, sender = arg1, ...

@@ -21,7 +21,7 @@ local WIN_W, WIN_H = 440, 560
 local ROW_H = 26
 local INST_H = 30        -- высота заголовка рейда
 local NAME_W = 290
-local CONTENT_W = 360
+local CONTENT_W = 378   -- ширина ScrollFrame (390) минус SCROLLBAR_GUTTER (12)
 
 -- Строит содержимое списка один раз: заголовки рейдов и строки «босс — поле».
 local function BuildRows(frame)
@@ -75,7 +75,7 @@ local function BuildRows(frame)
                     b:SetText(v and tostring(v) or "")
                     b:ClearFocus()
                 end)
-                box:SetScript("OnEditFocusLost", function(b) Commit(b) end)
+                box:HookScript("OnEditFocusLost", function(b) Commit(b) end)
                 -- Tab — к следующему боссу, Shift+Tab — к предыдущему
                 box:SetScript("OnTabPressed", function(b)
                     local step = IsShiftKeyDown() and -1 or 1

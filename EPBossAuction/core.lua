@@ -337,6 +337,7 @@ auction.playerClassCache = {}
 auction.defaults = {
     general = {
         debug = false,
+        devMode = false,          -- «Режим разработчика»: виртуальные ЛМ/офицер/EPGP для тестового сервера
         shape = "round",          -- форма оформления: "round" | "square" (применяется после /reload)
         palette = "dark",         -- палитра: "dark" | "midnight" | "warcraft" (см. theme.lua)
         confirmBid = false,
@@ -563,6 +564,9 @@ end
 function auction:GetClassColor(playerName)
     if not playerName then return "|cffffffff" end
     local class = self.playerClassCache[playerName]
+    if not class and self.IsDeveloperMode and self:IsDeveloperMode() and self.devSampleClasses then
+        class = self.devSampleClasses[playerName]
+    end
     if class and RAID_CLASS_COLORS[class] then
         local c = RAID_CLASS_COLORS[class]
         return string.format("|cff%02x%02x%02x", c.r*255, c.g*255, c.b*255)
@@ -763,7 +767,7 @@ function auction:GetPlayerEP(playerName, forceRefresh)
         end
     end
 
-    local epgpTable = EPGP or EPGP_Auction or CEPGP or EPGPCore
+    local epgpTable = self:GetEPGPTable()
     if not epgpTable then
         return self:GetCachedPlayerEP(playerName) or 0
     end
@@ -824,7 +828,14 @@ end
 -- игроков. Так безопаснее: никто не может притвориться ЛМ, просто
 -- разослав сообщение "LM" — этот статус нельзя подделать по сети,
 -- только реально стать мастер-лутом в игре.
+function auction:IsDeveloperMode()
+    return self.db and self.db.general and self.db.general.devMode == true
+end
+
 function auction:IsLootMaster()
+    -- Режим разработчика: разрешаем проверять ЛМ-сценарии без реального
+    -- метода добычи master/рейда. В обычном режиме ничего не меняется.
+    if self:IsDeveloperMode() then return true end
     local method, partyIndex, raidIndex = GetLootMethod()
     if method ~= "master" then return false end
     if raidIndex then
@@ -974,6 +985,63 @@ function auction:ApplySettings()
     if self.selectedBoss then
         self:RequestRefresh()
     end
+    if self.ApplyDeveloperMode then self:ApplyDeveloperMode() end
+end
+
+-- Режим разработчика — виртуальные ЛМ/офицер/EPGP для тестового сервера.
+-- Флаги доступа (IsLootMaster/HasOfficerAccess) читают db каждый раз; этот
+-- метод синхронизирует зависящие от них окна, кэши ЕП и виртуальную таблицу.
+-- Вызывается из ApplySettings, поэтому срабатывает и при галочке, и при
+-- «Сбросить настройки», и при загрузке с уже включённым режимом.
+function auction:ApplyDeveloperMode()
+    local enabled = self:IsDeveloperMode() and true or false
+    if (self._devModeActive == true) == enabled then
+        if enabled and self._loginComplete and not self.devOriginalData and self.ApplyDeveloperSamples then
+            self:ApplyDeveloperSamples()
+        end
+        return
+    end
+    self._devModeActive = enabled
+    self.devEPGPData = nil
+    self:ClearPlayerEPCache()
+    self.myEPNotFound = false
+
+    if enabled then
+        local mock = self.GetDevEPGP and self:GetDevEPGP() or nil
+        local mockEP = 10000
+        if mock then
+            local ep = mock:GetEPGP(UnitName("player"))
+            mockEP = tonumber(ep) or mockEP
+        end
+        self.myEP = mockEP
+    else
+        self.myEP = 0
+    end
+
+    if enabled then
+        if self._loginComplete and self.ApplyDeveloperSamples then self:ApplyDeveloperSamples() end
+    elseif self.ClearDeveloperSamples then
+        self:ClearDeveloperSamples()
+    end
+
+    if self.UpdateMainTabs then self:UpdateMainTabs() end
+    if self.UpdateLMButtonsState then self:UpdateLMButtonsState() end
+    if self.UpdateLockCheckbox then self:UpdateLockCheckbox() end
+    if self.UpdateEPDisplay then self:UpdateEPDisplay() end
+    if self.fullyLoaded and self.UpdateMyEP then self:UpdateMyEP() end
+    if self.RequestRefresh then self:RequestRefresh() end
+    if self.HomeRefreshSoon then self:HomeRefreshSoon() end
+    if self.attendancePanel and self.RefreshAttendance then self:RefreshAttendance() end
+    if self.lootFrame and self.lootFrame:IsShown() and self.RefreshLootWindow then self:RefreshLootWindow() end
+    if self.RefreshSettings and self.settingsPanel and self.settingsPanel:IsShown() then self:RefreshSettings() end
+
+    if self.Say then
+        if enabled then
+            self:Say("Режим разработчика включён: виртуальные ЛМ/офицер/EPGP (10000 ЕП) и псевдоданные ставок, явки, посещаемости и статистики.")
+        else
+            self:Say("Режим разработчика выключен.")
+        end
+    end
 end
 
 -- Фактическая запись всех рабочих данных (ставки/версии/явка/позиция
@@ -990,12 +1058,16 @@ function auction:SaveData(force)
     self.db.minimap.position = self.minimapButtonPosition
     local db = self:GetDB()
     db.dbVersion = self.DB_VERSION
-    db.bids = self.bids
+    -- Пока включён режим разработчика, в active-state лежат псевдоставки/явка.
+    -- В настоящий сохранённый профиль всегда пишем исходные данные, чтобы
+    -- тестовые выборки не заменяли реальные и не переживали выключение режима.
+    local devOrig = (self:IsDeveloperMode() and self.devOriginalData) or nil
+    db.bids = devOrig and devOrig.bids or self.bids
     db.versions = nil   -- устаревший ключ (версии данных ставок убраны): стираем из SavedVariables
-    db.signups = self.signups
+    db.signups = devOrig and devOrig.signups or self.signups
     db.reserves = self.reserves
-    db.selectedBoss = self.selectedBoss
-    db.selectedItem = self.selectedItem
+    db.selectedBoss = devOrig and devOrig.selectedBoss or self.selectedBoss
+    db.selectedItem = devOrig and devOrig.selectedItem or self.selectedItem
     db.windowScale = self.windowScale
     db.minimapPos = self.minimapButtonPosition
     db.bidsLocked = self.bidsLocked
@@ -1027,6 +1099,24 @@ function auction:SaveWindowPosition()
     self.db.window.relativePoint = relativePoint or self.db.window.point
     self.db.window.x = x or 0
     self.db.window.y = y or 0
+end
+
+-- Перед StartSizing("BOTTOMRIGHT") фиксируем верхний левый угол окна.
+-- Пока окно ни разу не двигали, оно привязано к CENTER UIParent (или к
+-- другой не-TOPLEFT точке); в этом случае WoW при первом же ресайзе резко
+-- меняет размер/позицию. Переводим текущую геометрию в TOPLEFT->BOTTOMLEFT
+-- UIParent; после StopMovingOrSizing сохраняем уже этот стабильный якорь.
+function auction:NormalizeMainWindowAnchorForResize()
+    local frame = self.frame
+    if not frame then return end
+    local point, relativeTo, relativePoint = frame:GetPoint()
+    local stable = point == "TOPLEFT" and relativeTo == UIParent
+        and (relativePoint == "TOPLEFT" or relativePoint == "BOTTOMLEFT")
+    if stable then return end
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if not left or not top then return end
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
 end
 
 -- Возвращает ANCHOR_-константу для GameTooltip:SetOwner по настройке

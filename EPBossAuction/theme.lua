@@ -39,7 +39,9 @@ end
 -- Логотип EPBA (как в окне ставок) в левом верхнем углу окна: справка,
 -- «Что нового», контакты, заглушка Interface Options. Логотип 512x256, поэтому
 -- высота `height` даёт ширину 2*height. Не перекрывает центрированные заголовки
--- этих окон. Идемпотентна.
+-- этих окон. Идемпотентна. Поверх логотипа лежит прозрачная кнопка: клик из
+-- любого окна открывает «Ставки» в главном окне (само окно-источник прячется),
+-- перетаскивание с логотипа продолжает двигать это окно, как и раньше.
 function auction:AddWindowBrandLogo(frame, height)
     if not frame then return end
     if frame._epbaBrandLogo then return frame._epbaBrandLogo end
@@ -53,6 +55,37 @@ function auction:AddWindowBrandLogo(frame, height)
         logo:SetSize(height, height)
         logo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
+    local hit = CreateFrame("Button", nil, frame)
+    hit:SetSize(height * 2, height)
+    hit:SetPoint("TOPLEFT", logo, "TOPLEFT", 0, 0)
+    hit:SetFrameLevel((frame:GetFrameLevel() or 0) + 4)
+    hit:RegisterForDrag("LeftButton")
+    hit:SetScript("OnClick", function()
+        if auction.OpenBidsWindow then
+            auction:OpenBidsWindow(frame)
+        elseif auction.ShowMainTab then
+            if auction.frame and not auction.frame:IsShown() then auction.frame:Show() end
+            auction:ShowMainTab("bids")
+        end
+    end)
+    hit:SetScript("OnDragStart", function()
+        if frame.StartMoving then frame:StartMoving() end
+    end)
+    hit:SetScript("OnDragStop", function()
+        if frame.StopMovingOrSizing then frame:StopMovingOrSizing() end
+    end)
+    hit:SetScript("OnEnter", function()
+        logo:SetVertexColor(1, 0.93, 0.82)
+        GameTooltip:SetOwner(hit, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("EPBossAuction")
+        GameTooltip:AddLine("Открыть вкладку «Ставки»", 0.5, 1, 0.5)
+        GameTooltip:Show()
+    end)
+    hit:SetScript("OnLeave", function()
+        logo:SetVertexColor(1, 1, 1)
+        GameTooltip:Hide()
+    end)
+    frame._epbaBrandButton = hit
     frame._epbaBrandLogo = logo
     return logo
 end
@@ -247,6 +280,8 @@ local function NewShape(frame)
     s.edge = NewNine(frame, "BORDER", false)
     s.fillColor = { 0, 0, 0, 1 }
     s.edgeColor = { 0, 0, 0, 1 }
+    -- ВАЖНО: после Shape не вызывайте на frame:SetScript("OnSizeChanged", ...):
+    -- это стирает данный хук. Для своего пересчёта используйте HookScript.
     frame:HookScript("OnSizeChanged", function() if s.active then s:Layout() end end)
     return s
 end
@@ -474,6 +509,9 @@ end
 -- ставит однотонный backdrop-фон и вешает HookScript на
 -- Enter/Leave/Enable/Disable для смены цвета по состоянию. Идемпотентна
 -- (флаг _epbaSkinned не даёт перекрасить/задвоить хуки повторно).
+-- ВАЖНО: эти OnEnter/OnLeave/OnDisable/OnEnable — хуки. Не перекрывайте их
+-- последующим SetScript на те же события (он стирает хук скина): пользуйтесь
+-- HookScript для тултипов, своих действий или дополнительной подсветки.
 function auction:SkinButton(button)
     if not button or button._epbaSkinned then return end
     self:Shape(button)
@@ -834,9 +872,22 @@ local SCROLLBAR_TRACK_WIDTH = 4
 local SCROLLBAR_FADE_TIME = 0.12
 local SCROLLBAR_HIDE_DELAY = 1.0
 local SCROLLBAR_LEAVE_DELAY = 0.12
+-- Единый правый резерв прокручиваемого контента: 6 px самой полосы + 6 px зазора.
+-- Живёт рядом со SkinScrollBar, чтобы окна не подбирали отступы на глаз.
+auction.SCROLLBAR_GUTTER = 12
 
 function auction:SkinScrollBar(scrollBar)
-    if not scrollBar or scrollBar._epbaSkinned then return end
+    if not scrollBar then return end
+    -- Полоса всегда прижата к правому краю СВОЕГО ScrollFrame и не зависит от
+    -- того, какие точки ему успели поставить до вызова SkinScrollBar. Это
+    -- убирает старые разъезды: +22 px снаружи, 0, -17/17 и т.п.
+    local ownerScroll = scrollBar.GetParent and scrollBar:GetParent() or nil
+    if ownerScroll then
+        scrollBar:ClearAllPoints()
+        scrollBar:SetPoint("TOPRIGHT", ownerScroll, "TOPRIGHT", 0, -3)
+        scrollBar:SetPoint("BOTTOMRIGHT", ownerScroll, "BOTTOMRIGHT", 0, 3)
+    end
+    if scrollBar._epbaSkinned then return end
     local c = self.theme.colors
     self:HideDefaultTextures(scrollBar)
 

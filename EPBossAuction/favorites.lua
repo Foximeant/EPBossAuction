@@ -186,25 +186,22 @@ function auction:CreateFavoritesPanel(frame)
     self.favRefreshBtn = refresh
 
     -- Таблица
-    local bg = panel:CreateTexture(nil, "BACKGROUND")
-    bg:SetTexture(0, 0, 0, 0.25)
+    local bg = CreateFrame("Frame", nil, panel)
+    auction:Shape(bg)
+    bg:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+    bg:SetBackdropColor(0, 0, 0, 0.25)
     bg:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -52)
-    bg:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, BAR_H + 6)
+    bg:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, BAR_H + 6)
 
     local scroll = CreateFrame("ScrollFrame", "EPBossAuctionFavScroll", panel, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -52)
-    scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -26, BAR_H + 6)
+    scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, BAR_H + 6)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(580, 1)
     scroll:SetScrollChild(content)
     self.favScroll, self.favContent = scroll, content
     local scrollBar = _G["EPBossAuctionFavScrollScrollBar"]
-    if scrollBar then
-        scrollBar:ClearAllPoints()
-        scrollBar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 22, -17)
-        scrollBar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 22, 17)
-        self:SkinScrollBar(scrollBar)
-    end
+    if scrollBar then self:SkinScrollBar(scrollBar) end
 
     local empty = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     empty:SetPoint("CENTER", panel, "CENTER", 0, 20)
@@ -353,25 +350,27 @@ local function SelectFavorite(boss, itemID)
 end
 
 local function RowBgColor(row)
-    local t = auction.db.table
     if row.isHeader then return { 0.8, 0.62, 0.1, 0.14 } end
+    local colors = auction:GetTableRowColors()
     local st = auction.favState
     if st.boss == row.boss and st.itemID == row.itemID then
-        return t.selectedRowColor or { 0.80, 0.62, 0.10, 0.30 }
+        return colors.selected
     end
-    if row.index % 2 == 0 then return t.evenRowColor or { 1, 1, 1, 0.03 } end
-    return t.oddRowColor or { 0, 0, 0, 0 }
+    if row.bidStatus == "leading" then return colors.leading end
+    if row.bidStatus == "outbid" then return colors.outbid end
+    if row.index % 2 == 0 then return colors.even end
+    return colors.odd
 end
 
 local function PaintRow(row)
     local c = RowBgColor(row)
-    row.bg:SetTexture(c[1], c[2], c[3], c[4])
+    row:SetBackdropColor(c[1], c[2], c[3], c[4])
 end
 
 local function CreateFavRow()
     local row = CreateFrame("Button", nil, auction.favContent)
-    row.bg = row:CreateTexture(nil, "BACKGROUND")
-    row.bg:SetAllPoints()
+    auction:Shape(row)
+    row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
 
     row.headText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.headText:SetPoint("LEFT", row, "LEFT", 8, 0)
@@ -387,9 +386,12 @@ local function CreateFavRow()
     row.bidsStr:SetWordWrap(false)
 
     local function hover(r)
-        local t = auction.db.table.hoverRowColor or { 1, 1, 1, 0.08 }
+        local colors = auction:GetTableRowColors()
+        local t = colors.hover
+        if r.bidStatus == "leading" then t = colors.leadingHover
+        elseif r.bidStatus == "outbid" then t = colors.outbidHover end
         if not (auction.favState.boss == r.boss and auction.favState.itemID == r.itemID) then
-            r.bg:SetTexture(t[1], t[2], t[3], t[4])
+            r:SetBackdropColor(t[1], t[2], t[3], t[4])
         end
     end
 
@@ -456,6 +458,7 @@ local function FillFavRow(row, entry, index, m)
     row.index = index
     row.boss, row.itemID = entry.boss, entry.itemID
     row.isHeader = entry.header and true or nil
+    row.bidStatus = (not row.isHeader) and auction:GetMyBidRowState(entry.boss, entry.itemID) or nil
     row:SetSize(m.width, m.rowHeight)
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", auction.favContent, "TOPLEFT", 0, -(index - 1) * m.rowHeight)
@@ -554,7 +557,7 @@ function auction:RefreshFavorites()
     local t = self.db.table
     local scrollWidth = self.favScroll:GetWidth()
     if scrollWidth < 100 then scrollWidth = 580 end
-    local width = scrollWidth - 4
+    local width = scrollWidth - (self.SCROLLBAR_GUTTER or 12)
     local itemWidth = math.max(150, math.min(math.floor(width * 0.45), width - 100))
     local m = {
         width = width, itemWidth = itemWidth, rowHeight = math.max(20, t.rowHeight or 20),

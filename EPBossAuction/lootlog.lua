@@ -18,6 +18,10 @@ auction.statsRevision = 0
 
 -- Таблица журнала (создаётся, если её нет).
 function auction:GetLootLog()
+    -- В «Режиме разработчика» показываем псевдожурнал, не трогая реальный
+    -- EPBossAuctionDB.lootLog (он остаётся нетронутым до выключения режима и
+    -- используется как сохранение при SaveData).
+    if self.devSampleLootLog and self:IsDeveloperMode() then return self.devSampleLootLog end
     local db = self:GetDB()
     if type(db.lootLog) ~= "table" then db.lootLog = {} end
     return db.lootLog
@@ -58,7 +62,8 @@ end
 
 -- Полная очистка журнала на этом клиенте.
 function auction:ClearLootLog()
-    self:GetDB().lootLog = {}
+    local log = self:GetLootLog()
+    for i = #log, 1, -1 do log[i] = nil end
     self:StatsChanged()
     self:Say("Статистика: журнал выдач очищен")
 end

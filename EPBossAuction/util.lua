@@ -71,6 +71,9 @@ end
 -- заметку в гильдии (CanEditOfficerNote). Это не зависит от того, в рейде ли игрок и ЛМ ли
 -- он. Хотите другое правило — правьте только эту функцию.
 function auction:HasOfficerAccess()
+    -- Режим разработчика: на тестовом сервере без гильдии считаем, что
+    -- офицерские права есть. Обычная проверка ниже не меняется.
+    if auction and auction.IsDeveloperMode and auction:IsDeveloperMode() then return true end
     return (IsInGuild and IsInGuild() and CanEditOfficerNote and CanEditOfficerNote()) and true or false
 end
 

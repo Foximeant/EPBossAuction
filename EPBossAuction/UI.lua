@@ -2,9 +2,9 @@ local auction = EPBossAuction
 
 auction.LEFT_PANEL_MARGIN = 14   -- отступ левой панели от краёв окна
 auction.TABLE_HEADER_HEIGHT = 56 -- шапка-плашка: строка сортировки/фильтров + подписи колонок
-auction.TABLE_RIGHT_RESERVE = 0  -- не резервируем место под скрытый скроллбар: поля слева/справа равные
+auction.TABLE_RIGHT_RESERVE = 12 -- единый резерв справа под полосу прокрутки и зазор (SCROLLBAR_GUTTER)
 auction.TABLE_ROW_GAP = 2        -- вертикальный зазор между скруглёнными строками
-auction.TABLE_ITEM_COLUMN_FRACTION = 0.58 -- доля ширины таблицы под предметы (остальное — ставки)
+auction.TABLE_ITEM_COLUMN_FRACTION = 0.58 -- исходная доля ширины таблицы под предметы (ставки — остаток)
 
 local TABLE_SORT_ORDER = { "list", "name", "bids", "mine" }
 local TABLE_SORT_LABELS = {
@@ -163,7 +163,6 @@ function auction:CreateUI()
             { "Настройки", function() auction:OpenOptions() end },
             { "Справка", function() auction:ShowHelpWindow() end },
             { "Что нового (список изменений)", function() auction:ShowWhatsNewWindow(true) end },
-            { "Итоги пути (0.1.0 — 4.0.0)", function() auction:ShowFarewellWindow() end },
             { "Нашли баг?", function() auction:ShowContactsWindow() end },
         }
         for _, item in ipairs(items) do
@@ -177,7 +176,7 @@ function auction:CreateUI()
     menuBtn:SetScript("OnClick", function()
         ToggleDropDownMenu(1, nil, mainMenu, menuBtn, 0, 0)
     end)
-    menuBtn:SetScript("OnEnter", function()
+    menuBtn:HookScript("OnEnter", function()
         local c = auction.theme and auction.theme.colors
         if c then
             menuBtn:SetBackdropColor(c.buttonHover[1], c.buttonHover[2], c.buttonHover[3], c.buttonHover[4])
@@ -187,7 +186,7 @@ function auction:CreateUI()
         GameTooltip:AddLine("Настройки, справка, список изменений, контакты для сообщений об ошибках", 0.5, 1, 0.5)
         GameTooltip:Show()
     end)
-    menuBtn:SetScript("OnLeave", function()
+    menuBtn:HookScript("OnLeave", function()
         local c = auction.theme and auction.theme.colors
         if c then
             menuBtn:SetBackdropColor(c.button[1], c.button[2], c.button[3], c.button[4])
@@ -210,11 +209,11 @@ function auction:CreateUI()
         brandLogo:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     end
     brand.logo = brandLogo
-    brand:SetScript("OnClick", function() auction:ShowMainTab(auction:GetDefaultTab()) end)
+    brand:SetScript("OnClick", function() auction:OpenBidsWindow() end)
     brand:SetScript("OnEnter", function()
         GameTooltip:SetOwner(brand, "ANCHOR_RIGHT")
         GameTooltip:AddLine("EPBossAuction")
-        GameTooltip:AddLine("Открыть вкладку «Главная»", 0.5, 1, 0.5)
+        GameTooltip:AddLine("Открыть вкладку «Ставки»", 0.5, 1, 0.5)
         GameTooltip:Show()
         brandLogo:SetVertexColor(1, 0.93, 0.82)
     end)
@@ -555,15 +554,16 @@ function auction:CreateUI()
     lockText:SetText("Блок")
     lockCheckbox:SetChecked(self.bidsLocked or false)
     lockCheckbox.text = lockText
-    if self:IsLootMaster() then
-        lockCheckbox:SetScript("OnClick", function(self)
-            local checked = self:GetChecked()
-            local state = (checked == 1)
-            auction:SetBidsLocked(state)
-            auction:Send("LOCK;"..(state and "true" or "false"), "RAID", nil, 0, "LOCK")
-            auction:AnnounceToRaid(state and "Ставки ЗАБЛОКИРОВАНЫ" or "Ставки ОТКРЫТЫ", "lock")
-        end)
-    end
+    -- Обработчик ставим один раз и не перевешиваем в UpdateLockCheckbox:
+    -- SkinCheckbox/SkinToggle добавляет сюда HookScript для отрисовки галочки
+    -- или ползунка, а повторный SetScript("OnClick") стирает этот хук.
+    lockCheckbox:SetScript("OnClick", function(self)
+        if not auction:IsLootMaster() then return end
+        local state = self:GetChecked() and true or false
+        auction:SetBidsLocked(state)
+        auction:Send("LOCK;"..(state and "true" or "false"), "RAID", nil, 0, "LOCK")
+        auction:AnnounceToRaid(state and "Ставки ЗАБЛОКИРОВАНЫ" or "Ставки ОТКРЫТЫ", "lock")
+    end)
     self.lockCheckbox = lockCheckbox
     self:SkinCheckbox(lockCheckbox)
 
@@ -605,13 +605,13 @@ function auction:CreateUI()
     end)
     self.endButton = endButton
     self:SkinButton(endButton)
-    endButton:SetScript("OnEnter", function()
+    endButton:HookScript("OnEnter", function()
         GameTooltip:SetOwner(endButton, auction:GetTooltipAnchor())
         GameTooltip:SetText("ЛКМ — очистить всех боссов")
         GameTooltip:AddLine("ПКМ — очистить только текущего босса", 0.8, 0.8, 0.8)
         GameTooltip:Show()
     end)
-    endButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    endButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- 10. Низ панели (снизу вверх): версия, «Обновить таблицу», специализация, ник
     local versionText = leftPanel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -711,13 +711,13 @@ function auction:CreateUI()
     sortButton:SetNormalFontObject(GameFontNormalSmall)
     self:SkinButton(sortButton)
     sortButton:SetScript("OnClick", function() auction:CycleTableSort() end)
-    sortButton:SetScript("OnEnter", function(b)
+    sortButton:HookScript("OnEnter", function(b)
         GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
         GameTooltip:AddLine("Порядок предметов")
         GameTooltip:AddLine("Нажмите, чтобы переключить: Как в списке -> По названию -> Со ставками выше -> Мои выше", 0.5, 1, 0.5, true)
         GameTooltip:Show()
     end)
-    sortButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    sortButton:HookScript("OnLeave", function() GameTooltip:Hide() end)
     self.tableSortButton = sortButton
 
     -- Кнопка «★ Мои» раньше стояла в верхней шапке окна. Теперь она живёт
@@ -733,13 +733,13 @@ function auction:CreateUI()
         chip:SetText(text)
         self:SkinButton(chip)
         chip:SetScript("OnClick", function() disable() end)
-        chip:SetScript("OnEnter", function(b)
+        chip:HookScript("OnEnter", function(b)
             GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
             GameTooltip:AddLine("Активный фильтр")
             GameTooltip:AddLine("Нажмите, чтобы отключить", 0.5, 1, 0.5, true)
             GameTooltip:Show()
         end)
-        chip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        chip:HookScript("OnLeave", function() GameTooltip:Hide() end)
         chip.isActive = isActive
         self.tableFilterChips[#self.tableFilterChips + 1] = chip
         return chip
@@ -801,13 +801,20 @@ function auction:CreateUI()
     sizer:SetScript("OnMouseDown", function(self)
         self.pressed = true
         UpdateSizerColor()
-        self:GetParent():StartSizing("BOTTOMRIGHT")
+        local frame = self:GetParent()
+        -- Сначала фиксируем TOPLEFT: окно, которое ещё не двигали, стоит на
+        -- CENTER, и первый StartSizing мог резко расширить его.
+        if auction.NormalizeMainWindowAnchorForResize then
+            auction:NormalizeMainWindowAnchorForResize()
+        end
+        frame:StartSizing("BOTTOMRIGHT")
     end)
     sizer:SetScript("OnMouseUp", function(self)
         self.pressed = false
         self:GetParent():StopMovingOrSizing()
         UpdateSizerColor()
         local frame = self:GetParent()
+        if auction.SaveWindowPosition then auction:SaveWindowPosition() end
         auction.db.window.width = frame:GetWidth()
         auction.db.window.height = frame:GetHeight()
         auction:SaveSettings()
@@ -819,7 +826,14 @@ function auction:CreateUI()
     frame:SetMinResize(650, 605)
     frame:SetMaxResize(1200, 900)
 
-    frame:SetScript("OnSizeChanged", function()
+    -- HookScript, не SetScript: Shape уже повесил сюда пересчёт скруглённых
+    -- текстур, и SetScript стёр бы его при изменении размера окна.
+    frame:HookScript("OnSizeChanged", function()
+        -- Как «Главная»: таблица «Ставок» перекладывается сразу во время drag,
+        -- не дожидаясь дебаунса. Тяжёлый RefreshTable и колбэки модулей — ниже.
+        if auction.frame and auction.frame:IsShown() and auction.RelayoutBidsTable then
+            auction:RelayoutBidsTable()
+        end
         if auction.resizeTimer then
             auction:CancelTimer(auction.resizeTimer)
             auction.resizeTimer = nil
@@ -841,12 +855,7 @@ function auction:CreateUI()
     self:UpdateScrollFrameSize()
 
     local scrollBar = _G["EPBossAuctionScrollFrameScrollBar"]
-    if scrollBar then
-        scrollBar:ClearAllPoints()
-        scrollBar:SetPoint("TOPRIGHT", self.scrollFrame, "TOPRIGHT", 2, -17)
-        scrollBar:SetPoint("BOTTOMRIGHT", self.scrollFrame, "BOTTOMRIGHT", 2, 17)
-        self:SkinScrollBar(scrollBar)
-    end
+    if scrollBar then self:SkinScrollBar(scrollBar) end
 
     self:UpdateLockCheckbox()
     self:UpdateLMButtonsState()
@@ -867,9 +876,6 @@ function auction:CreateUI()
             return
         elseif msg == "modules" or msg == "module" then
             auction:ShowModulesWindow()   -- module.lua
-            return
-        elseif msg == "farewell" or msg == "about" then
-            auction:ShowFarewellWindow()   -- farewell.lua
             return
         elseif msg:sub(1, 4) == "diag" then
             auction:DiagCommand(msg:sub(5))   -- diag.lua
@@ -951,6 +957,40 @@ end
 -- ======================
 -- Обновление размеров скролл-фрейма
 -- ======================
+-- Лёгкая перекладка уже созданных строк «Ставок» прямо во время растягивания
+-- окна: меняем только геометрию (ширины/якоря/колонки), без возврата строк в
+-- пул и без пересборки текстов/ставок. Полный RefreshTable остаётся на дебаунсе
+-- в OnSizeChanged (0.25 с), чтобы данные и модули обновились после drag.
+function auction:RelayoutBidsTable()
+    if not self.frame or not self.frame:IsShown() or self.activeTab ~= "bids" then return end
+    if not self.scrollFrame or not self.content then return end
+    self:UpdateScrollFrameSize()
+    local metrics = self:GetTableLayoutMetrics()
+    local availableWidth = metrics.availableWidth
+    self.content:SetWidth(availableWidth)
+    local iconSize = math.max(14, math.min(22, metrics.rowHeight - 2))
+    for _, row in ipairs(self.activeRows or {}) do
+        if row.itemID then
+            row:SetSize(availableWidth, metrics.rowHeight)
+            local nameStart = 10
+            if metrics.showIcons and row.icon and row.icon:IsShown() then
+                nameStart = 9 + iconSize + 6
+            end
+            row.itemName:SetWidth(math.max(40, metrics.itemWidth - nameStart - self.STAR_SPACE))
+            row.bidsStr:ClearAllPoints()
+            row.bidsStr:SetPoint("LEFT", row, "LEFT", metrics.itemWidth + 12, 0)
+            row.bidsStr:SetWidth(math.max(10, availableWidth - metrics.itemWidth - 24))
+            row.leftClick:ClearAllPoints()
+            row.leftClick:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+            row.leftClick:SetPoint("BOTTOMRIGHT", row, "BOTTOMLEFT", metrics.itemWidth, 0)
+            row.rightClick:ClearAllPoints()
+            row.rightClick:SetPoint("TOPLEFT", row, "TOPLEFT", metrics.itemWidth, 0)
+            row.rightClick:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
+            self:LayoutRowStar(row, metrics.itemWidth)
+        end
+    end
+end
+
 function auction:UpdateScrollFrameSize()
     if not self.frame or not self.scrollFrame then return end
     -- Сверху место под кнопки шапки («Меню», закрыть) и
@@ -993,9 +1033,16 @@ end
 -- Устанавливает состояние блокировки ставок (self.bidsLocked) и
 -- синхронизирует чекбокс/доступность кнопки ставки в UI под это состояние.
 function auction:SetBidsLocked(state)
+    state = state and true or false
     self.bidsLocked = state
     if self.lockCheckbox then
-        self.lockCheckbox:SetChecked(state)
+        -- SetChecked сам по себе не обновляет кастомную галочку/тугл:
+        -- вызываем общий helper, который дергает _epbaRefresh у скина.
+        if self.uiHelpers and self.uiHelpers.SetCheckboxChecked then
+            self.uiHelpers.SetCheckboxChecked(self.lockCheckbox, state)
+        else
+            self.lockCheckbox:SetChecked(state)
+        end
     end
     if self.bidButton then
         if state then
@@ -1014,10 +1061,10 @@ end
 -- ======================
 -- Обновление состояния чекбокса
 -- ======================
--- Перевешивает обработчик и доступность чекбокса блокировки под роль:
--- у ЛМ весь блок «ЛУТ-МАСТЕР» видим, чекбокс активен и кликабелен
--- (с рассылкой LOCK+анонсом); у остальных блок скрыт целиком, а состояние
--- ставок показывает строка статуса в шапке окна.
+-- Включает/выключает доступность чекбокса блокировки под роль, не трогая
+-- его OnClick: у ЛМ весь блок «ЛУТ-МАСТЕР» видим; у остальных блок скрыт
+-- целиком. Отдельно освежаем скин, чтобы тугл/галочка совпадали с
+-- self.bidsLocked и после смены роли, и после программного SetBidsLocked.
 function auction:UpdateLockCheckbox()
     if not self.lockCheckbox then return end
     local isLM = self:IsLootMaster()
@@ -1027,18 +1074,11 @@ function auction:UpdateLockCheckbox()
     if isLM then
         self.lockCheckbox:Enable()
         self.lockCheckbox:SetAlpha(1.0)
-        self.lockCheckbox:SetScript("OnClick", function(self)
-            local checked = self:GetChecked()
-            local state = (checked == 1)
-            auction:SetBidsLocked(state)
-            auction:Send("LOCK;"..(state and "true" or "false"), "RAID", nil, 0, "LOCK")
-            auction:AnnounceToRaid(state and "Ставки ЗАБЛОКИРОВАНЫ" or "Ставки ОТКРЫТЫ", "lock")
-        end)
     else
         self.lockCheckbox:Disable()
         self.lockCheckbox:SetAlpha(0.5)
-        self.lockCheckbox:SetScript("OnClick", nil)
     end
+    if self.lockCheckbox._epbaRefresh then self.lockCheckbox._epbaRefresh(self.lockCheckbox) end
     if self.bidButton then
         if self.bidsLocked then
             self.bidButton:Disable()
@@ -1307,7 +1347,31 @@ function auction:GetTableRowColors()
         odd = { 0, 0, 0, 0 },
         selected = { c.accent[1], c.accent[2], c.accent[3], 0.15 },
         hover = { 1, 1, 1, 0.07 },
+        leading = { 0.42, 0.96, 0.55, 0.075 },
+        outbid = { 1.0, 0.47, 0.34, 0.065 },
+        leadingHover = { 0.42, 0.96, 0.55, 0.14 },
+        outbidHover = { 1.0, 0.47, 0.34, 0.13 },
     }
+end
+
+-- Статус МОЕЙ ставки на предмет: "leading" / "outbid" / nil. Используется
+-- только для мягкой подсветки фона строки в main-таблице.
+function auction:GetMyBidRowState(bossName, itemID)
+    if not bossName or not itemID then return nil end
+    local key = bossName..":"..itemID
+    local myBid = tonumber(self.myBidCache[key]) or 0
+    if myBid <= 0 then return nil end
+    if myBid >= (tonumber(self.maxBidCache[key]) or 0) then return "leading" end
+    return "outbid"
+end
+
+-- Базовый (не hover) фон строки: выбранная строка важнее статуса моей ставки.
+function auction:GetTableRowBaseColor(row, colors)
+    colors = colors or self:GetTableRowColors()
+    if row.itemID and row.itemID == self.selectedItem then return colors.selected end
+    if row.bidStatus == "leading" then return colors.leading end
+    if row.bidStatus == "outbid" then return colors.outbid end
+    return (row.index % 2 == 0) and colors.even or colors.odd
 end
 
 -- Красит фон строки. В круглой теме строка рисуется Shape-подложкой
@@ -1331,7 +1395,10 @@ function auction:SetRowBackground(row, r, g, b, a)
 end
 
 function auction:SetRowHoverBackground(row)
-    local hover = self:GetTableRowColors().hover
+    local colors = self:GetTableRowColors()
+    local hover = colors.hover
+    if row.bidStatus == "leading" then hover = colors.leadingHover
+    elseif row.bidStatus == "outbid" then hover = colors.outbidHover end
     self:SetRowBackground(row, hover[1], hover[2], hover[3], hover[4])
 end
 
@@ -1513,18 +1580,7 @@ end
 -- строки (OnLeave), чтобы снять временный hover-цвет.
 function auction:RestoreRowBackground(row)
     if not row or not row.bg or not row.index then return end
-
-    local colors = self:GetTableRowColors()
-    local evenColor = colors.even
-    local oddColor = colors.odd
-    local selectedColor = colors.selected
-
-    if row.itemID and row.itemID == self.selectedItem then
-        self:SetRowBackground(row, selectedColor[1], selectedColor[2], selectedColor[3], selectedColor[4])
-        return
-    end
-
-    local color = (row.index % 2 == 0) and evenColor or oddColor
+    local color = self:GetTableRowBaseColor(row)
     self:SetRowBackground(row, color[1], color[2], color[3], color[4])
 end
 
@@ -1630,10 +1686,10 @@ function auction:UpdateTableToolbar()
         if stats and available >= 60 then
             local full, short
             if stats.visible == stats.total then
-                full = string.format("%d предметов · %d со ставками", stats.total, stats.withBids)
+                full = string.format("%d предметов • %d со ставками", stats.total, stats.withBids)
                 short = string.format("%d со ставками", stats.withBids)
             else
-                full = string.format("%d из %d · %d со ставками", stats.visible, stats.total, stats.withBids)
+                full = string.format("%d из %d • %d со ставками", stats.visible, stats.total, stats.withBids)
                 short = string.format("%d из %d", stats.visible, stats.total)
             end
             meta:SetText(available >= 190 and full or short)
@@ -1655,9 +1711,11 @@ function auction:UpdateTableHeader()
     local metrics = self:GetTableLayoutMetrics()
     self.tableHeaderItem:ClearAllPoints()
     self.tableHeaderItem:SetPoint("BOTTOMLEFT", self.tableHeader, "BOTTOMLEFT", 10, 7)
+    self.tableHeaderItem:SetJustifyH("LEFT")
     self.tableHeaderBids:ClearAllPoints()
     self.tableHeaderBids:SetPoint("BOTTOMLEFT", self.tableHeader, "BOTTOMLEFT", metrics.itemWidth + 12, 7)
     self.tableHeaderBids:SetWidth(math.max(10, metrics.availableWidth - metrics.itemWidth - 24))
+    self.tableHeaderBids:SetJustifyH("LEFT")
     if self.tableHeaderLine then
         self.tableHeaderLine:ClearAllPoints()
         self.tableHeaderLine:SetPoint("BOTTOMLEFT", self.tableHeader, "BOTTOMLEFT", 10, 4)
@@ -1681,13 +1739,9 @@ function auction:RenderItemRow(row, itemID, index, metrics)
 
     row.itemID = itemID
     row.index = index
-
-    if itemID == self.selectedItem then
-        self:SetRowBackground(row, metrics.selectedColor[1], metrics.selectedColor[2], metrics.selectedColor[3], metrics.selectedColor[4])
-    else
-        local color = (index % 2 == 0) and metrics.evenColor or metrics.oddColor
-        self:SetRowBackground(row, color[1], color[2], color[3], color[4])
-    end
+    row.bidStatus = self:GetMyBidRowState(self.selectedBoss, itemID)
+    local rowColor = self:GetTableRowBaseColor(row)
+    self:SetRowBackground(row, rowColor[1], rowColor[2], rowColor[3], rowColor[4])
 
     local itemName, itemIcon = self:GetCachedItemInfo(itemID)
     local hasPendingItemInfo = not itemName
@@ -1730,8 +1784,8 @@ function auction:RenderItemRow(row, itemID, index, metrics)
     end
 
     local topText = self:BuildBidsText(self.selectedBoss, itemID, metrics.showTopBids, false)
-
     row.bidsStr:SetText(topText)
+
     row.bidsStr:SetFont(GameFontNormal:GetFont(), metrics.bidFontSize)
     self:ApplyReserveMark(row, self.selectedBoss, itemID)
     row.bidsStr:ClearAllPoints()
@@ -1977,16 +2031,10 @@ function auction:RefreshTable()
         row:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, yOffset)
         row:SetSize(availableWidth, rowHeight)
         row.itemID = itemID
-
-        if itemID == self.selectedItem then
-            self:SetRowBackground(row, selectedColor[1], selectedColor[2], selectedColor[3], selectedColor[4])
-        else
-            if i % 2 == 0 then
-                self:SetRowBackground(row, evenColor[1], evenColor[2], evenColor[3], evenColor[4])
-            else
-                self:SetRowBackground(row, oddColor[1], oddColor[2], oddColor[3], oddColor[4])
-            end
-        end
+        row.index = i
+        row.bidStatus = self:GetMyBidRowState(self.selectedBoss, itemID)
+        local rowColor = self:GetTableRowBaseColor(row)
+        self:SetRowBackground(row, rowColor[1], rowColor[2], rowColor[3], rowColor[4])
 
         local itemName, itemIcon = self:GetCachedItemInfo(itemID)
         if not itemName then
@@ -2073,14 +2121,19 @@ function auction:RefreshTable()
     end
 end
 
--- Подсвечивает строку выбранного предмета акцентным цветом, снимая подсветку с предыдущей выбранной строки.
+-- Подсвечивает строку выбранного предмета акцентным цветом, снимая подсветку со всех остальных строк.
 function auction:HighlightSelectedRow(selectedItemID)
     if not self.activeRows then return end
     local selectedColor = self:GetTableRowColors().selected
 
-    -- Снимаем подсветку с предыдущей строки
-    if self.lastHighlightedRow and self.lastHighlightedRow:IsShown() then
-        self:RestoreRowBackground(self.lastHighlightedRow)
+    -- Снимаем подсветку со ВСЕХ остальных строк, а не только с lastHighlightedRow.
+    -- Полный RefreshTable/возврат строк в пул обнуляет lastHighlightedRow, но
+    -- выбранную строку при этом красит заново; после этого выбор другого
+    -- предмета оставлял старую строку акцентной до первого наведения на неё.
+    for _, row in ipairs(self.activeRows) do
+        if row.itemID ~= selectedItemID then
+            self:RestoreRowBackground(row)
+        end
     end
 
     -- Находим новую строку
@@ -2244,19 +2297,20 @@ function auction:ShouldConfirmBid(amount, currentEP)
     return amount >= th
 end
 
--- Текст ставок для строки таблицы: топ-N ставок; colorByEP — красить имя красным,
--- если у игрока не хватает ЕП на свою ставку. Собственная ставка показывается
--- как «Вы - сумма» цветом её состояния: зелёным — лидируете, оранжевым —
--- перебита. Если включено «Всегда показывать мою ставку» и она не вошла в
--- топ-N, в конец добавляется «Вы (#место) - сумма».
+-- Текст ставок для строки таблицы: топ-N в формате «сумма - ник | сумма - ник»;
+-- colorByEP — красить имя красным, если у игрока не хватает ЕП на свою ставку.
+-- Собственная ставка показывается как «сумма - Вы» цветом её состояния:
+-- зелёным — лидируете, оранжевым — перебита. Если включено «Всегда показывать
+-- мою ставку» и она не вошла в топ-N, в конец добавляется «сумма - Вы (#место)».
 function auction:BuildBidsText(bossName, itemID, showTopBids, colorByEP)
     local bidsForItem = self.sortedBids[bossName] and self.sortedBids[bossName][itemID] or {}
-    if not bidsForItem[1] then
-        return "|cff707070—|r"
-    end
+    if not bidsForItem[1] then return "|cff707070—|r" end
     local parts = {}
     local me = UnitName("player")
     local topAmount = bidsForItem[1] and bidsForItem[1].amount or 0
+    -- ASCII-разделитель: символ средней точки (U+00B7) в шрифте строки ставок обрывал отрисовку
+    -- после первой ставки. Цветовая разметка и остальной вид — как раньше.
+    local BID_SEP = " | "
     for j = 1, showTopBids do
         local bid = bidsForItem[j]
         if bid then
@@ -2264,13 +2318,13 @@ function auction:BuildBidsText(bossName, itemID, showTopBids, colorByEP)
             local amountText = self:FormatNumber(bid.amount)..(bid.isOffspec and " (O)" or "")
             if bid.player == me then
                 local ownColor = lowEP and "|cffff0000" or (bid.amount >= topAmount and BID_LEADING_HEX or BID_OUTBID_HEX)
-                parts[#parts + 1] = ownColor..amountText.."|r  |cff777777·|r  "..ownColor.."Вы|r"
+                parts[#parts + 1] = ownColor..amountText.." - Вы|r"
             elseif lowEP then
-                parts[#parts + 1] = "|cffff0000"..amountText.."|r  |cff777777·|r  |cffff0000"..bid.player.."|r"
+                parts[#parts + 1] = "|cffff0000"..amountText.." - "..bid.player.."|r"
             elseif j > 1 then
-                parts[#parts + 1] = "|cff8a8a8a"..amountText.."  ·  "..bid.player.."|r"
+                parts[#parts + 1] = "|cff8a8a8a"..amountText.." - "..bid.player.."|r"
             else
-                parts[#parts + 1] = amountText.."  |cff777777·|r  "..self:FormatColoredName(bid.player)
+                parts[#parts + 1] = amountText.." - "..self:FormatColoredName(bid.player).."|r"
             end
         end
     end
@@ -2283,7 +2337,7 @@ function auction:BuildBidsText(bossName, itemID, showTopBids, colorByEP)
                 local lowEP = colorByEP and (self:GetPlayerEP(me, false) or 0) < bid.amount
                 local amountText = self:FormatNumber(bid.amount)..(bid.isOffspec and " (O)" or "")
                 local ownColor = lowEP and "|cffff0000" or BID_OUTBID_HEX
-                parts[#parts + 1] = ownColor.."Вы (#"..idx..") — "..amountText.."|r"
+                parts[#parts + 1] = ownColor..amountText.." - Вы (#"..idx..")|r"
                 extra = extra - 1
                 break
             end
@@ -2292,7 +2346,7 @@ function auction:BuildBidsText(bossName, itemID, showTopBids, colorByEP)
     if extra > 0 then
         parts[#parts + 1] = "|cff8a8a8a+"..extra.."|r"
     end
-    return table.concat(parts, "   ")
+    return table.concat(parts, BID_SEP)
 end
 
 -- Перестраивает текст топ-ставок (row.bidsStr) во всех видимых строках по
@@ -2405,10 +2459,13 @@ function auction:ShowWhatsNewWindow(manual)
     if #versions == 0 then return end
 
     local c = self.theme.colors
+    local WHATSNEW_W, WHATSNEW_H = 820, 540
+    local WHATSNEW_LEFT, WHATSNEW_RIGHT = 16, 14
     if not self.whatsNewFrame then
         local frame = CreateFrame("Frame", "EPBossAuctionWhatsNewFrame", UIParent)
-        -- Окно «Что нового?» в 1.5 раза больше исходного 420x360
-        frame:SetSize(630, 540)
+        -- Широкое окно: длинные строки changelog читаются без частых переносов,
+        -- а полоса прокрутки стоит у самого края (раньше справа оставалось 34 px).
+        frame:SetSize(WHATSNEW_W, WHATSNEW_H)
         frame:SetPoint("CENTER")
         self:SetupWindow(frame)
         self:SkinPanel(frame)
@@ -2430,8 +2487,8 @@ function auction:ShowWhatsNewWindow(manual)
         frame.versionText = versionText
 
         local scrollFrame = CreateFrame("ScrollFrame", "EPBossAuctionWhatsNewScroll", frame, "UIPanelScrollFrameTemplate")
-        scrollFrame:SetPoint("TOPLEFT", 16, -60)
-        scrollFrame:SetPoint("BOTTOMRIGHT", -34, 50)
+        scrollFrame:SetPoint("TOPLEFT", WHATSNEW_LEFT, -60)
+        scrollFrame:SetPoint("BOTTOMRIGHT", -WHATSNEW_RIGHT, 50)
 
         local scrollBar = _G[scrollFrame:GetName() .. "ScrollBar"]
         if scrollBar then
@@ -2439,7 +2496,7 @@ function auction:ShowWhatsNewWindow(manual)
         end
 
         local body = CreateFrame("Frame", nil, scrollFrame)
-        body:SetSize(630 - 16 - 34, 1) -- ширина окна минус отступы scrollFrame выше
+        body:SetSize(WHATSNEW_W - WHATSNEW_LEFT - WHATSNEW_RIGHT - (self.SCROLLBAR_GUTTER or 12), 1) -- запас под полосу прокрутки
         scrollFrame:SetScrollChild(body)
         frame.body = body
         frame.textBlocks = {}   -- пул FontString: по одному на блок текста

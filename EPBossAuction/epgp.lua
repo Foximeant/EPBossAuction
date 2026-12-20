@@ -1,5 +1,87 @@
 local auction = EPBossAuction
 
+-- ======================
+-- Режим разработчика: виртуальный EPGP
+-- ======================
+-- Включается галочкой «Режим разработчика» в настройках. Позволяет проверять
+-- интерфейс и сценарии без установленного EPGP: у всех игроков есть
+-- виртуальный запас ЕП, начисления и списания меняют только эту таблицу в
+-- памяти и никуда не сохраняются/не отправляются. При выключении режима
+-- lookup снова идёт в настоящий EPGP-аддон.
+local DEV_MOCK_EP = 10000
+
+function auction:GetDevEPGP()
+    if self.devEPGPData then return self.devEPGPData end
+    local mock = { players = {}, defaultEP = DEV_MOCK_EP }
+
+    function mock:GetEPGP(name)
+        if not name or name == "" then return nil end
+        local d = self.players[name]
+        local ep, main = self.defaultEP, nil
+        if type(d) == "table" then
+            ep = tonumber(d.ep or d.EP) or ep
+            main = d.main
+        elseif type(d) == "number" then
+            ep = d
+        end
+        return ep, 0, main
+    end
+
+    function mock:IncEPBy(name, reason, delta)
+        if not name or name == "" then return nil end
+        local d = self.players[name]
+        local main = (type(d) == "table" and d.main) or name
+        local cur = self.players[main]
+        local ep
+        if type(cur) == "table" then ep = tonumber(cur.ep or cur.EP) or self.defaultEP
+        else ep = tonumber(cur) or self.defaultEP end
+        ep = math.max(0, math.floor(ep + (tonumber(delta) or 0)))
+        self.players[main] = { ep = ep, gp = 0 }
+        if main == UnitName("player") then
+            auction.myEP = ep
+        elseif auction.SetCachedPlayerEP then
+            auction:SetCachedPlayerEP(main, ep)
+        end
+        if name ~= main and auction.SetCachedPlayerEP then auction:SetCachedPlayerEP(name, ep) end
+        return main
+    end
+
+    function mock:CanIncEPBy(reason, amount) return true end
+
+    function mock:IncMassEPBy(reason, amount)
+        local names, seen = {}, {}
+        local n = (GetNumGroupMembers and GetNumGroupMembers()) or 0
+        for i = 1, n do
+            local name = GetRaidRosterInfo and GetRaidRosterInfo(i)
+            if not name and UnitName then name = UnitName("raid"..i) or UnitName("party"..i) end
+            if name and not seen[name] then
+                seen[name] = true
+                names[#names + 1] = name
+            end
+        end
+        if #names == 0 then names[1] = UnitName("player") end
+        for _, name in ipairs(names) do self:IncEPBy(name, reason, amount) end
+        return true
+    end
+
+    function mock:GetNumMembersInAwardList()
+        local n = (GetNumGroupMembers and GetNumGroupMembers()) or 0
+        return math.max(1, n)
+    end
+
+    function mock:Update() end
+
+    self.devEPGPData = mock
+    return mock
+end
+
+-- Единая точка выбора источника ЕП. В обычном режиме — установленный EPGP,
+-- в режиме разработчика — виртуальная таблица выше.
+function auction:GetEPGPTable()
+    if self:IsDeveloperMode() then return self:GetDevEPGP() end
+    return EPGP or EPGP_Auction or CEPGP or EPGPCore
+end
+
 -- ============================================================
 -- epgp.lua — мост к внешнему EPGP-аддону
 -- ============================================================
@@ -33,7 +115,7 @@ function auction:UpdateMyEP()
     -- myEP НЕ обнуляем: до получения нового значения остаётся прежнее, иначе на
     -- каждом загрузочном экране максимальная ставка на 1-2 сек падала бы до 0.
     self.myEP = tonumber(self.myEP) or 0
-    local epgpTable = EPGP or EPGP_Auction or CEPGP or EPGPCore
+    local epgpTable = self:GetEPGPTable()
     if not epgpTable then
         self:Debug("EPGP аддон не найден!")
         if self.frame and self.frame:IsShown() then
@@ -204,7 +286,7 @@ function auction:ForceEPUpdate(callback)
     self.epCallbacks = { callback }
 
     self:Debug("Принудительное обновление EP...")
-    local epgpTable = EPGP or EPGP_Auction or CEPGP or EPGPCore
+    local epgpTable = self:GetEPGPTable()
     -- Сбрасывает флаг ДО вызова колбэков: ошибка в колбэке не должна оставить
     -- isUpdatingEP = true (иначе все следующие ставки молча отклонялись бы).
     local function finish(success, ep)
@@ -312,7 +394,7 @@ function auction:GetMainName(playerName)
     end
 
     local main
-    local epgpTable = EPGP or EPGP_Auction or CEPGP or EPGPCore
+    local epgpTable = self:GetEPGPTable()
     if epgpTable then
         if epgpTable.GetEPGP then
             local ok, _, _, m = pcall(function() return epgpTable:GetEPGP(playerName) end)

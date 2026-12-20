@@ -61,7 +61,7 @@ local function CreateCopyField(auction, parent, labelText, anchorTo, offsetY)
             self:HighlightText()
         end
     end)
-    box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    box:HookScript("OnEditFocusGained", function(self) self:HighlightText() end)
     box:SetScript("OnMouseUp", function(self) self:HighlightText() end)
     box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)

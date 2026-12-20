@@ -159,14 +159,9 @@ local function MakeMultilineBox(parent, scrollName, left, top, right, bottom, wi
     Backdrop(box, c.inputBg, c.border)
     local scroll = CreateFrame("ScrollFrame", scrollName, parent, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", box, "TOPLEFT", 4, -4)
-    scroll:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -24, 4)
+    scroll:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -10, 4)
     local scrollBar = _G[scrollName.."ScrollBar"]
-    if scrollBar then
-        scrollBar:ClearAllPoints()
-        scrollBar:SetPoint("TOPRIGHT", box, "TOPRIGHT", -4, -20)
-        scrollBar:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -4, 20)
-        auction:SkinScrollBar(scrollBar)
-    end
+    if scrollBar then auction:SkinScrollBar(scrollBar) end
     local edit = CreateFrame("EditBox", nil, scroll)
     edit:SetMultiLine(true)
     edit:SetFontObject(ChatFontNormal)
@@ -415,18 +410,13 @@ function auction:BuildBisLists(screen)
 
     local scroll = CreateFrame("ScrollFrame", "EPBossAuctionBisListScroll", screen, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", screen, "TOPLEFT", 6, -32)
-    scroll:SetPoint("BOTTOMRIGHT", screen, "BOTTOMRIGHT", -26, 8)
+    scroll:SetPoint("BOTTOMRIGHT", screen, "BOTTOMRIGHT", -10, 8)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(LIST_CONTENT_W, 1)
     scroll:SetScrollChild(content)
     self.bisListContent = content
     local scrollBar = _G["EPBossAuctionBisListScrollScrollBar"]
-    if scrollBar then
-        scrollBar:ClearAllPoints()
-        scrollBar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 22, -17)
-        scrollBar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 22, 17)
-        self:SkinScrollBar(scrollBar)
-    end
+    if scrollBar then self:SkinScrollBar(scrollBar) end
 
     local empty = screen:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     empty:SetPoint("CENTER", screen, "CENTER", 0, 10)
@@ -528,8 +518,8 @@ function auction:RefreshBisLists()
         row.listId = list.id
         FitText(row.name, list.name, LISTNAME_W)
         local meta = "Автор: "..(list.author ~= "" and Truncate(list.author, 16) or "—")
-            .."  ·  предметов: "..self:BisItemCount(list)
-        if list.updated > 0 then meta = meta.."  ·  "..date("%d.%m.%y", list.updated) end
+            .."  •  предметов: "..self:BisItemCount(list)
+        if list.updated > 0 then meta = meta.."  •  "..date("%d.%m.%y", list.updated) end
         FitText(row.meta, meta, LISTNAME_W)
         if list.comment ~= "" then
             row.note:SetText(OneLine(list.comment, 70))
@@ -612,6 +602,7 @@ local function CreateItemButton(cell, size, x, y, pos)
     local b = CreateFrame("Button", nil, cell)
     b:SetSize(size, size)
     b:SetPoint("TOPLEFT", cell, "TOPLEFT", x, y)
+    auction:Shape(b)
     b:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     b:SetBackdropColor(0, 0, 0, 1)
     b:SetBackdropBorderColor(0.1, 0.1, 0.1, 1)
@@ -1027,7 +1018,7 @@ function auction:BisShowNoteEditor(title, text, limit, onSave)
         f.title:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
 
         -- Поле в рамке: 440 - отступы 16+16 - рамка/полоса прокрутки = 372 x 142
-        local edit = MakeMultilineBox(f, "EPBossAuctionBisNoteScroll", 16, -46, -16, 54, 372, 140)
+    local edit = MakeMultilineBox(f, "EPBossAuctionBisNoteScroll", 16, -46, -16, 54, 382, 140)
         edit:SetScript("OnEscapePressed", function() f:Hide() end)
         f.edit = edit
 
@@ -1098,7 +1089,7 @@ function auction:BisShowTransfer(mode, list, prefill, from)
         f.hint:SetTextColor(0.7, 0.7, 0.7)
 
         -- 560 - 16*2 - рамка/полоса прокрутки = 492 x 196
-        local edit = MakeMultilineBox(f, "EPBossAuctionBisTransferScroll", 16, -56, -16, 96, 492, 196, 200000)
+    local edit = MakeMultilineBox(f, "EPBossAuctionBisTransferScroll", 16, -56, -16, 96, 502, 196, 200000)
         edit:SetScript("OnEscapePressed", function() f:Hide() end)
         f.edit = edit
 

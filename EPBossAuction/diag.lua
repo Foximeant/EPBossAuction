@@ -439,6 +439,9 @@ Check("Группа: IsInRaid/IsInGroup против GetNumGroupMembers", functi
 end)
 
 Check("Роль ЛМ: IsLootMaster() против GetLootMethod()", function()
+    if auction.IsDeveloperMode and auction:IsDeveloperMode() then
+        return "info", "Режим разработчика: аддон считает вас лут-мастером независимо от GetLootMethod()."
+    end
     if type(GetLootMethod) ~= "function" then return "fail", "GetLootMethod отсутствует" end
     local l = LootInfo()
     local ok, res = pcall(auction.IsLootMaster, auction)
@@ -727,6 +730,10 @@ Check("SavedVariables: объём", function()
 end)
 
 Check("EPGP-мост (epgp.lua)", function()
+    if auction.IsDeveloperMode and auction:IsDeveloperMode() then
+        local ep = auction:GetEPGPTable():GetEPGP(UnitName("player"))
+        return "info", "Режим разработчика: используется виртуальный EPGP (у игрока "..tostring(ep).." ЕП), настоящий аддон не нужен."
+    end
     local name, t = FindEPGP()
     if not name then return "fail", "ни EPGP, ни EPGP_Auction, ни CEPGP, ни EPGPCore не найдены — EP получить нельзя" end
     local me = UnitName("player")
@@ -877,7 +884,9 @@ function diag.BuildSummary()
     add("EPBossAuction %s — диагностика", tostring(auction.version))
     add("Время: %s %s, сессия %s", date("%Y-%m-%d"), Clock(), Dur(GetTime() - sessionStart))
     add("Клиент: %s (%s), локаль %s, реалм %s", tostring(clientVersion), tostring(clientBuild), tostring(GetLocale()), tostring(GetRealmName()))
-    add("Игрок: %s, %s, ур. %s, в гильдии: %s", tostring(me), tostring(class), tostring(UnitLevel("player")), YesNo(IsInGuild and IsInGuild()))
+    local devMode = auction.IsDeveloperMode and auction:IsDeveloperMode()
+    add("Игрок: %s, %s, ур. %s, в гильдии: %s%s", tostring(me), tostring(class), tostring(UnitLevel("player")),
+        YesNo(IsInGuild and IsInGuild()), devMode and " (режим разработчика: виртуальная гильдия/ЛМ/офицер)" or "")
     add("Производительность: FPS %.0f, задержка %s мс, память аддона %s КБ",
         GetFramerate and GetFramerate() or 0, lat and (lat..(lat2 and ("/"..lat2) or "")) or "?", mem and string.format("%.0f", mem) or "?")
     add("")
@@ -889,7 +898,7 @@ function diag.BuildSummary()
         okLM and YesNo(isLM) or ("ОШИБКА: "..tostring(isLM)), tostring(auction.lastLM), YesNo(auction.bidsLocked), tostring(auction.OFFSPEC_MULTIPLIER))
     add("Выбран босс: %s | предмет: %s", tostring(auction.selectedBoss), tostring(auction.selectedItem))
     local epName = FindEPGP()
-    add("EPGP: %s | мой EP: %s", epName or "НЕ НАЙДЕН", tostring(auction.myEP))
+    add("EPGP: %s | мой EP: %s", devMode and "виртуальный (режим разработчика)" or (epName or "НЕ НАЙДЕН"), tostring(auction.myEP))
     add("Доступ офицера (Attendance/Резерв/Статистика): %s", YesNo(auction.HasOfficerAccess and auction:HasOfficerAccess()))
     do
         local loaded, problems = {}, {}
@@ -1271,9 +1280,9 @@ local function BuildWindow()
     f.filterBox:SetScript("OnEnterPressed", function(self) self:ClearFocus(); diag.Refresh() end)
     f.filterBox:SetScript("OnTextChanged", function(self, userInput) if userInput then diag.Refresh() end end)
 
-    local sf = CreateFrame("ScrollFrame", "EPBossAuctionDiagScroll", f, "UIPanelScrollFrameTemplate")
-    sf:SetPoint("TOPLEFT", 16, -96)
-    sf:SetSize(698, 432)
+local sf = CreateFrame("ScrollFrame", "EPBossAuctionDiagScroll", f, "UIPanelScrollFrameTemplate")
+sf:SetPoint("TOPLEFT", 16, -96)
+sf:SetPoint("BOTTOMRIGHT", -16, 52)
     pcall(auction.SkinScrollBar, auction, _G["EPBossAuctionDiagScrollScrollBar"])
 
     local eb = CreateFrame("EditBox", nil, sf)
@@ -1281,7 +1290,7 @@ local function BuildWindow()
     eb:SetAutoFocus(false)
     eb:SetMaxLetters(0)
     eb:SetFontObject(ChatFontNormal or GameFontHighlightSmall)
-    eb:SetWidth(690)
+eb:SetWidth(716)   -- ширина ScrollFrame (728) минус SCROLLBAR_GUTTER
     eb:SetTextInsets(4, 4, 2, 2)
     eb._value = ""
     -- Текст нельзя править (откатывается), но можно выделить и скопировать (Ctrl+A, Ctrl+C).

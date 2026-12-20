@@ -229,12 +229,7 @@ function auction:CreateSettingsPanel(frame)
         sf:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -36)
         sf:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 40)
         local sb = _G[scrollName .. "ScrollBar"]
-        if sb then
-            sb:ClearAllPoints()
-            sb:SetPoint("TOPRIGHT", sf, "TOPRIGHT", 0, 0)
-            sb:SetPoint("BOTTOMRIGHT", sf, "BOTTOMRIGHT", 0, 0)
-            auction:SkinScrollBar(sb)
-        end
+        if sb then auction:SkinScrollBar(sb) end
         local content = CreateFrame("Frame", nil, sf)
         content:SetSize(SETTINGS_CONTENT_W, 1)
         sf:SetScrollChild(content)
@@ -810,6 +805,19 @@ function auction:CreateSettingsPanel(frame)
         "Подробный журнал работы аддона в чат. Нужен разработчику; для диагностики лучше «Меню» -> «Нашли баг?».")
     debugBox:ClearAllPoints()
     debugBox:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", LEFT_X, 12)
+    debugBox:SetHitRectInsets(0, -120, 0, 0)
+
+    -- Режим разработчика: тестовый сервер без гильдии и EPGP.
+    local devBox = Check(left, "EPBASetDevMode", "Режим разработчика",
+        function() return auction.db.general.devMode == true end,
+        function(state)
+            auction.db.general.devMode = state
+            Commit()
+        end,
+        "Тестовый режим: аддон считает вас лут-мастером и офицером даже без гильдии, а вместо EPGP использует виртуальную таблицу (у каждого игрока 10 000 ЕП; начисления и списания меняют только её). Также подставляет псевдоставки, явку, посещаемость и статистику; при выключении возвращает настоящие данные. Включается сразу. Связь с другими игроками и гильдейский чат не имитируются.")
+    devBox:ClearAllPoints()
+    devBox:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", LEFT_X + 156, 12)
+    devBox:SetHitRectInsets(0, -150, 0, 0)
 
     local resetButton = H.MakeButton(self, panel, "Сбросить настройки", 150, 0, 0, function()
         StaticPopup_Show("EPBA_RESET_SETTINGS")

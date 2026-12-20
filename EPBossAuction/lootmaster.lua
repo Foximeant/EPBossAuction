@@ -6,10 +6,10 @@ local auction = EPBossAuction
 -- Окно появляется ТОЛЬКО у ЛМ, в рейде, при открытии окна добычи
 -- (LOOT_OPENED). Показывает выпавшие предметы; под каждым — топ ставок
 -- (кликом выбирается победитель) и кнопки «Выдать», «Выдать себе»,
--- «Списать ЕП». Шапка — две колонки: слева «Массовое начисление» (выбор босса,
--- сумма ЕП, кнопки x1 / x1.25 / x2; причина = имя босса), справа «Посещаемость»
--- (кнопка «Создать снимок»). Сумма подставляется сама из списка «ЕП за боссов»
--- (настройки -> «ЕП за боссов», окно bossep.lua; хранится в db.lootmaster.bossEP).
+-- «Списать ЕП». Сверху — компактная строка с прогрессом и сворачиваемым блоком
+-- «Инструменты ЛМ» (слева «Массовое начисление»: босс, сумма, x1/x1.25/x2;
+-- справа «Посещаемость»: «Создать снимок»). Сумма подставляется из списка
+-- «ЕП за боссов» (настройки -> «ЕП за боссов», bossep.lua; db.lootmaster.bossEP).
 --
 -- Как это работает (и почему прошлая версия не работала):
 --   * В клиенте 5.4.8 GetMasterLootCandidate(слот, индекс) принимает слот:
@@ -68,13 +68,21 @@ auction.LOOT_BOSS_EP = {
     -- ["Имя босса"] = 100,
 }
 
--- Размеры окна
-local WIN_W, HEADER_H   = 520, 160
-local COL_L_X, COL_L_W  = 16, 290    -- левая колонка шапки («Массовое начисление»)
-local COL_R_X, COL_R_W  = 326, 178   -- правая колонка шапки («Посещаемость»)
-local ROW_W, ROW_H      = 474, 146
-local ROW_GAP           = 6
-local MAX_VISIBLE_ROWS  = 4
+-- Размеры окна: компактная верхняя строка, сворачиваемые инструменты ЛМ и
+-- строки добычи. Высота строки зависит от состояния: завершённые — одной полосой.
+local WIN_W, TOP_BAR_H   = 560, 54
+local TOOLS_H            = 108
+local SCROLL_TOP_GAP     = 6
+local COL_L_X, COL_L_W   = 16, 292    -- «Массовое начисление» внутри инструментов
+local COL_R_X, COL_R_W   = 330, 214   -- «Посещаемость» внутри инструментов
+local ROW_W              = 524
+local FULL_ROW_H         = 142
+local DONE_ROW_H         = 42
+local ROW_GAP            = 4
+local MAX_VISIBLE_ROWS   = 3
+local RIGHT_X            = 360         -- правая колонка строки: сумма и статус выбора
+local BID_W              = 304
+local BID_H, BID_STEP, BID_TOP = 18, 19, -52
 
 -- ======================
 -- Состояние
@@ -172,7 +180,7 @@ function auction:LootStartAutoLock()
 end
 
 local function GetEPGP()
-    return EPGP or EPGP_Auction or CEPGP or EPGPCore
+    return auction:GetEPGPTable()
 end
 
 local function Db()
@@ -758,15 +766,64 @@ local function SetBtn(btn, enabled)
     if enabled then btn:Enable() else btn:Disable() end
 end
 
+local function StyleLootBox(frame, bg, border)
+    auction:Shape(frame)
+    frame:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8x8",
+        edgeFile = "Interface\\Buttons\\WHITE8x8",
+        edgeSize = 1,
+    })
+    frame:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1)
+    local b = border or bg
+    frame:SetBackdropBorderColor(b[1], b[2], b[3], b[4] or 1)
+end
+
+local function PaintLootPrimary(btn)
+    local c = auction.theme.colors
+    if not btn:IsEnabled() then
+        btn:SetBackdropColor(c.buttonDisabled[1], c.buttonDisabled[2], c.buttonDisabled[3], c.buttonDisabled[4])
+        btn:SetBackdropBorderColor(c.border[1], c.border[2], c.border[3], c.border[4])
+        if btn._text then btn._text:SetTextColor(0.48, 0.48, 0.48) end
+        return
+    end
+    local r, g, b = c.accent[1], c.accent[2], c.accent[3]
+    if btn.hover then
+        r, g, b = math.min(1, r + 0.12), math.min(1, g + 0.12), math.min(1, b + 0.12)
+    end
+    btn:SetBackdropColor(r, g, b, 1)
+    btn:SetBackdropBorderColor(r, g, b, 1)
+    if btn._text then btn._text:SetTextColor(0.08, 0.06, 0.02) end
+end
+
+local function MakePrimaryButton(parent, w, h, text)
+    local b = MakeButton(parent, w, h, text)
+    b.hover = false
+    b._text = b.GetFontString and b:GetFontString() or nil
+    b:HookScript("OnEnter", function(btn) btn.hover = true; PaintLootPrimary(btn) end)
+    b:HookScript("OnLeave", function(btn) btn.hover = false; PaintLootPrimary(btn) end)
+    b:HookScript("OnEnable", PaintLootPrimary)
+    b:HookScript("OnDisable", PaintLootPrimary)
+    PaintLootPrimary(b)
+    return b
+end
+
+local function LootRowHeight(e)
+    return (e and e.status == "charged") and DONE_ROW_H or FULL_ROW_H
+end
+
 local function CreateRow(parent)
     local row = CreateFrame("Frame", nil, parent)
-    row:SetSize(ROW_W, ROW_H)
+    row:SetSize(ROW_W, FULL_ROW_H)
     auction:SkinPanel(row)
-    row:SetBackdropColor(0.13, 0.13, 0.13, 0.95)
+    local c = auction.theme.colors
+    row:SetBackdropColor(c.button[1], c.button[2], c.button[3], 0.68)
+    -- Не усиливаем边框: в круглой теме c.border — тонкая полупрозрачная
+    -- светлая линия (alpha ~0.12). Явная alpha 0.6 давала яркие «двойные» рамки.
+    row:SetBackdropBorderColor(c.border[1], c.border[2], c.border[3], c.border[4])
 
     local iconBtn = CreateFrame("Button", nil, row)
     iconBtn:SetSize(32, 32)
-    iconBtn:SetPoint("TOPLEFT", 8, -8)
+    iconBtn:SetPoint("TOPLEFT", 10, -8)
     iconBtn.tex = iconBtn:CreateTexture(nil, "ARTWORK")
     iconBtn.tex:SetAllPoints()
     iconBtn.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -783,27 +840,68 @@ local function CreateRow(parent)
 
     row.itemText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.itemText:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, 0)
-    row.itemText:SetPoint("RIGHT", -8, 0)
+    row.itemText:SetWidth(296)
     row.itemText:SetJustifyH("LEFT")
+    row.itemText:SetWordWrap(false)
+
+    -- Короткий статус-пилюля справа сверху: выбран / выдача / ждёт списания / готово.
+    local statusBg = CreateFrame("Frame", nil, row)
+    statusBg:SetSize(150, 18)
+    statusBg:SetPoint("TOPRIGHT", row, "TOPRIGHT", -10, -6)
+    StyleLootBox(statusBg, c.panel, c.border)
+    row.statusBg = statusBg
+    row.statusText = statusBg:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.statusText:SetPoint("CENTER")
+    row.statusText:SetWidth(140)
+    row.statusText:SetJustifyH("CENTER")
 
     row.infoText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.infoText:SetPoint("TOPLEFT", row.itemText, "BOTTOMLEFT", 0, -4)
-    row.infoText:SetPoint("RIGHT", -8, 0)
+    row.infoText:SetPoint("TOPLEFT", row, "TOPLEFT", 52, -25)
+    row.infoText:SetWidth(ROW_W - 64)
     row.infoText:SetJustifyH("LEFT")
+    row.infoText:SetWordWrap(false)
 
+    row.errorText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.errorText:SetPoint("TOPLEFT", row, "TOPLEFT", 52, -37)
+    row.errorText:SetWidth(ROW_W - 64)
+    row.errorText:SetJustifyH("LEFT")
+    row.errorText:SetTextColor(1, 0.42, 0.36)
+
+    -- Ставки: имя слева, ЕП игрока и сумма — справа. Отдельные колонки читаются
+    -- с первого взгляда; выбранная строка получает акцентную подложку и галочку.
     row.bidButtons = {}
     for k = 1, LOOT_TOP_BIDS_MAX do
         local btn = CreateFrame("Button", nil, row)
-        btn:SetSize(300, 20)
-        btn:SetPoint("TOPLEFT", 48, -46 - (k - 1) * 20)
+        btn:SetSize(BID_W, BID_H)
+        btn:SetPoint("TOPLEFT", row, "TOPLEFT", 48, BID_TOP - (k - 1) * BID_STEP)
+        auction:Shape(btn)
         btn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        btn:SetBackdropColor(0, 0, 0, 0.25)
+        btn:SetBackdropColor(0, 0, 0, 0.22)
         btn:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
-        btn:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.12)
-        btn.label = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        btn.label:SetPoint("LEFT", 6, 0)
-        btn.label:SetPoint("RIGHT", -4, 0)
-        btn.label:SetJustifyH("LEFT")
+        btn:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.08)
+
+        btn.name = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        btn.name:SetPoint("LEFT", btn, "LEFT", 6, 0)
+        btn.name:SetJustifyH("LEFT")
+        btn.name:SetWordWrap(false)
+        btn.ep = btn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        btn.ep:SetWidth(64)
+        btn.ep:SetJustifyH("RIGHT")
+        btn.ep:SetWordWrap(false)
+        btn.amount = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        btn.amount:SetPoint("RIGHT", btn, "RIGHT", -22, 0)
+        btn.amount:SetWidth(78)
+        btn.amount:SetJustifyH("RIGHT")
+        btn.amount:SetWordWrap(false)
+        btn.ep:SetPoint("RIGHT", btn.amount, "LEFT", -4, 0)
+        btn.name:SetPoint("RIGHT", btn.ep, "LEFT", -4, 0)
+        btn.mark = btn:CreateFontString(nil, "OVERLAY")
+        btn.mark:SetPoint("RIGHT", btn, "RIGHT", -5, 0)
+        btn.mark:SetWidth(14)
+        btn.mark:SetJustifyH("RIGHT")
+        auction:SetSymbolText(btn.mark, 12, "✓", "v")
+        btn.mark:Hide()
+
         btn:SetScript("OnClick", function(self)
             local e = row.entry
             if e and e.status == "open" and self.player then
@@ -814,14 +912,12 @@ local function CreateRow(parent)
         row.bidButtons[k] = btn
     end
 
-    row.moreText = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    row.moreText:SetPoint("TOPLEFT", 52, -46 - LOOT_TOP_BIDS_MAX * 20 + 2)
-
-    local amountLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    amountLabel:SetPoint("TOPLEFT", 358, -48)
-    amountLabel:SetText("Списать ЕП:")
-    row.amountBox = MakeEdit(row, 100, 22)
-    row.amountBox:SetPoint("TOPLEFT", 360, -62)
+    -- Правая колонка: сумма списания и ЕП выбранного игрока.
+    row.amountLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.amountLabel:SetPoint("TOPLEFT", row, "TOPLEFT", RIGHT_X, -43)
+    row.amountLabel:SetText("Списать ЕП:")
+    row.amountBox = MakeEdit(row, 92, 20)
+    row.amountBox:SetPoint("TOPLEFT", row, "TOPLEFT", RIGHT_X, -57)
     row.amountBox:SetScript("OnTextChanged", function(self, userInput)
         if userInput and row.entry then
             row.entry.amount = tonumber(self:GetText()) or 0
@@ -829,34 +925,66 @@ local function CreateRow(parent)
             SetBtn(row.chargeBtn, row.entry.status == "given" and row.entry.amount > 0)
         end
     end)
-
     row.epText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.epText:SetPoint("TOPLEFT", 360, -90)
-    row.epText:SetWidth(106)
+    row.epText:SetPoint("TOPLEFT", row, "TOPLEFT", RIGHT_X, -80)
+    row.epText:SetWidth(140)
     row.epText:SetJustifyH("LEFT")
+    row.epText:SetWordWrap(false)
 
-    row.giveBtn = MakeButton(row, 130, 22, "Выдать")
-    row.giveBtn:SetPoint("BOTTOMLEFT", 8, 8)
+    -- Основное действие — акцентное. «Себе» — второстепенное, без начисления ЕП.
+    row.giveBtn = MakePrimaryButton(row, 160, 24, "Выдать")
+    row.giveBtn:SetPoint("BOTTOMLEFT", 10, 8)
     row.giveBtn:SetScript("OnClick", function()
         local e = row.entry
         if e then auction:LootGive(e, e.selected) end
     end)
 
-    row.selfBtn = MakeButton(row, 130, 22, "Выдать себе")
+    row.selfBtn = MakeButton(row, 150, 22, "Себе (без ЕП)")
     row.selfBtn:SetPoint("LEFT", row.giveBtn, "RIGHT", 8, 0)
     row.selfBtn:SetScript("OnClick", function()
         local e = row.entry
         if e then auction:LootGive(e, UnitName("player"), true) end
     end)
 
-    row.chargeBtn = MakeButton(row, 178, 22, "Списать ЕП")
-    row.chargeBtn:SetPoint("LEFT", row.selfBtn, "RIGHT", 8, 0)
+    row.chargeBtn = MakePrimaryButton(row, 250, 24, "Списать ЕП")
+    row.chargeBtn:SetPoint("BOTTOMLEFT", 10, 8)
     row.chargeBtn:SetScript("OnClick", function()
         local e = row.entry
         if e then auction:LootConfirmCharge(e) end
     end)
 
     return row
+end
+
+local function CreateLootCloseButton(f, colors)
+    local close = CreateFrame("Button", "EPBossAuctionLootCloseButton", f)
+    close:SetSize(22, 22)
+    close:SetPoint("TOPRIGHT", -8, -8)
+    auction:SkinButton(close)
+    local function Bar(rotation)
+        local t = close:CreateTexture(nil, "OVERLAY")
+        t:SetSize(11, 2)
+        t:SetPoint("CENTER")
+        t:SetTexture("Interface\\Buttons\\WHITE8x8")
+        t:SetVertexColor(colors.accent[1], colors.accent[2], colors.accent[3], 1)
+        t:SetRotation(rotation)
+        return t
+    end
+    close.a, close.b = Bar(math.rad(45)), Bar(math.rad(-45))
+    close:SetScript("OnClick", function() auction:LootHideWindow() end)
+    close:HookScript("OnEnter", function()
+        GameTooltip:SetOwner(close, "ANCHOR_LEFT")
+        GameTooltip:AddLine("Закрыть окно добычи")
+        GameTooltip:AddLine("Выданные, но не списанные предметы останутся в окне до следующего открытия.", 0.6, 0.6, 0.6, true)
+        GameTooltip:Show()
+        close.a:SetVertexColor(1, 1, 1, 1); close.b:SetVertexColor(1, 1, 1, 1)
+    end)
+    close:HookScript("OnLeave", function()
+        GameTooltip:Hide()
+        close.a:SetVertexColor(colors.accent[1], colors.accent[2], colors.accent[3], 1)
+        close.b:SetVertexColor(colors.accent[1], colors.accent[2], colors.accent[3], 1)
+    end)
+    return close
 end
 
 function auction:CreateLootWindow()
@@ -885,31 +1013,54 @@ function auction:CreateLootWindow()
     end)
     self:SkinPanel(f)
     f:Hide()
-    -- В UISpecialFrames намеренно НЕ добавляем: Esc не должен закрывать окно
-    -- посреди выдачи/списания.
+    f.toolsOpen = false
 
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 16, -12)
+    title:SetPoint("TOPLEFT", 16, -10)
     title:SetText("EPBA: добыча")
     title:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
     f.title = title
 
-    f.testLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.testLabel:SetPoint("LEFT", title, "RIGHT", 10, 0)
-    f.testLabel:SetText("|cffff5555ТЕСТ — в игру и EPGP ничего не пишется|r")
+    f.summaryText = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    f.summaryText:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    f.summaryText:SetJustifyH("LEFT")
 
-    local close = MakeButton(f, 22, 22, "x")
-    close:SetPoint("TOPRIGHT", -8, -8)
-    close:SetScript("OnClick", function() auction:LootHideWindow() end)
+    CreateLootCloseButton(f, c)
 
-    -- Заголовок раздела: золотой текст и тонкая линия под ним (как в настройках).
+    f.toolsToggle = MakeButton(f, 140, 22, "Инструменты ЛМ")
+    f.toolsToggle:SetPoint("TOPRIGHT", -36, -9)
+    f.toolsToggle:SetScript("OnClick", function()
+        f.toolsOpen = not f.toolsOpen
+        auction:RefreshLootWindow()
+    end)
+    f.toolsToggle:HookScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Инструменты лут-мастера")
+        GameTooltip:AddLine("Массовое начисление ЕП рейду и снимок посещаемости. Раздел можно свернуть, чтобы выдача предметов занимала меньше места.", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    f.toolsToggle:HookScript("OnLeave", function() GameTooltip:Hide() end)
+
+    f.testLabel = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.testLabel:SetPoint("RIGHT", f.toolsToggle, "LEFT", -10, 0)
+    f.testLabel:SetJustifyH("RIGHT")
+    f.testLabel:SetText("|cffff5555ТЕСТ: ничего не пишется|r")
+
+    -- Сворачиваемый блок инструментов. По умолчанию свёрнут: при выдаче добычи
+    -- важнее список предметов и выбранные победители.
+    local tools = CreateFrame("Frame", nil, f)
+    tools:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -TOP_BAR_H)
+    tools:SetSize(WIN_W, TOOLS_H)
+    tools:Hide()
+    f.tools = tools
+
     local function Section(text, x, width)
-        local label = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        label:SetPoint("TOPLEFT", x, -44)
+        local label = tools:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        label:SetPoint("TOPLEFT", tools, "TOPLEFT", x, -4)
         label:SetText(text)
-        label:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
-        local line = f:CreateTexture(nil, "ARTWORK")
-        line:SetTexture(c.accent[1], c.accent[2], c.accent[3], 0.35)
+        label:SetTextColor(0.82, 0.82, 0.82)
+        local line = tools:CreateTexture(nil, "ARTWORK")
+        line:SetTexture(c.accent[1], c.accent[2], c.accent[3], 0.25)
         line:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -3)
         line:SetSize(width, 1)
     end
@@ -918,7 +1069,7 @@ function auction:CreateLootWindow()
     Section("Массовое начисление", COL_L_X, COL_L_W)
 
     local H = self.uiHelpers
-    local dd = H.MakeDropdown(f, "EPBALootBossDropdown", COL_L_W - 50, COL_L_X, -66, "— выберите босса —")
+    local dd = H.MakeDropdown(tools, "EPBALootBossDropdown", COL_L_W - 50, COL_L_X, -24, "— выберите босса —")
     UIDropDownMenu_Initialize(dd, function(selfDD, level)
         H.LockDropdownHeight(dd)
         for _, name in ipairs(BossChoices()) do
@@ -933,32 +1084,31 @@ function auction:CreateLootWindow()
     self:SkinDropdown(dd)
     f.bossDropdown = dd
 
-    local epLabel = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    epLabel:SetPoint("TOPLEFT", COL_L_X, -99)
+    local epLabel = tools:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    epLabel:SetPoint("TOPLEFT", COL_L_X, -51)
     epLabel:SetText("ЕП за босса:")
-    f.massBox = MakeEdit(f, 90, 22)
-    f.massBox:SetPoint("TOPLEFT", COL_L_X + 84, -94)
+    f.massBox = MakeEdit(tools, 90, 22)
+    f.massBox:SetPoint("TOPLEFT", COL_L_X + 84, -47)
     f.massBox:HookScript("OnTextChanged", function() auction:LootUpdateMassHint() end)
-    f.massHint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.massHint = tools:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     f.massHint:SetPoint("LEFT", f.massBox, "RIGHT", 8, 0)
     f.massHint:SetWidth(COL_L_W - 84 - 90 - 8)
     f.massHint:SetJustifyH("LEFT")
     f.massHint:SetTextColor(0.6, 0.6, 0.6)
 
-    -- Кнопки начисления: сумма из поля × коэффициент.
     f.massBtns = {}
     local btnW, btnGap = 92, 7
     for i = 1, 3 do
-        local btn = MakeButton(f, btnW, 24, "x1")
-        btn:SetPoint("TOPLEFT", COL_L_X + (i - 1) * (btnW + btnGap), -124)
+        local btn = MakeButton(tools, btnW, 24, "x1")
+        btn:SetPoint("TOPLEFT", COL_L_X + (i - 1) * (btnW + btnGap), -77)
         btn:SetScript("OnClick", function() auction:LootConfirmMass(auction:LootMassMultipliers()[i]) end)
-        btn:SetScript("OnEnter", function(b)
+        btn:HookScript("OnEnter", function(b)
             GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
             GameTooltip:AddLine("Начислить рейду сумму × "..tostring(auction:LootMassMultipliers()[i] or 1), 1, 1, 1)
             GameTooltip:AddLine("Сумма берётся из поля «ЕП за босса», причина — имя босса. Перед начислением будет подтверждение.", 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
-        btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        btn:HookScript("OnLeave", function() GameTooltip:Hide() end)
         f.massBtns[i] = btn
     end
     auction:LootApplyMassMultipliers(f)
@@ -966,29 +1116,27 @@ function auction:CreateLootWindow()
     -- ---- Правая колонка: «Посещаемость» ----
     Section("Посещаемость", COL_R_X, COL_R_W)
 
-    -- «Создать снимок»: записывает посещаемость на выбранном боссе (состав рейда
-    -- сейчас) в историю Attendance — то же, что «Записать килл» на вкладке Attendance.
-    f.snapBtn = MakeButton(f, COL_R_W, 24, "Создать снимок")
-    f.snapBtn:SetPoint("TOPLEFT", COL_R_X, -66)
+    f.snapBtn = MakeButton(tools, COL_R_W, 24, "Создать снимок")
+    f.snapBtn:SetPoint("TOPLEFT", COL_R_X, -24)
     f.snapBtn:SetScript("OnClick", function() auction:LootSnapshot() end)
-    f.snapBtn:SetScript("OnEnter", function(btn)
+    f.snapBtn:HookScript("OnEnter", function(btn)
         GameTooltip:SetOwner(btn, "ANCHOR_BOTTOM")
         GameTooltip:AddLine("Записать посещаемость на боссе", 1, 1, 1)
         GameTooltip:AddLine("Сохраняет текущий состав рейда как килл выбранного босса (вкладка Attendance).", 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    f.snapBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    f.snapBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
-    local snapHint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    snapHint:SetPoint("TOPLEFT", COL_R_X, -96)
+    local snapHint = tools:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    snapHint:SetPoint("TOPLEFT", COL_R_X, -53)
     snapHint:SetWidth(COL_R_W)
     snapHint:SetJustifyH("LEFT")
     snapHint:SetTextColor(0.6, 0.6, 0.6)
     snapHint:SetText("Записывает состав рейда как килл босса, выбранного слева.")
 
     local scroll = CreateFrame("ScrollFrame", "EPBossAuctionLootScroll", f, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 14, -HEADER_H)
-    scroll:SetPoint("BOTTOMRIGHT", -30, 12)
+    scroll:SetPoint("TOPLEFT", 14, -(TOP_BAR_H + SCROLL_TOP_GAP))
+    scroll:SetPoint("BOTTOMRIGHT", -10, 12)
     local scrollBar = _G["EPBossAuctionLootScrollScrollBar"]
     if scrollBar then self:SkinScrollBar(scrollBar) end
     local content = CreateFrame("Frame", nil, scroll)
@@ -996,7 +1144,6 @@ function auction:CreateLootWindow()
     scroll:SetScrollChild(content)
     f.scroll, f.content, f.rows = scroll, content, {}
 
-    -- Таймаут выдачи: слот не очистился — возвращаем строку в «не выдан».
     f:SetScript("OnUpdate", function(s, elapsed)
         s.acc = (s.acc or 0) + elapsed
         if s.acc < 0.25 then return end
@@ -1005,7 +1152,7 @@ function auction:CreateLootWindow()
         for _, e in ipairs(auction.lootEntries) do
             if e.status == "giving" and now - (e.giveTime or now) > (LS().giveTimeout or 4) then
                 e.status = "open"
-                e.err = "Выдача не подтверждена: у игрока нет места в сумке или он далеко"
+                e.err = "Выдача не подтверждена: нет места в сумке или игрок далеко"
                 changed = true
             end
         end
@@ -1020,72 +1167,107 @@ local function FillRow(row, e, ctx)
     row.entry = e
     local status = e.status
     local isOpen = status == "open"
+    local compact = status == "charged"
 
     row.iconBtn.tex:SetTexture(e.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
     row.itemText:SetText((e.link or e.name or ("Предмет #"..e.itemID))
         .. ((e.quantity and e.quantity > 1) and (" x"..e.quantity) or ""))
 
-    -- Строка состояния
+    local bids = e._bids or {}
+    local topN = math.max(1, math.min(LOOT_TOP_BIDS_MAX, tonumber(LS().topBids) or 3))
+    local showBids = isOpen and not e.reserved
+
+    -- Короткий статус-бейдж + пояснение под названием.
+    local badge, badgeText, bg, border
     local info
     if status == "giving" then
-        info = "|cffffff00Выдача: "..tostring(e.pendingWinner).."...|r"
+        badge, badgeText, bg, border = "Выдача…", {0.95, 0.82, 0.35}, {0.32, 0.27, 0.12, 1}, {0.95, 0.82, 0.35, 0.55}
+        info = "Выдаётся: "..tostring(e.pendingWinner)
     elseif status == "given" then
-        info = "|cff00ff00Выдан: "..tostring(e.winner).."|r  (ЕП ещё не списан)"
+        badge, badgeText, bg, border = "Ждёт списания", {0.95, 0.82, 0.35}, {0.30, 0.24, 0.10, 1}, {0.95, 0.82, 0.35, 0.55}
+        info = "|cffffd580Выдан: "..tostring(e.winner).."|r  •  ЕП ещё не списаны"
     elseif status == "charged" then
-        info = "|cff00ff00Выдан: "..tostring(e.winner).."; списано "..auction:FormatNumber(e.chargedAmount or 0)
+        badge, badgeText, bg, border = "Готово", {0.55, 0.95, 0.60}, {0.12, 0.23, 0.14, 1}, {0.55, 0.95, 0.60, 0.45}
+        info = "|cff8bea93Выдан: "..tostring(e.winner).."; списано "..auction:FormatNumber(e.chargedAmount or 0)
             .." ЕП с "..tostring(e.chargedMain).."|r"
     elseif e.reserved then
-        info = "|cffffd200Резерв — предмет продан, ставки закрыты|r"
+        badge, badgeText, bg, border = "Резерв", {0.90, 0.72, 0.30}, {0.24, 0.20, 0.10, 1}, {0.80, 0.62, 0.10, 0.55}
+        info = "|cffffd200Предмет продан, ставки закрыты|r"
+    elseif e.selected then
+        badge, badgeText, bg, border = "Выбран победитель", {0.90, 0.78, 0.35}, {0.24, 0.20, 0.10, 1}, {0.80, 0.62, 0.10, 0.55}
+        info = "|cff999999"..tostring(e.boss or "босс не определён").."|r"
     else
+        badge, badgeText, bg, border = "Ожидает выбора", {0.75, 0.75, 0.75}, {0.13, 0.13, 0.13, 1}, {1, 1, 1, 0.10}
         info = "|cff999999"..tostring(e.boss or "босс не определён").."|r"
     end
-    if e.err and isOpen then info = info.."  |cffff5555"..e.err.."|r" end
+    if isOpen and not e.reserved and #bids > topN then
+        info = info.."  •  ещё ставок: "..(#bids - topN)
+    end
+    if isOpen and e.err then
+        info = "|cffff6b66"..e.err.."|r"
+    end
+    row.statusText:SetText(badge)
+    row.statusText:SetTextColor(badgeText[1], badgeText[2], badgeText[3])
+    row.statusBg:SetBackdropColor(bg[1], bg[2], bg[3], bg[4])
+    row.statusBg:SetBackdropBorderColor(border[1], border[2], border[3], border[4])
     row.infoText:SetText(info)
+    row.errorText:SetText("")
+
+    -- Строка «завершено» — одна компактная полоса без лишних контролов.
+    if compact then
+        row.amountLabel:Hide()
+        row.amountBox:Hide()
+        row.epText:Hide()
+        row.giveBtn:Hide(); row.selfBtn:Hide(); row.chargeBtn:Hide()
+        for k = 1, LOOT_TOP_BIDS_MAX do row.bidButtons[k]:Hide(); row.bidButtons[k].player = nil end
+        row.infoText:SetPoint("TOPLEFT", row, "TOPLEFT", 52, -24)
+        return
+    end
+    row.amountLabel:Show()
+    row.amountBox:Show()
+    row.epText:Show()
+    row.infoText:SetPoint("TOPLEFT", row, "TOPLEFT", 52, -25)
 
     -- Ставки
     local shownWinner = isOpen and e.selected or (e.winner or e.pendingWinner)
-    local bids = e._bids or {}
-    local topN = math.max(1, math.min(LOOT_TOP_BIDS_MAX, tonumber(LS().topBids) or 3))
     for k = 1, LOOT_TOP_BIDS_MAX do
         local btn = row.bidButtons[k]
-        local b = (not e.reserved and k <= topN) and bids[k] or nil
+        local b = (showBids and k <= topN) and bids[k] or nil
         if b then
             btn.player = b.player
             btn:Show()
-            btn:EnableMouse(isOpen)
+            btn:EnableMouse(true)
             local ep = auction:GetPlayerEP(b.player, false)
-            local text = string.format("%d. %s|r — %s ЕП%s  |  ЕП: %s", k, auction:FormatColoredName(b.player),
-                auction:FormatNumber(tonumber(b.amount) or 0), b.isOffspec and " (офф)" or "", auction:FormatNumber(ep))
-            if isOpen and not ctx.test and not CanReceive(ctx.cands, e, b.player) then
-                text = text.."  |cffff5555(вне лута)|r"
+            local nameText = string.format("%d. %s%s", k, auction:FormatColoredName(b.player), b.isOffspec and "  |cff999999офф|r" or "")
+            if not ctx.test and not CanReceive(ctx.cands, e, b.player) then
+                nameText = nameText.."  |cffff5555вне лута|r"
             end
-            btn.label:SetText(text)
-            if ep < (tonumber(b.amount) or 0) then
-                btn.label:SetTextColor(1, 0.55, 0.55)
+            btn.name:SetText(nameText)
+            local amountText = auction:FormatNumber(tonumber(b.amount) or 0).." ЕП"
+            btn.amount:SetText(amountText)
+            btn.ep:SetText("ЕП "..auction:FormatNumber(ep))
+            local low = ep < (tonumber(b.amount) or 0)
+            if low then
+                btn.amount:SetTextColor(1, 0.55, 0.55)
+                btn.ep:SetTextColor(1, 0.55, 0.55)
             else
-                btn.label:SetTextColor(1, 1, 1)
+                btn.amount:SetTextColor(0.95, 0.93, 0.86)
+                btn.ep:SetTextColor(0.62, 0.62, 0.62)
             end
             if b.player == shownWinner then
-                btn:SetBackdropColor(ctx.accent[1], ctx.accent[2], ctx.accent[3], 0.35)
+                btn:SetBackdropColor(ctx.accent[1], ctx.accent[2], ctx.accent[3], 0.32)
+                btn.mark:Show()
             else
-                btn:SetBackdropColor(0, 0, 0, 0.25)
+                btn:SetBackdropColor(0, 0, 0, 0.22)
+                btn.mark:Hide()
             end
         else
             btn.player = nil
             btn:Hide()
         end
     end
-    if e.reserved then
-        row.moreText:SetText("")
-    elseif #bids == 0 then
-        row.moreText:SetText("Ставок нет")
-    elseif #bids > topN then
-        row.moreText:SetText(string.format("+ ещё ставок: %d", #bids - topN))
-    else
-        row.moreText:SetText("")
-    end
 
-    -- Сумма и ЕП игрока
+    -- Сумма списания и ЕП выбранного игрока
     local box = row.amountBox
     local editable = (status == "open" or status == "given")
     if not box:HasFocus() then
@@ -1098,27 +1280,36 @@ local function FillRow(row, e, ctx)
     local who = shownWinner
     if who then
         local main = auction.GetMainName and auction:GetMainName(who)
-        row.epText:SetText("ЕП: "..auction:FormatNumber(auction:GetPlayerEP(who, false))
-            ..(main and ("\n|cff999999мейн: "..main.."|r") or ""))
+        local mainText = ""
+        if main and main ~= who then mainText = "\n|cff999999мейн: "..main.."|r" end
+        row.epText:SetText("ЕП: "..auction:FormatNumber(auction:GetPlayerEP(who, false))..mainText)
     else
         row.epText:SetText("")
     end
 
-    -- Кнопки
+    -- Кнопки: до выдачи — «Выдать» и вторичное «Себе», после выдачи — только
+    -- акцентное «Списать N ЕП». Так шаги не смешиваются визуально.
     local canGive = isOpen and not e.reserved and e.selected and (ctx.test or CanReceive(ctx.cands, e, e.selected)) and true or false
     local canSelf = isOpen and (ctx.test or CanReceive(ctx.cands, e, ctx.me)) and true or false
-    row.giveBtn:SetText(status == "giving" and "Выдача..." or "Выдать")
-    SetBtn(row.giveBtn, canGive)
-    SetBtn(row.selfBtn, canSelf)
-    local amount = math.floor(tonumber(e.amount) or 0)
-    if status == "given" then
+
+    if isOpen then
+        row.giveBtn:Show(); row.selfBtn:Show(); row.chargeBtn:Hide()
+        row.giveBtn:SetText("Выдать")
+        SetBtn(row.giveBtn, canGive)
+        SetBtn(row.selfBtn, canSelf)
+        row.selfBtn:SetText("Себе (без ЕП)")
+    elseif status == "giving" then
+        row.giveBtn:Show(); row.selfBtn:Hide(); row.chargeBtn:Hide()
+        row.giveBtn:SetText("Выдача...")
+        SetBtn(row.giveBtn, false)
+    elseif status == "given" then
+        row.giveBtn:Hide(); row.selfBtn:Hide(); row.chargeBtn:Show()
+        local amount = math.floor(tonumber(e.amount) or 0)
         row.chargeBtn:SetText("Списать "..auction:FormatNumber(amount).." ЕП")
-    elseif status == "charged" then
-        row.chargeBtn:SetText("Списано")
+        SetBtn(row.chargeBtn, amount > 0)
     else
-        row.chargeBtn:SetText("Списать ЕП")
+        row.giveBtn:Hide(); row.selfBtn:Hide(); row.chargeBtn:Hide()
     end
-    SetBtn(row.chargeBtn, status == "given" and amount > 0)
 end
 
 function auction:RefreshLootWindow()
@@ -1127,6 +1318,7 @@ function auction:RefreshLootWindow()
     local me = UnitName("player")
     local test = self.lootTest
     local cands = test and {} or (self.lootCandidates or {})
+    local c = self.theme.colors
 
     -- Модель: ставки, резерв, выбранный победитель (без дублирования между копиями)
     local taken = {}
@@ -1158,41 +1350,62 @@ function auction:RefreshLootWindow()
         end
     end
 
-    -- Шапка
-    if test then f.testLabel:Show() else f.testLabel:Hide() end   -- SetShown в 3.3.5 нет
+    -- Верхняя строка: состояние и счётчик, инструменты сворачиваются.
+    if test then f.testLabel:Show() else f.testLabel:Hide() end
+    f.tools:SetShown(f.toolsOpen and true or false)
+    f.toolsToggle:SetText(f.toolsOpen and "Скрыть инструменты" or "Инструменты ЛМ")
+    local top = TOP_BAR_H + (f.toolsOpen and TOOLS_H or 0) + SCROLL_TOP_GAP
+
+    local openCount, givenCount, chargedCount, pendingCount = 0, 0, 0, 0
+    for _, e in ipairs(entries) do
+        if e.status == "open" or e.status == "giving" then openCount = openCount + 1
+        elseif e.status == "given" then givenCount = givenCount + 1; pendingCount = pendingCount + 1
+        elseif e.status == "charged" then givenCount = givenCount + 1; chargedCount = chargedCount + 1 end
+    end
+    local summary = string.format("Выдано %d из %d", givenCount, #entries)
+    if pendingCount > 0 then summary = summary.."  •  ждут списания: "..pendingCount end
+    if openCount > 0 then summary = summary.."  •  в работе: "..openCount end
+    f.summaryText:SetText(summary)
+
     UIDropDownMenu_SetText(f.bossDropdown, self.lootBoss or "— выберите босса —")
     if f.massFilledFor ~= self.lootBoss then
         f.massFilledFor = self.lootBoss
-        local v = self:GetBossEP(self.lootBoss)   -- подстановка из списка «ЕП за боссов»
+        local v = self:GetBossEP(self.lootBoss)
         f.massBox:SetText(v and tostring(v) or "")
     end
     self:LootUpdateMassHint()
     for _, btn in ipairs(f.massBtns) do SetBtn(btn, self.lootBoss ~= nil) end
     SetBtn(f.snapBtn, self.lootBoss ~= nil)
 
-    -- Строки (пул: создаются один раз, дальше переиспользуются)
-    local ctx = { test = test, cands = cands, me = me, accent = self.theme.colors.accent }
+    -- Строки: высота зависит от состояния, поэтому координаты считаем накопительно.
+    local ctx = { test = test, cands = cands, me = me, accent = c.accent }
+    local y, visibleHeight = 0, 0
     for i, e in ipairs(entries) do
         local row = f.rows[i]
         if not row then
             row = CreateRow(f.content)
             f.rows[i] = row
         end
+        local rowH = LootRowHeight(e)
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -(i - 1) * (ROW_H + ROW_GAP))
+        row:SetPoint("TOPLEFT", f.content, "TOPLEFT", 0, -y)
+        row:SetSize(ROW_W, rowH)
         FillRow(row, e, ctx)
         row:Show()
+        y = y + rowH + ROW_GAP
+        if i <= MAX_VISIBLE_ROWS then visibleHeight = visibleHeight + rowH + ROW_GAP end
     end
     for i = #entries + 1, #f.rows do
         f.rows[i].entry = nil
         f.rows[i]:Hide()
     end
 
-    local n = #entries
-    f.content:SetHeight(math.max(1, n * (ROW_H + ROW_GAP)))
-    f:SetHeight(HEADER_H + math.min(math.max(n, 1), MAX_VISIBLE_ROWS) * (ROW_H + ROW_GAP) + 14)
+    f.content:SetHeight(math.max(1, y - ROW_GAP))
+    f.scroll:ClearAllPoints()
+    f.scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -top)
+    f.scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 12)
+    f:SetHeight(top + math.max(visibleHeight, FULL_ROW_H + ROW_GAP) + 10)
 end
-
 -- Серая подпись справа от поля суммы: откуда взято число.
 function auction:LootUpdateMassHint()
     local f = self.lootFrame

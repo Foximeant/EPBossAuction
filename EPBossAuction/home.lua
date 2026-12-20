@@ -1,38 +1,71 @@
 local auction = EPBossAuction
 
 -- ============================================================
--- home.lua — вкладка «Главная» (сводка при входе в игру)
+-- home.lua — адаптивная вкладка «Главная» (сводка при входе в игру)
 -- ============================================================
--- Показывает персональную картину без захода в таблицу:
---   * слева — окно персонажа: 3D-модель (PlayerModel), имя цветом класса,
---     специализация;
---   * справа — карточки «Ваш ЕП», «Активные ставки», «Избранное»;
---   * все свои ставки по всем боссам: лидируете или вас перебили;
---   * клик по строке открывает этого босса и предмет на вкладке «Ставки».
+-- Слева — окно персонажа (3D-модель, имя цветом класса, специализация).
+-- Справа — сводка и всё то, что раньше занимало только узкую колонку:
+--   * на узком окне: три карточки «Ваш ЕП / Активные ставки / Избранное»
+--     и «Мои ставки»; вёрстка остаётся привычной;
+--   * на широком окне (rightW >= HOME_WIDE_RIGHT): пять карточек (добавляются
+--     «Лидируете» и «Перебиты»), колонка «Мои ставки» становится уже, а справа
+--     появляется сайдбар «Разделы» (плитки всех доступных вкладок) и
+--     «Статистика рейда» (итоги журнала выдач). Всё пересчитывается при
+--     изменении размера окна — пустого поля справа больше нет.
+--   * клик по строке «Моих ставок» открывает босса/предмет на вкладке «Ставки».
 -- Вкладка стоит первой и открывается при загрузке интерфейса; дальше в
 -- течение сессии окно запоминает последнюю выбранную вкладку (tabs.lua).
 -- ============================================================
 
-local HOME_CONTENT_W = 384
 local HOME_ROW_H = 36
-local HOME_CARD_W = 123
-local HOME_CARD_H = 68
-local HOME_RIGHT_X = 218
-local HOME_SCROLL_TOP = -141
-local HOME_SCROLL_BOTTOM = 42
+local HOME_STAT_H = 68
+local HOME_STAT_GAP = 8
+local HOME_STAT_MIN_W = 110
 local HOME_TITLE_Y = -9
 local HOME_CARDS_Y = -44
-local HOME_SECTION_Y = -119
-local HOME_LINE_Y = -136
 local HOME_CHAR_X = 14
 local HOME_CHAR_W = 190
 local HOME_CHAR_TOP = -42
 local HOME_CHAR_BOTTOM = 12
+local HOME_RIGHT_X = 218          -- charX + charW + 14: общий левый край правой части
+local HOME_RIGHT_PAD = 10         -- тот же правый резерв, что у старого списка ставок
+local HOME_SIDEBAR_GAP = 16
+local HOME_SIDEBAR_MIN_W = 280
+local HOME_SIDEBAR_MAX_W = 390
+local HOME_SIDEBAR_TOP_GAP = 12
+local HOME_SIDEBAR_PAD = 12
+local HOME_NAV_H = 30
+local HOME_NAV_GAP = 6
+local HOME_NAV_MIN_W = 96
+local HOME_WIDE_RIGHT = 760        -- правая часть шире этого -> включается сайдбар
+local HOME_SCROLL_BOTTOM = 42
 
 local LEADING_HEX = "|cff6bf58c"
 local OUTBID_HEX = "|cffff7857"
 local LEADING_COLOR = { 0.42, 0.96, 0.55 }
 local OUTBID_COLOR = { 1.0, 0.47, 0.34 }
+
+-- Короткие подписи для плиток-разделов (полные названия — в тултипе и в
+-- подсказках). «Посещения» короче «Посещаемости» и влезает в узкий сайдбар.
+local HOME_NAV_LABELS = {
+    bids = "Ставки",
+    favorites = "Избранное",
+    attendance = "Посещения",
+    reserve = "Резерв",
+    stats = "Статистика",
+    bis = "BiS-листы",
+    games = "Мини-игры",
+    settings = "Настройки",
+}
+
+-- Строки мини-сводки журнала выдач в сайдбаре. Считаем прямо здесь, без
+-- зависимости от модуля «Статистика»: журнал ведёт ядро (lootlog.lua).
+local HOME_LOG_ROWS = {
+    { key = "items",  label = "Выдано предметов", money = false },
+    { key = "spent",  label = "Потрачено ЕП", money = true },
+    { key = "awards", label = "Начислений рейду", money = false },
+    { key = "awarded", label = "Начислено рейду ЕП", money = true },
+}
 
 local function Backdrop(frame, bg, border)
     auction:Shape(frame)
@@ -46,59 +79,63 @@ local function Backdrop(frame, bg, border)
     frame:SetBackdropBorderColor(border[1], border[2], border[3], border[4] or 1)
 end
 
-local function MakeStatCard(panel, x, labelText)
+local function MakeStatCard(panel, labelText)
     local c = auction.theme.colors
     local card = CreateFrame("Frame", nil, panel)
-    card:SetSize(HOME_CARD_W, HOME_CARD_H)
-    card:SetPoint("TOPLEFT", panel, "TOPLEFT", x, HOME_CARDS_Y)
+    card:SetSize(HOME_STAT_MIN_W, HOME_STAT_H)
     Backdrop(card, c.button, c.border)
 
-    local label = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    label:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -6)
-    label:SetWidth(HOME_CARD_W - 16)
+    local label = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    label:SetPoint("TOP", card, "TOP", 0, -6)
+    label:SetWidth(HOME_STAT_MIN_W - 16)
+    label:SetJustifyH("CENTER")
     label:SetWordWrap(false)
-    label:SetTextColor(0.65, 0.65, 0.65)
     label:SetText(labelText)
 
     local value = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    value:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -21)
+    value:SetPoint("TOP", card, "TOP", 0, -20)
+    value:SetWidth(HOME_STAT_MIN_W - 16)
+    value:SetJustifyH("CENTER")
     value:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
     value:SetText("—")
 
     local sub = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    sub:SetPoint("TOPLEFT", card, "TOPLEFT", 8, -42)
-    sub:SetWidth(HOME_CARD_W - 16)
+    sub:SetPoint("TOP", card, "TOP", 0, -41)
+    sub:SetWidth(HOME_STAT_MIN_W - 16)
     sub:SetHeight(24)
-    sub:SetJustifyH("LEFT")
+    sub:SetJustifyH("CENTER")
     sub:SetWordWrap(false)
     sub:SetTextColor(0.7, 0.7, 0.7)
+    card.label, card.value, card.sub = label, value, sub
     return card, value, sub
 end
 
 local function PaintHomeRowBackground(row)
-    if (row.index or 0) % 2 == 0 then
-        row.bg:SetTexture(1, 1, 1, 0.035)
-    else
-        row.bg:SetTexture(0, 0, 0, 0)
-    end
+    local colors = auction:GetTableRowColors()
+    local c
+    if row.bidStatus == "leading" then c = colors.leading
+    elseif row.bidStatus == "outbid" then c = colors.outbid
+    elseif (row.index or 0) % 2 == 0 then c = colors.even
+    else c = colors.odd end
+    row:SetBackdropColor(c[1], c[2], c[3], c[4])
 end
 
 local function CreateHomeRow(self)
     local content = self.homeContent
     local c = self.theme.colors
     local row = CreateFrame("Button", nil, content)
-    row:SetSize(HOME_CONTENT_W, HOME_ROW_H)
+    row:SetSize(378, HOME_ROW_H)
 
-    row.bg = row:CreateTexture(nil, "BACKGROUND")
-    row.bg:SetAllPoints()
-    row.bg:SetTexture("Interface\\Buttons\\WHITE8x8")
+    auction:Shape(row)
+    row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+    row:SetBackdropColor(0, 0, 0, 0)
 
     row.itemText = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.itemText:SetPoint("TOPLEFT", row, "TOPLEFT", 6, -5)
     row.itemText:SetWidth(250)
     row.itemText:SetJustifyH("LEFT")
     row.itemText:SetWordWrap(false)
-    row.itemText:SetTextColor(1, 0.8, 0)
+    row.itemText:SetTextColor(0.95, 0.93, 0.86)
 
     row.bossText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.bossText:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 6, 5)
@@ -121,7 +158,11 @@ local function CreateHomeRow(self)
 
     row:SetScript("OnEnter", function(r)
         if not r.itemID then return end
-        r.bg:SetTexture(c.accent[1], c.accent[2], c.accent[3], 0.14)
+        local colors = auction:GetTableRowColors()
+        local tint = colors.hover
+        if r.bidStatus == "leading" then tint = colors.leadingHover
+        elseif r.bidStatus == "outbid" then tint = colors.outbidHover end
+        r:SetBackdropColor(tint[1], tint[2], tint[3], tint[4])
         GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink("item:" .. r.itemID)
         GameTooltip:AddLine("Нажмите, чтобы открыть предмет в таблице ставок", 0.5, 1, 0.5, true)
@@ -139,6 +180,214 @@ local function CreateHomeRow(self)
     return row
 end
 
+-- Доступные вкладки для плиток сайдбара: без самой «Главной», в порядке order.
+function auction:GetHomeNavDefs()
+    local list = {}
+    local hasAccess = self:HasOfficerAccess()
+    for key, def in pairs(self.tabDefs or {}) do
+        if key ~= "home" and (def.public or hasAccess) then
+            list[#list + 1] = { key = key, def = def }
+        end
+    end
+    table.sort(list, function(a, b)
+        local ao, bo = a.def.order or 50, b.def.order or 50
+        if ao ~= bo then return ao < bo end
+        return tostring(a.key) < tostring(b.key)
+    end)
+    return list
+end
+
+function auction:GetHomeNavTile(key, def)
+    self.homeNavTiles = self.homeNavTiles or {}
+    local tile = self.homeNavTiles[key]
+    if tile then return tile end
+    local c = self.theme.colors
+    tile = CreateFrame("Button", nil, self.homeSidebar)
+    self:SkinButton(tile)
+    tile.icon = tile:CreateTexture(nil, "ARTWORK")
+    tile.icon:SetSize(14, 14)
+    tile.icon:SetPoint("LEFT", tile, "LEFT", 8, 0)
+    tile.icon:SetTexture((def and def.icon) or "Interface\\Icons\\INV_Misc_QuestionMark")
+    if not tile.icon:GetTexture() then
+        tile.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+    end
+    tile.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+
+    tile.label = tile:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    tile.label:SetPoint("LEFT", tile.icon, "RIGHT", 5, 0)
+    tile.label:SetJustifyH("LEFT")
+    tile.label:SetWordWrap(false)
+    tile.label:SetTextColor(0.90, 0.88, 0.82)
+    tile.label:SetText(HOME_NAV_LABELS[key] or (def and def.label) or key)
+    tile.tabKey = key
+
+    tile:SetScript("OnClick", function() auction:ShowMainTab(key) end)
+    tile:HookScript("OnEnter", function(t)
+        GameTooltip:SetOwner(t, "ANCHOR_RIGHT")
+        GameTooltip:AddLine((def and def.label) or key, c.accent[1], c.accent[2], c.accent[3])
+        if def and def.desc then GameTooltip:AddLine(def.desc, 0.8, 0.8, 0.8, true) end
+        GameTooltip:Show()
+    end)
+    tile:HookScript("OnLeave", function() GameTooltip:Hide() end)
+
+    self.homeNavTiles[key] = tile
+    return tile
+end
+
+-- Создаёт недостающие плитки под текущий набор модулей/прав и прячет лишние.
+function auction:RefreshHomeNav()
+    if not self.homeSidebar then return {} end
+    local defs = self:GetHomeNavDefs()
+    local seen = {}
+    for _, item in ipairs(defs) do
+        seen[item.key] = true
+        local tile = self:GetHomeNavTile(item.key, item.def)
+        tile:Show()
+    end
+    for key, tile in pairs(self.homeNavTiles or {}) do
+        if not seen[key] then tile:Hide() end
+    end
+    self.homeNavDefs = defs
+    return defs
+end
+
+-- Метрики правой части. На узком окне — привычные три карточки в один ряд;
+-- на широком — пять карточек, а список ставок уступает ширину сайдбару.
+function auction:GetHomeLayout()
+    local panel = self.homePanel
+    local width = panel and panel:GetWidth() or 635
+    if not width or width < 400 then width = 635 end
+    local rightW = math.max(260, width - HOME_RIGHT_X - HOME_RIGHT_PAD)
+    local wide = rightW >= HOME_WIDE_RIGHT
+
+    local cols = 3
+    if wide then
+        cols = math.min(5, math.max(3, math.floor((rightW + HOME_STAT_GAP) / (HOME_STAT_MIN_W + HOME_STAT_GAP))))
+    end
+    local statW = math.floor((rightW - HOME_STAT_GAP * (cols - 1)) / cols)
+    local statRows = wide and math.ceil(5 / cols) or 1
+    local cardsBottom = HOME_CARDS_Y - statRows * HOME_STAT_H - math.max(0, statRows - 1) * HOME_STAT_GAP
+
+    local sidebarW, mainW = 0, rightW
+    if wide then
+        sidebarW = math.max(HOME_SIDEBAR_MIN_W, math.min(HOME_SIDEBAR_MAX_W, math.floor(rightW * 0.38)))
+        mainW = rightW - sidebarW - HOME_SIDEBAR_GAP
+    end
+    return {
+        width = width, rightW = rightW, wide = wide,
+        statCols = cols, statRows = statRows, statW = statW, cardsBottom = cardsBottom,
+        sidebarW = sidebarW, mainW = mainW,
+    }
+end
+
+function auction:LayoutHomeSidebar(m, c)
+    local sidebar = self.homeSidebar
+    if not sidebar then return end
+    if not m.wide then
+        sidebar:Hide()
+        return
+    end
+    local panel = self.homePanel
+    sidebar:ClearAllPoints()
+    sidebar:SetPoint("TOPLEFT", panel, "TOPLEFT", HOME_RIGHT_X + m.mainW + HOME_SIDEBAR_GAP, m.cardsBottom - HOME_SIDEBAR_TOP_GAP)
+    sidebar:SetWidth(m.sidebarW)
+    sidebar:Show()
+
+    local defs = self:RefreshHomeNav()
+    local pad = HOME_SIDEBAR_PAD
+    local navW = math.max(80, m.sidebarW - pad * 2)
+    self.homeSidebarTitle:ClearAllPoints()
+    self.homeSidebarTitle:SetPoint("TOPLEFT", sidebar, "TOPLEFT", pad, -10)
+
+    local cols = 1
+    if #defs > 0 then
+        cols = math.max(2, math.min(#defs, math.floor((navW + HOME_NAV_GAP) / (HOME_NAV_MIN_W + HOME_NAV_GAP))))
+    end
+    local rows = math.ceil(#defs / cols)
+    local tileW = math.floor((navW - HOME_NAV_GAP * (cols - 1)) / cols)
+    local navTop = 32
+    for i, item in ipairs(defs) do
+        local tile = self.homeNavTiles[item.key]
+        local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        tile:ClearAllPoints()
+        tile:SetSize(tileW, HOME_NAV_H)
+        tile:SetPoint("TOPLEFT", sidebar, "TOPLEFT", pad + col * (tileW + HOME_NAV_GAP), -(navTop + row * (HOME_NAV_H + HOME_NAV_GAP)))
+        tile.label:SetWidth(math.max(20, tileW - 28))
+    end
+
+    local afterNav = navTop + rows * HOME_NAV_H + math.max(0, rows - 1) * HOME_NAV_GAP
+    local lineY = afterNav + 10
+    self.homeSidebarLine:ClearAllPoints()
+    self.homeSidebarLine:SetPoint("TOPLEFT", sidebar, "TOPLEFT", pad, -lineY)
+    self.homeSidebarLine:SetSize(navW, 1)
+
+    local logTitleY = lineY + 10
+    self.homeLogHeading:ClearAllPoints()
+    self.homeLogHeading:SetPoint("TOPLEFT", sidebar, "TOPLEFT", pad, -logTitleY)
+    local rowsTop = logTitleY + 22
+    for i, row in ipairs(self.homeLogRows) do
+        local y = rowsTop + (i - 1) * 21
+        row.label:ClearAllPoints()
+        row.label:SetPoint("TOPLEFT", sidebar, "TOPLEFT", pad, -y)
+        row.label:SetWidth(math.max(80, navW - 68))
+        row.value:ClearAllPoints()
+        row.value:SetPoint("TOPRIGHT", sidebar, "TOPRIGHT", -pad, -y)
+    end
+    local bottom = rowsTop + #self.homeLogRows * 21 + 8
+    sidebar:SetSize(m.sidebarW, bottom)
+end
+
+-- Пересчитывает всю геометрию «Главной» под текущую ширину. Вызывается из
+-- OnSizeChanged, OnShow и RefreshHome; новых фреймов не создаёт (кроме
+-- ленивого создания плиток разделов при появлении новых вкладок).
+function auction:LayoutHome()
+    local panel = self.homePanel
+    if not panel then return end
+    local c = self.theme.colors
+    local m = self:GetHomeLayout()
+    local shownCards = m.wide and self.homeStatCardsWide or self.homeStatCardsBase
+
+    for _, card in ipairs(self.homeStatCardsWide or {}) do card:Hide() end
+    for i, card in ipairs(shownCards) do
+        local col, row = (i - 1) % m.statCols, math.floor((i - 1) / m.statCols)
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", panel, "TOPLEFT",
+            HOME_RIGHT_X + col * (m.statW + HOME_STAT_GAP),
+            HOME_CARDS_Y - row * (HOME_STAT_H + HOME_STAT_GAP))
+        card:SetSize(m.statW, HOME_STAT_H)
+        card.label:SetWidth(math.max(20, m.statW - 16))
+        card.value:SetWidth(math.max(20, m.statW - 16))
+        card.sub:SetWidth(math.max(20, m.statW - 16))
+        card:Show()
+    end
+
+    local sectionY = m.cardsBottom - 12
+    self.homeBidsTitle:ClearAllPoints()
+    self.homeBidsTitle:SetPoint("TOPLEFT", panel, "TOPLEFT", HOME_RIGHT_X, sectionY)
+    self.homeBidsHint:ClearAllPoints()
+    self.homeBidsHint:SetPoint("TOPRIGHT", panel, "TOPLEFT", HOME_RIGHT_X + m.mainW, sectionY - 2)
+    local lineY = sectionY - 15
+    self.homeBidsLine:ClearAllPoints()
+    self.homeBidsLine:SetPoint("TOPLEFT", panel, "TOPLEFT", HOME_RIGHT_X, lineY)
+    self.homeBidsLine:SetSize(m.mainW, 1)
+
+    local scrollTop = lineY - 4
+    self.homeScroll:ClearAllPoints()
+    self.homeScroll:SetPoint("TOPLEFT", panel, "TOPLEFT", HOME_RIGHT_X, scrollTop)
+    self.homeScroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMLEFT", HOME_RIGHT_X + m.mainW, HOME_SCROLL_BOTTOM)
+
+    local contentW = math.max(120, m.mainW - (self.SCROLLBAR_GUTTER or 12))
+    self.homeListW = contentW
+    self.homeContent:SetWidth(contentW)
+    self.homeEmpty:SetWidth(math.max(100, contentW - 36))
+    for _, row in ipairs(self.homeRows or {}) do
+        row:SetWidth(contentW)
+        row.itemText:SetWidth(math.max(120, contentW - 128))
+        row.bossText:SetWidth(math.max(100, contentW - 148))
+    end
+    self:LayoutHomeSidebar(m, c)
+end
+
 function auction:CreateHomePanel(frame)
     local c = self.theme.colors
     local panel = CreateFrame("Frame", "EPBossAuctionHomePanel", frame)
@@ -149,6 +398,10 @@ function auction:CreateHomePanel(frame)
     panel:Hide()
     self.homePanel = panel
     self.homeRows = {}
+    self.homeStatCardsBase = {}
+    self.homeStatCardsWide = {}
+    self.homeNavTiles = {}
+    self.homeLogRows = {}
 
     local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, HOME_TITLE_Y)
@@ -157,7 +410,7 @@ function auction:CreateHomePanel(frame)
 
     local status = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     status:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -12, -12)
-    status:SetWidth(330)
+    status:SetWidth(420)
     status:SetJustifyH("RIGHT")
     status:SetWordWrap(false)
     self.homeStatusText = status
@@ -196,51 +449,93 @@ function auction:CreateHomePanel(frame)
     charName:SetJustifyH("CENTER")
     self.homeCharNameText = charName
 
-    local _, epValue, epSub = MakeStatCard(panel, HOME_RIGHT_X, "Ваш ЕП")
+    -- Пять карточек: три базовые видны всегда, ещё две — только на широком окне.
+    local epCard, epValue, epSub = MakeStatCard(panel, "Ваш ЕП")
     self.homeEPValue, self.homeEPSub = epValue, epSub
-    local _, bidsValue, bidsSub = MakeStatCard(panel, HOME_RIGHT_X + HOME_CARD_W + 8, "Активные ставки")
+    local activeCard, bidsValue, bidsSub = MakeStatCard(panel, "Активные ставки")
     self.homeBidsValue, self.homeBidsSub = bidsValue, bidsSub
-    local _, watchedValue, watchedSub = MakeStatCard(panel, HOME_RIGHT_X + (HOME_CARD_W + 8) * 2, "Избранное")
+    local watchedCard, watchedValue, watchedSub = MakeStatCard(panel, "Избранное")
     self.homeWatchedValue, self.homeWatchedSub = watchedValue, watchedSub
+    local leadingCard, leadingValue, leadingSub = MakeStatCard(panel, "Лидируете")
+    self.homeLeadingValue, self.homeLeadingSub = leadingValue, leadingSub
+    local outbidCard, outbidValue, outbidSub = MakeStatCard(panel, "Перебиты")
+    self.homeOutbidValue, self.homeOutbidSub = outbidValue, outbidSub
+    leadingValue:SetTextColor(LEADING_COLOR[1], LEADING_COLOR[2], LEADING_COLOR[3])
+    outbidValue:SetTextColor(OUTBID_COLOR[1], OUTBID_COLOR[2], OUTBID_COLOR[3])
+    leadingSub:SetText("Ваши ставки на первом месте")
+    outbidSub:SetText("Ставки, которые нужно поднять")
+    self.homeStatCardsBase = { epCard, activeCard, watchedCard }
+    self.homeStatCardsWide = { epCard, activeCard, leadingCard, outbidCard, watchedCard }
 
     local sectionTitle = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    sectionTitle:SetPoint("TOPLEFT", panel, "TOPLEFT", HOME_RIGHT_X, HOME_SECTION_Y)
     sectionTitle:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
     sectionTitle:SetText("Мои ставки")
     self.homeBidsTitle = sectionTitle
 
     local hint = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    hint:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -14, HOME_SECTION_Y - 2)
+    hint:SetPoint("TOPRIGHT", panel, "TOPLEFT", HOME_RIGHT_X, HOME_CARDS_Y - 14)
     hint:SetTextColor(0.55, 0.55, 0.55)
     hint:SetText("Нажмите на строку, чтобы открыть предмет в таблице")
+    self.homeBidsHint = hint
 
     local line = panel:CreateTexture(nil, "ARTWORK")
     line:SetTexture(c.accent[1], c.accent[2], c.accent[3], 0.25)
-    line:SetPoint("TOPLEFT", panel, "TOPLEFT", HOME_RIGHT_X, HOME_LINE_Y)
-    line:SetSize(HOME_CONTENT_W, 1)
+    line:SetPoint("TOPLEFT", panel, "TOPLEFT", HOME_RIGHT_X, HOME_CARDS_Y - 24)
+    line:SetSize(378, 1)
+    self.homeBidsLine = line
 
     local scroll = CreateFrame("ScrollFrame", "EPBossAuctionHomeScroll", panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", HOME_RIGHT_X, HOME_SCROLL_TOP)
-    scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, HOME_SCROLL_BOTTOM)
+    scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", HOME_RIGHT_X, HOME_CARDS_Y - 28)
+    self.homeScroll = scroll
     local scrollBar = _G["EPBossAuctionHomeScrollScrollBar"]
-    if scrollBar then
-        scrollBar:ClearAllPoints()
-        scrollBar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
-        scrollBar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 0, 0)
-        self:SkinScrollBar(scrollBar)
-    end
+    if scrollBar then self:SkinScrollBar(scrollBar) end
     local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(HOME_CONTENT_W, 1)
+    content:SetSize(378, 1)
     scroll:SetScrollChild(content)
-    self.homeScroll, self.homeContent = scroll, content
+    self.homeContent = content
 
     local empty = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     empty:SetPoint("CENTER", scroll, "CENTER", 0, 0)
-    empty:SetWidth(HOME_CONTENT_W - 36)
+    empty:SetWidth(342)
     empty:SetJustifyH("CENTER")
     empty:SetTextColor(0.6, 0.6, 0.6)
     empty:SetText("У вас пока нет активных ставок.\nОткройте вкладку «Ставки», выберите босса и предмет — ваши ставки появятся здесь.")
     self.homeEmpty = empty
+
+    -- Сайдбар «Разделы + Статистика рейда» — только для широкого окна (LayoutHome
+    -- покажет его при rightW >= HOME_WIDE_RIGHT).
+    local sidebar = CreateFrame("Frame", nil, panel)
+    Backdrop(sidebar, c.button, c.border)
+    sidebar:Hide()
+    self.homeSidebar = sidebar
+
+    local sidebarTitle = sidebar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    sidebarTitle:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
+    sidebarTitle:SetText("Разделы")
+    self.homeSidebarTitle = sidebarTitle
+
+    local sidebarLine = sidebar:CreateTexture(nil, "ARTWORK")
+    sidebarLine:SetTexture(c.accent[1], c.accent[2], c.accent[3], 0.25)
+    sidebarLine:SetHeight(1)
+    self.homeSidebarLine = sidebarLine
+
+    local logHeading = sidebar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    logHeading:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
+    logHeading:SetText("Статистика рейда")
+    self.homeLogHeading = logHeading
+
+    for i, spec in ipairs(HOME_LOG_ROWS) do
+        local label = sidebar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        label:SetText(spec.label)
+        label:SetTextColor(0.7, 0.7, 0.7)
+        label:SetJustifyH("LEFT")
+        label:SetWordWrap(false)
+        local value = sidebar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        value:SetText("0")
+        value:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
+        value:SetJustifyH("RIGHT")
+        self.homeLogRows[i] = { label = label, value = value }
+    end
 
     local goButton = CreateFrame("Button", nil, panel)
     goButton:SetSize(160, 24)
@@ -255,12 +550,16 @@ function auction:CreateHomePanel(frame)
     version:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", HOME_RIGHT_X, 14)
     version:SetText("EPBossAuction " .. (self.version or ""))
 
+    -- HookScript: не стираем Shape.OnSizeChanged, который перестраивает скругление.
+    panel:HookScript("OnSizeChanged", function() auction:LayoutHome() end)
     panel:SetScript("OnShow", function()
         if auction.homeModel then
             auction.homeModel:SetUnit("player")
         end
+        auction:LayoutHome()
         auction:RefreshHome()
     end)
+    self:LayoutHome()
 end
 
 -- Все свои ставки по всем известным боссам. Сначала — перебитые (требуют
@@ -332,9 +631,27 @@ function auction:OpenHomeBid(bossName, itemID)
     if self.bidBox then self.bidBox:SetFocus() end
 end
 
+-- Короткая сводка по журналу выдач для сайдбара «Главной». Намеренно не
+-- зависит от модуля «Статистика»: журнал хранится в ядре и доступен всегда.
+function auction:GetHomeLootSummary()
+    local t = { items = 0, spent = 0, awards = 0, awarded = 0 }
+    local log = self.GetLootLog and self:GetLootLog() or {}
+    for _, r in ipairs(log) do
+        if r.kind == "mass" then
+            t.awards = t.awards + 1
+            t.awarded = t.awarded + (tonumber(r.amount) or 0)
+        elseif r.winner then
+            t.items = t.items + 1
+            if r.charged then t.spent = t.spent + (tonumber(r.chargedAmount) or 0) end
+        end
+    end
+    return t
+end
+
 function auction:RefreshHome()
     if not self.homePanel then return end
     local c = self.theme.colors
+    self:LayoutHome()
 
     local name = UnitName("player") or ""
     local _, class = UnitClass("player")
@@ -363,7 +680,7 @@ function auction:RefreshHome()
         statusParts[#statusParts + 1] = "Лутмастер: " .. self.lastLM
     end
     statusParts[#statusParts + 1] = self.bidsLocked and "Ставки закрыты" or "Ставки открыты"
-    self.homeStatusText:SetText(table.concat(statusParts, "  ·  "))
+    self.homeStatusText:SetText(table.concat(statusParts, "  •  "))
     if self.bidsLocked then
         self.homeStatusText:SetTextColor(1, 0.38, 0.32)
     elseif isLM then
@@ -393,9 +710,23 @@ function auction:RefreshHome()
         self.homeBidsSub:SetText(LEADING_HEX .. "Лидируете: " .. leading .. "|r\n" .. OUTBID_HEX .. "Перебиты: " .. outbid .. "|r")
         self.homeBidsSub:SetTextColor(0.7, 0.7, 0.7)
     end
+    self.homeLeadingValue:SetText(tostring(leading))
+    self.homeOutbidValue:SetText(tostring(outbid))
+    self.homeLeadingSub:SetText(leading > 0 and "Ваши ставки на первом месте" or "Пока нет лидирующих ставок")
+    self.homeOutbidSub:SetText(outbid > 0 and "Ставки, которые нужно поднять" or "Перебитых ставок нет")
+    self.homeBidsTitle:SetText(total > 0 and ("Мои ставки (" .. total .. ")") or "Мои ставки")
 
     self.homeWatchedValue:SetText(tostring(self:GetWatchedCount()))
     self.homeWatchedSub:SetText(self:IsWatchlistOnly() and "★-фильтр включён" or "Отмечено звёздочкой")
+
+    local summary = self:GetHomeLootSummary()
+    for i, spec in ipairs(HOME_LOG_ROWS) do
+        local row = self.homeLogRows[i]
+        if row then
+            local value = tonumber(summary[spec.key]) or 0
+            row.value:SetText(spec.money and self:FormatNumber(value) or tostring(value))
+        end
+    end
 
     for i, entry in ipairs(entries) do
         local row = self.homeRows[i]
@@ -406,6 +737,7 @@ function auction:RefreshHome()
         row.index = i
         row.boss = entry.boss
         row.itemID = entry.itemID
+        row.bidStatus = entry.leading and "leading" or "outbid"
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", self.homeContent, "TOPLEFT", 0, -(i - 1) * HOME_ROW_H)
         row.itemText:SetText(self:GetCachedItemName(entry.itemID, entry.boss))

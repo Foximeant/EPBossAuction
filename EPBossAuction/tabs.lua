@@ -50,6 +50,12 @@ function auction:RegisterTab(def)
         if def.create then def.create(self.tabsParent) end
         self:UpdateMainTabs()
     end
+    -- «Главная» строит плитки разделов по tabDefs: модуль мог зарегистрировать
+    -- вкладку уже после создания окна — обновляем сайдбар и его раскладку.
+    if self.homePanel and self.RefreshHomeNav and self.LayoutHome then
+        self:RefreshHomeNav()
+        self:LayoutHome()
+    end
 end
 
 -- Одна кнопка-вкладка.
@@ -130,6 +136,17 @@ end
 -- модуль «Главная» почему-то не загружен — «Ставки».
 function auction:GetDefaultTab()
     return self.tabDefs and self.tabDefs.home and "home" or "bids"
+end
+
+-- Открыть главное окно сразу на «Ставках». Вызывается по клику на логотип:
+-- из шапки главного окна на любой вкладке и из логотипов вторичных окон
+-- (справка, настройки, «Что нового», контакты). sourceFrame прячется, чтобы
+-- не перекрывать главное окно.
+function auction:OpenBidsWindow(sourceFrame)
+    if sourceFrame and sourceFrame ~= self.frame then sourceFrame:Hide() end
+    if not self.frame then return end
+    if not self.frame:IsShown() then self.frame:Show() end
+    self:ShowMainTab("bids")
 end
 
 -- Строит вкладки и панели всех зарегистрированных вкладок. Вызывается один раз из CreateUI

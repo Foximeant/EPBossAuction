@@ -18,7 +18,12 @@ local auction = EPBossAuction
 
 local ROW_HEIGHT = 18
 local HEADER_HEIGHT = 32
-local HEADER_Y = -62
+local TITLE_Y = -7
+local CARDS_Y = -40
+local STATS_CARD_H = 46
+local TABS_Y = -92
+local FILTER_Y = -122
+local HEADER_Y = -154
 local CONTENT_WIDTH = 590
 local MAX_COLS = 6
 
@@ -52,10 +57,64 @@ local LAYOUT = {
 local VIEW_ORDER = { "players", "items", "bosses" }
 local VIEW_LABELS = { players = "Игроки", items = "Выдачи", bosses = "Боссы" }
 
+-- Та же таблица, растянутая под ширину панели: x и w колонок масштабируются
+-- от исходных 590 px, поэтому на широком окне не остаётся пустой правой части.
+local function StatsLayoutForWidth(view, width)
+    local base = LAYOUT[view]
+    if not base then return base end
+    if width <= CONTENT_WIDTH then return base end
+    local f = width / CONTENT_WIDTH
+    local out = {}
+    for i, spec in ipairs(base) do
+        out[i] = {
+            title = spec.title,
+            x = math.floor(spec.x * f + 0.5),
+            w = math.floor(spec.w * f + 0.5),
+            align = spec.align,
+        }
+    end
+    return out
+end
+
 local GRAY = "|cff888888"
 local GOLD = "|cffffd200"
 
 local function Num(n) return auction:FormatNumber(n or 0) end
+
+function auction:UpdateStatsViewTabs()
+    local tabs = self.statsViewTabs
+    if not tabs then return end
+    local c = self.theme.colors
+    for key, btn in pairs(tabs) do
+        if key == self.statsView then
+            btn:SetBackdropColor(c.panel[1], c.panel[2], c.panel[3], 1)
+            btn:SetBackdropBorderColor(c.accent[1], c.accent[2], c.accent[3], 1)
+            btn.label:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
+        elseif btn.hover then
+            btn:SetBackdropColor(c.buttonHover[1], c.buttonHover[2], c.buttonHover[3], c.buttonHover[4])
+            btn:SetBackdropBorderColor(c.accent[1], c.accent[2], c.accent[3], 0.8)
+            btn.label:SetTextColor(1, 1, 1)
+        else
+            btn:SetBackdropColor(c.button[1], c.button[2], c.button[3], c.button[4])
+            btn:SetBackdropBorderColor(c.border[1], c.border[2], c.border[3], c.border[4])
+            btn.label:SetTextColor(0.80, 0.80, 0.80)
+        end
+    end
+end
+
+local function LayoutStatsCards(self, width)
+    local cards = self.statsStatCards
+    if not cards then return end
+    local gap = 8
+    local cardW = math.floor((width - gap * (#cards - 1)) / #cards)
+    for i, card in ipairs(cards) do
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", self.statsPanel, "TOPLEFT", 6 + (i - 1) * (cardW + gap), CARDS_Y)
+        card:SetSize(cardW, STATS_CARD_H)
+        card.label:SetWidth(math.max(20, cardW - 16))
+        if card.value then card.value:SetWidth(math.max(20, cardW - 16)) end
+    end
+end
 
 -- ======================
 -- Панель
@@ -63,38 +122,98 @@ local function Num(n) return auction:FormatNumber(n or 0) end
 
 function auction:CreateStatsPanel(frame)
     local H = self.uiHelpers
+    local c = self.theme.colors
     local panel = CreateFrame("Frame", "EPBossAuctionStatsPanel", frame)
     panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -45)
     panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, 16)
-    auction:Shape(panel)
-    panel:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = 1,
-    })
-    panel:SetBackdropColor(unpack(auction.theme.colors.surface))
-    panel:SetBackdropBorderColor(unpack(auction.theme.colors.surfaceBorder))
     self:SkinPanel(panel)
     panel:Hide()
     self.statsPanel = panel
+    self.statsViewTabs = {}
+    self.statsStatCards = {}
 
-    -- ---- Ряд 1 ----
-    self.statsPeriodBtn = H.MakeButton(self, panel, "Период", 150, 6, -6, function()
-        auction.statsPeriodIndex = (auction.statsPeriodIndex % #auction.STATS_PERIODS) + 1
-        auction:RefreshStats()
-    end)
+    local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", panel, "TOPLEFT", 14, TITLE_Y)
+    title:SetText("Статистика")
+    title:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
+    local subtitle = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
+    subtitle:SetText("Выдачи и траты ЕП по журналу")
 
-    self.statsViewBtn = H.MakeButton(self, panel, "Вид", 120, 162, -6, function()
-        local index = 1
-        for i, key in ipairs(VIEW_ORDER) do
-            if key == auction.statsView then index = i end
+    -- Вкладки видов: обычные кликабельные сегменты, как в «Посещаемости».
+    for i, key in ipairs(VIEW_ORDER) do
+        local btn = CreateFrame("Button", nil, panel)
+        btn:SetSize(86, 24)
+        btn:SetPoint("TOPLEFT", panel, "TOPLEFT", 14 + (i - 1) * 90, TABS_Y)
+        btn.label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        btn.label:SetPoint("CENTER")
+        btn.label:SetText(VIEW_LABELS[key])
+        self:SkinButton(btn)
+        btn.hover = false
+        btn:SetScript("OnClick", function()
+            auction.statsView = key
+            auction:RefreshStats()
+        end)
+        btn:HookScript("OnEnter", function(b) b.hover = true; auction:UpdateStatsViewTabs() end)
+        btn:HookScript("OnLeave", function(b) b.hover = false; auction:UpdateStatsViewTabs() end)
+        self.statsViewTabs[key] = btn
+    end
+
+    -- Период — выпадающий список вместо кнопки-циклера.
+    local periodDropdown = H.MakeDropdown(panel, "EPBossAuctionStatsPeriodDropdown", 100, 0, TABS_Y, "Период")
+    UIDropDownMenu_Initialize(periodDropdown, function()
+        H.LockDropdownHeight(periodDropdown)
+        for i, p in ipairs(auction.STATS_PERIODS) do
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = p.label
+            info.checked = (auction.statsPeriodIndex == i)
+            info.func = function()
+                auction.statsPeriodIndex = i
+                auction:RefreshStats()
+            end
+            UIDropDownMenu_AddButton(info)
         end
-        auction.statsView = VIEW_ORDER[(index % #VIEW_ORDER) + 1]
-        auction:RefreshStats()
     end)
+    H.LockDropdownHeight(periodDropdown)
+    self:SkinDropdown(periodDropdown)
+    periodDropdown:ClearAllPoints()
+    periodDropdown:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, TABS_Y + 3)
+    self.statsPeriodDropdown = periodDropdown
 
-    -- Фильтр по боссу: список строится при каждом открытии (боссы с записями за период).
-    local bossDropdown = H.MakeDropdown(panel, "EPBossAuctionStatsBossDropdown", 130, 288, -5, "Все боссы")
+    -- Четыре карточки-сводки вместо одной серой строки мелким шрифтом.
+    local cardDefs = { "Выдано предметов", "Списано ЕП", "Начислено рейду", "Получателей" }
+    for i, labelText in ipairs(cardDefs) do
+        local card = CreateFrame("Frame", nil, panel)
+        self:Shape(card)
+        card:SetBackdrop({
+            bgFile = "Interface\\Buttons\\WHITE8x8",
+            edgeFile = "Interface\\Buttons\\WHITE8x8",
+            edgeSize = 1,
+            insets = { left = 1, right = 1, top = 1, bottom = 1 },
+        })
+        card:SetBackdropColor(c.button[1], c.button[2], c.button[3], c.button[4])
+        card:SetBackdropBorderColor(c.border[1], c.border[2], c.border[3], c.border[4])
+        card.label = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        card.label:SetPoint("TOP", card, "TOP", 0, -5)
+        card.label:SetJustifyH("CENTER")
+        card.label:SetWidth(100)
+        card.label:SetText(labelText)
+        card.value = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        card.value:SetPoint("TOP", card, "TOP", 0, -20)
+        card.value:SetJustifyH("CENTER")
+        card.value:SetWidth(100)
+        card.value:SetText("—")
+        card.value:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
+        self.statsStatCards[i] = card
+    end
+    self.statsStatItems = self.statsStatCards[1].value
+    self.statsStatSpent = self.statsStatCards[2].value
+    self.statsStatAwarded = self.statsStatCards[3].value
+    self.statsStatWinners = self.statsStatCards[4].value
+    LayoutStatsCards(self, CONTENT_WIDTH)
+
+    -- ---- Ряд фильтров: босс | сброс фильтра | По мейнам | Отчёт | Очистить ----
+    local bossDropdown = H.MakeDropdown(panel, "EPBossAuctionStatsBossDropdown", 130, 6, FILTER_Y, "Все боссы")
     UIDropDownMenu_Initialize(bossDropdown, function()
         H.LockDropdownHeight(bossDropdown)
         local period = auction.STATS_PERIODS[auction.statsPeriodIndex]
@@ -122,16 +241,23 @@ function auction:CreateStatsPanel(frame)
     self:SkinDropdown(bossDropdown)
     self.statsBossDropdown = bossDropdown
 
-    -- ---- Ряд 2 ----
-    self.statsReportBtn = H.MakeButton(self, panel, "Отчёт", 80, 6, -34, function()
-        auction:ShowStatsReportWindow()
+    self.statsResetFilterBtn = H.MakeButton(self, panel, "×", 24, 0, FILTER_Y, function()
+        auction.statsBossFilter = nil
+        auction:RefreshStats()
     end)
-    self.statsClearBtn = H.MakeButton(self, panel, "Очистить", 90, 92, -34, function()
-        auction:ConfirmClearLootLog()
+    self.statsResetFilterBtn:ClearAllPoints()
+    self.statsResetFilterBtn:SetPoint("LEFT", bossDropdown, "RIGHT", 4, 0)
+    self.statsResetFilterBtn:HookScript("OnEnter", function(b)
+        GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Сбросить фильтр по боссу")
+        GameTooltip:AddLine("Показать все боссы за выбранный период", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
     end)
+    self.statsResetFilterBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    self.statsResetFilterBtn:Hide()
 
     local check = CreateFrame("CheckButton", "EPBossAuctionStatsByMainCheck", panel, "UICheckButtonTemplate")
-    check:SetPoint("TOPLEFT", panel, "TOPLEFT", 190, -32)
+    check:SetPoint("TOPLEFT", panel, "TOPLEFT", 222, FILTER_Y + 1)
     check.text = _G["EPBossAuctionStatsByMainCheckText"]
     check.text:SetText(" По мейнам")
     self:SkinCheckbox(check)
@@ -146,11 +272,17 @@ function auction:CreateStatsPanel(frame)
     H.SetCheckboxChecked(check, self:IsStatsByMain())
     self.statsByMainCheck = check
 
-    local info = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    info:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, -39)
-    info:SetJustifyH("RIGHT")
-    info:SetTextColor(0.7, 0.7, 0.7)
-    self.statsInfo = info
+    self.statsReportBtn = H.MakeButton(self, panel, "Отчёт", 76, 0, FILTER_Y, function()
+        auction:ShowStatsReportWindow()
+    end)
+    self.statsReportBtn:ClearAllPoints()
+    self.statsReportBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -176, FILTER_Y)
+
+    self.statsClearBtn = H.MakeButton(self, panel, "Очистить", 88, 0, FILTER_Y, function()
+        auction:ConfirmClearLootLog()
+    end)
+    self.statsClearBtn:ClearAllPoints()
+    self.statsClearBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, FILTER_Y)
 
     -- ---- Таблица ----
     local header = CreateFrame("Frame", nil, panel)
@@ -164,19 +296,14 @@ function auction:CreateStatsPanel(frame)
 
     local scroll = CreateFrame("ScrollFrame", "EPBossAuctionStatsScroll", panel, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -2)
-    scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -26, 26)
+    scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 26)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(CONTENT_WIDTH, 1)
     scroll:SetScrollChild(content)
     self.statsContent = content
     self.statsRows = {}
     local scrollBar = _G["EPBossAuctionStatsScrollScrollBar"]
-    if scrollBar then
-        scrollBar:ClearAllPoints()
-        scrollBar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 22, -17)
-        scrollBar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 22, 17)
-        self:SkinScrollBar(scrollBar)
-    end
+    if scrollBar then self:SkinScrollBar(scrollBar) end
 
     local empty = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     empty:SetPoint("CENTER", panel, "CENTER", 0, 10)
@@ -190,6 +317,9 @@ function auction:CreateStatsPanel(frame)
     legend:SetTextColor(0.6, 0.6, 0.6)
     legend:SetText("Журнал ведёт клиент ЛМ (выдачи через окно добычи EPBA). «*» — есть выдачи без списания ЕП. Наведите на строку — подробности.")
     self.statsLegend = legend
+    panel:HookScript("OnSizeChanged", function()
+        if auction.RelayoutStatsTable then auction:RelayoutStatsTable() end
+    end)
 end
 
 -- ======================
@@ -207,11 +337,10 @@ function auction:GetStatsRow(index)
     row:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -(index - 1) * ROW_HEIGHT)
     row:EnableMouse(true)
 
-    row.baseAlpha = (index % 2 == 0) and 0.05 or 0
-    row.bg = row:CreateTexture(nil, "BACKGROUND")
-    row.bg:SetAllPoints(row)
-    row.bg:SetTexture("Interface\\Buttons\\WHITE8x8")
-    row.bg:SetVertexColor(1, 1, 1, row.baseAlpha)
+    row.baseAlpha = (index % 2 == 0) and 0.02 or 0
+    auction:Shape(row)
+    row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+    row:SetBackdropColor(1, 1, 1, row.baseAlpha)
 
     row.cells = {}
     for i = 1, MAX_COLS do
@@ -221,11 +350,11 @@ function auction:GetStatsRow(index)
     end
 
     row:SetScript("OnEnter", function()
-        row.bg:SetVertexColor(1, 1, 1, 0.12)
+        row:SetBackdropColor(1, 1, 1, 0.07)
         if row.tip then row.tip(row) end
     end)
     row:SetScript("OnLeave", function()
-        row.bg:SetVertexColor(1, 1, 1, row.baseAlpha)
+        row:SetBackdropColor(1, 1, 1, row.baseAlpha)
         GameTooltip:Hide()
     end)
 
@@ -292,7 +421,7 @@ function auction:ShowStatsItemTooltip(owner, e)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     if e.itemID and GameTooltip.SetHyperlink then GameTooltip:SetHyperlink("item:"..e.itemID) end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(date("%d.%m.%Y %H:%M", e.t)..(e.boss and ("  ·  "..e.boss) or ""), 0.7, 0.7, 0.7)
+    GameTooltip:AddLine(date("%d.%m.%Y %H:%M", e.t)..(e.boss and ("  •  "..e.boss) or ""), 0.7, 0.7, 0.7)
     GameTooltip:AddLine("Получил: "..self:FormatColoredName(e.winner)..(e.main and (" |cff999999(мейн: "..e.main..")|r") or ""), 1, 1, 1)
     local bid = e.bid > 0 and (Num(e.bid).." ЕП"..(e.offspec and " (офф-спек)" or "")) or "без ставки"
     GameTooltip:AddLine("Ставка: "..bid..(e.bids > 0 and (", всего ставок: "..e.bids) or ""), 0.9, 0.9, 0.9)
@@ -307,7 +436,7 @@ end
 
 function auction:ShowStatsBossTooltip(owner, e)
     Tooltip(owner, e.boss)
-    GameTooltip:AddLine("Выдач: "..e.drops.."  ·  получателей: "..e.uniquePlayers, 0.9, 0.9, 0.9)
+    GameTooltip:AddLine("Выдач: "..e.drops.."  •  получателей: "..e.uniquePlayers, 0.9, 0.9, 0.9)
     GameTooltip:AddLine("ЕП списано: "..Num(e.spent), 0.9, 0.9, 0.9)
     if e.uncharged > 0 then GameTooltip:AddLine("Выдач без списания ЕП: "..e.uncharged, 1, 0.82, 0) end
     GameTooltip:AddLine("Начислено рейду: "..Num(e.awarded)..(e.awards > 0 and (" ("..e.awards.." раз)") or ""), 0.9, 0.9, 0.9)
@@ -320,6 +449,41 @@ end
 -- ======================
 
 -- Перерисовывает вкладку (ничего не делает, если она не открыта).
+-- Лёгкая перекладка уже нарисованных колонок/строк «Статистики» во время drag:
+-- масштабируем x/w заголовка и ячеек, ширину контента; данные не пересчитываем.
+function auction:RelayoutStatsTable()
+    local panel = self.statsPanel
+    if not panel or not panel:IsShown() or not self.statsHeader then return end
+    local view = self.statsView
+    local width = math.max(CONTENT_WIDTH, (panel:GetWidth() or 618) - 28)
+    local layout = StatsLayoutForWidth(view, width)
+    if not layout then return end
+    self.statsTableWidth = width
+    LayoutStatsCards(self, width)
+    self.statsHeader:SetSize(width, HEADER_HEIGHT)
+    self.statsContent:SetWidth(width)
+    for i, label in ipairs(self.statsHeader.labels) do
+        local spec = layout[i]
+        if spec then
+            label:ClearAllPoints()
+            label:SetPoint("BOTTOMLEFT", self.statsHeader, "BOTTOMLEFT", spec.x, 4)
+            label:SetWidth(spec.w)
+            label:SetJustifyH(spec.align or "CENTER")
+        end
+    end
+    for _, row in ipairs(self.statsRows or {}) do
+        for i, spec in ipairs(layout) do
+            local fs = row.cells[i]
+            if fs then
+                fs:ClearAllPoints()
+                fs:SetPoint("LEFT", row, "LEFT", spec.x, 0)
+                fs:SetWidth(spec.w)
+                fs:SetJustifyH(spec.align or "CENTER")
+            end
+        end
+    end
+end
+
 function auction:RefreshStats()
     local panel = self.statsPanel
     if not panel or not panel:IsShown() then return end
@@ -331,8 +495,8 @@ function auction:RefreshStats()
     local byMain = self:IsStatsByMain()
     local now = time()
 
-    self.statsPeriodBtn:SetText("Период: "..period.label)
-    self.statsViewBtn:SetText("Вид: "..VIEW_LABELS[view])
+    UIDropDownMenu_SetText(self.statsPeriodDropdown, period.label)
+    self:UpdateStatsViewTabs()
     H.SetCheckboxChecked(self.statsByMainCheck, byMain)
     if #log > 0 then self.statsClearBtn:Enable() else self.statsClearBtn:Disable() end
 
@@ -347,9 +511,18 @@ function auction:RefreshStats()
     UIDropDownMenu_SetText(self.statsBossDropdown, self.statsBossFilter or "Все боссы")
     if view == "bosses" then self.statsBossDropdown:Hide() else self.statsBossDropdown:Show() end
     local filter = (view ~= "bosses") and self.statsBossFilter or nil
+    if self.statsResetFilterBtn then
+        if filter then self.statsResetFilterBtn:Show() else self.statsResetFilterBtn:Hide() end
+    end
+
+    local tableW = math.max(CONTENT_WIDTH, (panel:GetWidth() or 618) - 28)
+    self.statsTableWidth = tableW
+    self.statsHeader:SetSize(tableW, HEADER_HEIGHT)
+    self.statsContent:SetWidth(tableW)
+    LayoutStatsCards(self, tableW)
 
     -- Шапка
-    local layout = LAYOUT[view]
+    local layout = StatsLayoutForWidth(view, tableW)
     for i, label in ipairs(self.statsHeader.labels) do
         local spec = layout[i]
         if spec then
@@ -425,7 +598,10 @@ function auction:RefreshStats()
 
     -- Итоги и пустое состояние
     local t = self:BuildStatsTotals(log, now, period.days, filter)
-    self.statsInfo:SetText(string.format("Выдач: %d  |  ЕП списано: %s  |  Начислено рейду: %s", t.items, Num(t.spent), Num(t.awarded)))
+    self.statsStatItems:SetText(tostring(t.items))
+    self.statsStatSpent:SetText(Num(t.spent))
+    self.statsStatAwarded:SetText(Num(t.awarded))
+    self.statsStatWinners:SetText(tostring(t.winners))
     if #rows == 0 then
         if filter then
             self.statsEmpty:SetText("За этот период нет записей по боссу «"..filter.."».\nВыберите другой период или «Все боссы».")
@@ -495,7 +671,7 @@ function auction:ShowStatsReportWindow()
         local edit = CreateFrame("EditBox", nil, scroll)
         edit:SetMultiLine(true)
         edit:SetFontObject(ChatFontNormal)
-        edit:SetWidth(500)
+        edit:SetWidth(498)   -- ширина ScrollFrame (510) минус SCROLLBAR_GUTTER
         edit:SetAutoFocus(false)
         edit:SetMaxLetters(200000)
         edit:SetScript("OnEscapePressed", function() frame:Hide() end)

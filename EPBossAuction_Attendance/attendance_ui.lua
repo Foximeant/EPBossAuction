@@ -25,7 +25,7 @@ local PLAYER_ROW_GAP = 2
 local CARD_ROW_HEIGHT = 42
 local CARD_ROW_GAP = 4
 local HISTORY_ROW_HEIGHT = 22
-local CONTENT_RIGHT = 22
+local CONTENT_RIGHT = 28
 
 -- Геометрия матрицы «История».
 local NAME_X, NAME_W = 6, 118
@@ -105,7 +105,12 @@ function auction:CreateAttendancePanel(frame)
     legend:SetWordWrap(false)
     self.attendanceLegend = legend
 
-    panel:SetScript("OnSizeChanged", function() auction:LayoutAttendanceStats() end)
+    -- HookScript сохраняет уже установленный Shape.OnSizeChanged (пересчёт
+    -- скруглённой панели при изменении размера).
+    panel:HookScript("OnSizeChanged", function()
+        auction:LayoutAttendanceStats()
+        if auction.RelayoutAttendanceTable then auction:RelayoutAttendanceTable() end
+    end)
     self:LayoutAttendanceStats()
 end
 
@@ -120,6 +125,8 @@ function auction:LayoutAttendanceStats()
         card:SetSize(cardW, 46)
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", panel, "TOPLEFT", 14 + (i - 1) * (cardW + gap), STATS_Y)
+        if card.label then card.label:SetWidth(math.max(20, cardW - 12)) end
+        if card.value then card.value:SetWidth(math.max(20, cardW - 12)) end
     end
 end
 
@@ -160,12 +167,17 @@ function auction:CreateAttendanceToolbar(panel)
         local card = CreateFrame("Frame", nil, panel)
         StyleBox(card, c.button, c.border)
         local lab = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-        lab:SetPoint("TOPLEFT", card, "TOPLEFT", 9, -5)
+        lab:SetPoint("TOP", card, "TOP", 0, -5)
+        lab:SetWidth(100)
+        lab:SetJustifyH("CENTER")
         lab:SetText(label)
         local value = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        value:SetPoint("TOPLEFT", card, "TOPLEFT", 9, -20)
+        value:SetPoint("TOP", card, "TOP", 0, -20)
+        value:SetWidth(100)
+        value:SetJustifyH("CENTER")
         value:SetText("—")
         value:SetTextColor(c.accent[1], c.accent[2], c.accent[3])
+        card.label, card.value = lab, value
         self.attendanceStatCards[#self.attendanceStatCards + 1] = card
         return value
     end
@@ -396,12 +408,7 @@ function auction:CreateAttendanceTable(panel)
     self.attendanceCardRows = {}
 
     local scrollBar = _G["EPBossAuctionAttendanceScrollScrollBar"]
-    if scrollBar then
-        scrollBar:ClearAllPoints()
-        scrollBar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 8, -14)
-        scrollBar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 8, 14)
-        self:SkinScrollBar(scrollBar)
-    end
+    if scrollBar then self:SkinScrollBar(scrollBar) end
 end
 
 -- ======================
@@ -518,11 +525,10 @@ function auction:GetAttendanceRow(index)
     row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(index - 1) * HISTORY_ROW_HEIGHT)
     row:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -(index - 1) * HISTORY_ROW_HEIGHT)
     row:EnableMouse(true)
-    row.baseAlpha = (index % 2 == 0) and 0.05 or 0
-    row.bg = row:CreateTexture(nil, "BACKGROUND")
-    row.bg:SetAllPoints(row)
-    row.bg:SetTexture("Interface\\Buttons\\WHITE8x8")
-    row.bg:SetVertexColor(1, 1, 1, row.baseAlpha)
+    row.baseAlpha = (index % 2 == 0) and 0.02 or 0
+    auction:Shape(row)
+    row:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
+    row:SetBackdropColor(1, 1, 1, row.baseAlpha)
 
     row.name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     row.name:SetPoint("LEFT", row, "LEFT", NAME_X, 0)
@@ -541,11 +547,11 @@ function auction:GetAttendanceRow(index)
         row.cells[i] = cell
     end
     row:SetScript("OnEnter", function()
-        row.bg:SetVertexColor(1, 1, 1, 0.12)
+        row:SetBackdropColor(1, 1, 1, 0.07)
         auction:ShowAttendancePlayerTooltip(row, row.entry)
     end)
     row:SetScript("OnLeave", function()
-        row.bg:SetVertexColor(1, 1, 1, row.baseAlpha)
+        row:SetBackdropColor(1, 1, 1, row.baseAlpha)
         GameTooltip:Hide()
     end)
     self.attendanceRows[index] = row
@@ -734,6 +740,29 @@ local function AttendancePlayerLayout(width)
     }
 end
 
+local function LayoutAttendancePlayerHeader(self, width)
+    local lay = AttendancePlayerLayout(width)
+    local header = self.attendancePlayerHeader
+    header:ClearAllPoints()
+    header:SetPoint("TOPLEFT", self.attendancePanel, "TOPLEFT", 6, HEADER_Y)
+    header:SetSize(width, HEADER_HEIGHT)
+    local specs = {
+        { x = lay.nameX, w = lay.nameW, align = "LEFT", text = "Игрок" },
+        { x = lay.barX, w = lay.pctX + lay.pctW - lay.barX, align = "LEFT", text = "Посещаемость" },
+        { x = lay.wasX, w = lay.wasW, align = "CENTER", text = "Было" },
+        { x = lay.lastX, w = lay.lastW, align = "RIGHT", text = "Последний" },
+    }
+    for i, spec in ipairs(specs) do
+        local label = header.labels[i]
+        label:ClearAllPoints()
+        label:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", spec.x, 7)
+        label:SetWidth(spec.w)
+        label:SetJustifyH(spec.align)
+        label:SetText(spec.text)
+    end
+    return lay
+end
+
 -- Вид «Игроки»: компактный рейтинг с полосой посещаемости.
 function auction:RefreshAttendancePlayers(period, now, resolver)
     local width = AttendanceContentWidth(self)
@@ -744,28 +773,9 @@ function auction:RefreshAttendancePlayers(period, now, resolver)
         view = "players", data = report,
         info = { periodLabel = period.label, bossFilter = self.attendanceBossFilter, byMain = resolver ~= nil, total = report.total },
     }
-    self.attendanceLegend:SetText("Полная история по датам — вкладка «История». В легенде матрицы: + в рейде · О отдых · − не было.")
+    self.attendanceLegend:SetText("Полная история по датам — вкладка «История». В легенде матрицы: + в рейде • О отдых • − не было.")
 
-    local lay = AttendancePlayerLayout(width)
-    local header = self.attendancePlayerHeader
-    header:ClearAllPoints()
-    header:SetPoint("TOPLEFT", self.attendancePanel, "TOPLEFT", 6, HEADER_Y)
-    header:SetSize(width, HEADER_HEIGHT)
-    local labels = header.labels
-    local specs = {
-        { x = lay.nameX, w = lay.nameW, align = "LEFT", text = "Игрок" },
-        { x = lay.barX, w = lay.pctX + lay.pctW - lay.barX, align = "LEFT", text = "Посещаемость" },
-        { x = lay.wasX, w = lay.wasW, align = "CENTER", text = "Было" },
-        { x = lay.lastX, w = lay.lastW, align = "RIGHT", text = "Последний" },
-    }
-    for i, spec in ipairs(specs) do
-        local label = labels[i]
-        label:ClearAllPoints()
-        label:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", spec.x, 7)
-        label:SetWidth(spec.w)
-        label:SetJustifyH(spec.align)
-        label:SetText(spec.text)
-    end
+    local lay = LayoutAttendancePlayerHeader(self, width)
 
     local count = #report.players
     for i = 1, count do
@@ -832,6 +842,7 @@ end
 -- Вид «История»: прежняя матрица по датам, теперь отдельная вкладка.
 function auction:RefreshAttendanceHistory(period, now, resolver)
     local columns = self:GetAttendanceVisibleColumns()
+    self.attendanceVisibleColumns = columns
     local width = AttendanceContentWidth(self)
     self.attendanceContent:SetWidth(width)
     local report = self:BuildAttendanceReport(self.attendance or {}, now, period.range, columns, self.attendanceBossFilter, resolver)
@@ -905,14 +916,14 @@ function auction:RefreshAttendanceBosses(period, now, resolver)
         row.bossName = item.boss
         row.tooltipLines = {
             item.boss,
-            string.format("Киллов: %d  ·  Ср. состав: %.1f", item.kills, item.avgPlayers),
-            string.format("Уникальных игроков: %d  ·  Последний килл: %s", item.uniquePlayers, date("%d.%m.%Y", item.lastT)),
+            string.format("Киллов: %d  •  Ср. состав: %.1f", item.kills, item.avgPlayers),
+            string.format("Уникальных игроков: %d  •  Последний килл: %s", item.uniquePlayers, date("%d.%m.%Y", item.lastT)),
             "Клик — посещаемость по этому боссу",
         }
         row.title:SetWidth(math.max(120, width - 150))
         row.title:SetText(Truncate(item.boss, 44))
         row.detail:SetWidth(math.max(120, width - 150))
-        row.detail:SetText(string.format("Ср. состав %.1f  ·  уникальных игроков %d  ·  последний %s",
+        row.detail:SetText(string.format("Ср. состав %.1f  •  уникальных игроков %d  •  последний %s",
             item.avgPlayers, item.uniquePlayers, date("%d.%m.%Y", item.lastT)))
         row.value:SetText(tostring(item.kills))
         row.valueLabel:SetText("киллов")
@@ -948,12 +959,12 @@ function auction:RefreshAttendanceDays(period, now, resolver)
         row.tooltipLines = {
             dayTitle,
             table.concat(item.bosses, ", "),
-            string.format("Киллов: %d  ·  Уникальных игроков: %d  ·  Ср. состав: %.1f", item.kills, item.uniquePlayers, item.avgPlayers),
+            string.format("Киллов: %d  •  Уникальных игроков: %d  •  Ср. состав: %.1f", item.kills, item.uniquePlayers, item.avgPlayers),
         }
         row.title:SetWidth(math.max(120, width - 150))
         row.title:SetText(dayTitle)
         row.detail:SetWidth(math.max(120, width - 150))
-        row.detail:SetText(string.format("Ср. состав %.1f  ·  игроков %d  ·  %s",
+        row.detail:SetText(string.format("Ср. состав %.1f  •  игроков %d  •  %s",
             item.avgPlayers, item.uniquePlayers, Truncate(table.concat(item.bosses, ", "), 58)))
         row.value:SetText(tostring(item.kills))
         row.valueLabel:SetText("киллов")
@@ -969,6 +980,76 @@ function auction:RefreshAttendanceDays(period, now, resolver)
     HideRowsFrom(self.attendancePlayerRows, 1)
     self.attendanceContent:SetHeight(math.max(1, #list * (CARD_ROW_HEIGHT + CARD_ROW_GAP)))
     return #list == 0
+end
+
+-- Лёгкая перекладка уже нарисованной таблицы Attendance прямо во время drag
+-- окна (OnSizeChanged): меняются только ширина content, колонки и ширина
+-- текстов/полос, без BuildAttendanceReport и пересоздания строк.
+-- Исключение — «История»: при переходе через порог числа видимых дат-колонок
+-- нужен новый срез последних киллов, поэтому вызывается RefreshAttendanceHistory
+-- (тоже без изменения периода/фильтра, только при смене columns).
+function auction:RelayoutAttendanceTable()
+    local panel = self.attendancePanel
+    if not panel or not panel:IsShown() or not self.attendanceContent then return end
+    local width = AttendanceContentWidth(self)
+    local view = self.attendanceView
+    if view == "history" then
+        local columns = self:GetAttendanceVisibleColumns()
+        if columns ~= self.attendanceVisibleColumns then
+            local period = self:GetAttendancePeriod()
+            local resolver = self:IsAttendanceByMain() and self:GetAttendanceResolver() or nil
+            self:RefreshAttendanceHistory(period, time(), resolver)
+            return
+        end
+        self.attendanceContent:SetWidth(width)
+        return
+    end
+    self.attendanceContent:SetWidth(width)
+    if view == "players" then
+        local lay = LayoutAttendancePlayerHeader(self, width)
+        local report = self.attendanceReport
+        local count = report and #report.players or 0
+        for i = 1, count do
+            local row = self.attendancePlayerRows[i]
+            local entry = row and (row.entry or report.players[i])
+            if row and entry then
+                row:SetSize(width, PLAYER_ROW_HEIGHT)
+                row.name:ClearAllPoints()
+                row.name:SetPoint("LEFT", row, "LEFT", lay.nameX, 0)
+                row.name:SetWidth(lay.nameW)
+                row.pct:ClearAllPoints()
+                row.pct:SetPoint("LEFT", row, "LEFT", lay.pctX, 0)
+                row.pct:SetWidth(lay.pctW)
+                row.barBg:ClearAllPoints()
+                row.barBg:SetPoint("LEFT", row, "LEFT", lay.barX, 1)
+                row.barBg:SetSize(lay.barW, 8)
+                if entry.total > 0 then
+                    row.barFill:SetWidth(math.max(1, math.floor((lay.barW - 2) * entry.pct / 100 + 0.5)))
+                    row.barFill:Show()
+                else
+                    row.barFill:Hide()
+                end
+                row.was:ClearAllPoints()
+                row.was:SetPoint("LEFT", row, "LEFT", lay.wasX, 0)
+                row.was:SetWidth(lay.wasW)
+                row.last:ClearAllPoints()
+                row.last:SetPoint("LEFT", row, "LEFT", lay.lastX, 0)
+                row.last:SetWidth(lay.lastW)
+            end
+        end
+    elseif view == "bosses" or view == "days" then
+        local list = self.attendanceViewData and self.attendanceViewData.data
+        if type(list) == "table" then
+            for i = 1, #list do
+                local row = self.attendanceCardRows[i]
+                if row then
+                    row:SetSize(width, CARD_ROW_HEIGHT)
+                    row.title:SetWidth(math.max(120, width - 150))
+                    row.detail:SetWidth(math.max(120, width - 150))
+                end
+            end
+        end
+    end
 end
 
 -- ======================
@@ -1012,7 +1093,7 @@ function auction:ShowAttendanceReportWindow()
         local edit = CreateFrame("EditBox", nil, scroll)
         edit:SetMultiLine(true)
         edit:SetFontObject(ChatFontNormal)
-        edit:SetWidth(500)
+        edit:SetWidth(498)   -- ширина ScrollFrame (510) минус SCROLLBAR_GUTTER
         edit:SetAutoFocus(false)
         edit:SetMaxLetters(200000)
         edit:SetScript("OnEscapePressed", function() frame:Hide() end)
