@@ -3,7 +3,8 @@
 
 - все шесть TOC на месте;
 - Interface = 50400;
-- Version одинаковый у ядра и модулей (и совпадает с --tag vX.Y.Z, если задан);
+- Version у всех в формате X.Y.Z; модули могут иметь свою версию, отличную от ядра;
+- версия ядра совпадает с --tag vX.Y.Z, если тег задан;
 - все файлы из списков TOC существуют (регистр имени допускается разный:
   Windows-клиент WoW его не различает, smoke_548.lua тоже).
 """
@@ -27,7 +28,7 @@ EXPECTED = (
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tag", default=None, help="ожидаемый тег релиза, например v4.2.0")
+    parser.add_argument("--tag", default=None, help="ожидаемый тег релиза, например v4.2.3")
     args = parser.parse_args()
 
     errors: list[str] = []
@@ -68,16 +69,19 @@ def main() -> int:
             elif not (ROOT / folder / rel).is_file():
                 print(f"warning: {folder}/{rel}: регистр имени отличается от файла на диске")
 
-    distinct = set(versions.values())
-    if len(distinct) != 1:
-        errors.append(f"версии TOC не совпадают: {versions}")
-    else:
-        version = next(iter(distinct))
+    semver = re.compile(r"\d+\.\d+\.\d+")
+    for folder, version in versions.items():
+        if not semver.fullmatch(version):
+            errors.append(f"{folder}: Version={version!r}, ожидался формат X.Y.Z")
+
+    core_version = versions.get("EPBossAuction")
+    if core_version:
         if args.tag:
             expected = args.tag[1:] if args.tag.startswith("v") else args.tag
-            if version != expected:
-                errors.append(f"тег {args.tag!r} не совпадает с версией TOC {version!r}")
-        print(f"EPBossAuction {version}: {len(EXPECTED)} TOC проверены")
+            if core_version != expected:
+                errors.append(f"тег {args.tag!r} не совпадает с версией ядра EPBossAuction {core_version!r}")
+        module_versions = ", ".join(f"{folder}={versions[folder]}" for folder in EXPECTED[1:] if folder in versions)
+        print(f"EPBossAuction {core_version}: {len(EXPECTED)} TOC проверены; модули: {module_versions}")
 
     for err in errors:
         print("ERROR:", err, file=sys.stderr)
