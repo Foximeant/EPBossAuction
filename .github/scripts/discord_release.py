@@ -235,7 +235,7 @@ def send_discord(webhook: str, payload: dict, card_path: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tag", default=os.environ.get("RELEASE_TAG", "v4.2.0"))
+    parser.add_argument("--tag", default=os.environ.get("RELEASE_TAG", "v4.2.3"))
     parser.add_argument("--card", type=Path, default=Path("release-card.png"))
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
