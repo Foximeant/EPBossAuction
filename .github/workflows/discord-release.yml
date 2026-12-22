@@ -1,0 +1,64 @@
+name: Discord release notification
+
+on:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord-release-${{ github.event.release.id }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    name: Send release card to Discord
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Check webhook configuration
+        id: webhook
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: |
+          if [ -n "$DISCORD_WEBHOOK" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::DISCORD_WEBHOOK не задан — уведомление о релизе пропущено."
+          fi
+
+      - name: Set up Python
+        if: steps.webhook.outputs.enabled == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow
+        if: steps.webhook.outputs.enabled == 'true'
+        run: python3 -m pip install --disable-pip-version-check --quiet "Pillow>=10,<12"
+
+      - name: Generate gradient card and notify Discord
+        if: steps.webhook.outputs.enabled == 'true'
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_PUBLISHED_AT: ${{ github.event.release.published_at }}
+        run: python3 .github/scripts/discord_release.py --tag "$RELEASE_TAG" --card "$RUNNER_TEMP/release-card.png"
+
+      - name: Upload generated card (debug)
+        if: always() && steps.webhook.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: discord-release-card-${{ github.event.release.id }}
+          path: ${{ runner.temp }}/release-card.png
+          retention-days: 3
+          if-no-files-found: ignore

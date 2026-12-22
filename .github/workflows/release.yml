@@ -1,4 +1,4 @@
-name: Build and publish addon release
+name: Release
 
 on:
   push:
@@ -8,26 +8,36 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  release:
-    name: Package EPBossAuction
+  verify:
+    name: Run CI before release
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Package and publish GitHub release
+    needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Verify tag matches core and module versions
+        run: python3 tests/check_tocs.py --tag "$GITHUB_REF_NAME"
+
       - name: Build release archive
         run: |
           archive="EPBossAuction-${GITHUB_REF_NAME}.zip"
-          zip -r "$archive" EPBossAuction \
-            -x 'EPBossAuction/tests/*' \
-               'EPBossAuction/DEVELOPER_GUIDE.md' \
-               'EPBossAuction/CHESS_TESTING.md' \
-               'EPBossAuction/media/chess/README.md' \
-               'EPBossAuction/media/chess/README.txt' \
-               'EPBossAuction/media/chess/preview.jpg'
-          unzip -l "$archive"
+          python3 .github/scripts/package_addon.py "$archive"
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: EPBossAuction-${{ github.ref_name }}.zip
+          files: ${{ env.ARCHIVE }}
           generate_release_notes: true
+          fail_on_unmatched_files: true

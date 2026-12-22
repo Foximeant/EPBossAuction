@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lua-checks:
+    name: Lua 5.1 checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1
+
+      - name: Validate TOCs
+        run: python3 tests/check_tocs.py
+
+      - name: Check Lua syntax
+        run: |
+          find EPBossAuction EPBossAuction_Attendance EPBossAuction_BiS \
+               EPBossAuction_Games EPBossAuction_Reserve EPBossAuction_Stats tests \
+               -type f -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
+
+      - name: Test changelog
+        run: lua5.1 tests/changelog_test.lua
+
+      - name: Test theme layer
+        run: lua5.1 tests/theme_test.lua
+
+      - name: Test client/modules smoke suite
+        run: lua5.1 tests/smoke_548.lua
+
+      - name: Test chess rules
+        run: lua5.1 tests/chess_engine_test.lua
+
+  package-dry-run:
+    name: Package dry-run
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and inspect release archive
+        run: |
+          archive="EPBossAuction-ci-${GITHUB_RUN_NUMBER}.zip"
+          python3 .github/scripts/package_addon.py "$archive"
+          python3 -m zipfile -l "$archive" | sed -n '1,24p'
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+
+      - name: Upload test archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: addon-package-${{ github.run_number }}
+          path: ${{ env.ARCHIVE }}
+          retention-days: 3
+          if-no-files-found: error
