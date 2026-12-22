@@ -1,7 +1,7 @@
 ## Interface: 50400
 ## Title: EPBossAuction: Посещаемость
 ## Author: Demissa
-## Version: 
+## Version: 4.2.1
 ## Notes: Посещаемость рейдов: история, отчёты, синхронизация между офицерами (модуль EPBossAuction)
 ## Dependencies: EPBossAuction
 ## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction_Attendance
