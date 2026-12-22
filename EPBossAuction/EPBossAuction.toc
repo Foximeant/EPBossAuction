@@ -1,0 +1,31 @@
+## Interface: 50400
+## Title: EPBossAuction
+## Author: Demissa
+## Version: 
+## Notes: Таблица ставок ЕП
+## SavedVariables: EPBossAuctionDB
+## X-Sirus-Update: https://github.com/Foximeant/EPBossAuction/tree/main/EPBossAuction
+## X-Sirus-Category 8
+core.lua
+changelog.lua
+theme.lua
+util.lua
+module.lua
+tabs.lua
+epgp.lua
+comm.lua
+minimap.lua
+ui.lua
+contacts.lua
+diag.lua
+help.lua
+reserve.lua
+watchlist.lua
+home.lua
+favorites.lua
+bossep.lua
+lootlog.lua
+devsamples.lua
+lootmaster.lua
+options.lua
+events.lua
