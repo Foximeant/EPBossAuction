@@ -26,12 +26,12 @@ jobs:
       - name: Check webhook configuration
         id: webhook
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_RELEASES || secrets.DISCORD_WEBHOOK }}
         run: |
           if [ -n "$DISCORD_WEBHOOK" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::DISCORD_WEBHOOK не задан — уведомление о релизе пропущено."
+            echo "::notice::DISCORD_WEBHOOK_RELEASES (или старый DISCORD_WEBHOOK) не задан — уведомление о релизе пропущено."
           fi
 
       - name: Set up Python
@@ -47,11 +47,12 @@ jobs:
       - name: Generate gradient card and notify Discord
         if: steps.webhook.outputs.enabled == 'true'
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_RELEASES || secrets.DISCORD_WEBHOOK }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_URL: ${{ github.event.release.html_url }}
           RELEASE_BODY: ${{ github.event.release.body }}
           RELEASE_PUBLISHED_AT: ${{ github.event.release.published_at }}
+          DISCORD_RELEASE_ROLE_ID: ${{ vars.DISCORD_RELEASE_ROLE_ID || secrets.DISCORD_RELEASE_ROLE_ID }}
         run: python3 .github/scripts/discord_release.py --tag "$RELEASE_TAG" --card "$RUNNER_TEMP/release-card.png"
 
       - name: Upload generated card (debug)

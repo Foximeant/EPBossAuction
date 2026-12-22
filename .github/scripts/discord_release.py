@@ -168,7 +168,7 @@ def render_card(tag: str, out_path: Path) -> tuple[list[tuple[str, str, tuple[in
     return modules, version
 
 
-def discord_payload(release: dict, modules, version: str) -> dict:
+def discord_payload(release: dict, modules, version: str, role_id: str | None = None) -> dict:
     module_lines = "\n".join(f"• **{label}** — `{ver}`" for _, label, _, ver in modules)
     description = (release.get("body") or "").strip()
     if not description:
@@ -188,11 +188,19 @@ def discord_payload(release: dict, modules, version: str) -> dict:
         embed["timestamp"] = release["published_at"]
     if not embed["url"]:
         embed.pop("url")
+    content = f"🚀 Новый релиз EPBossAuction {version}"
+    allowed_mentions = {"parse": []}
+    role_id = (role_id or "").strip()
+    if role_id:
+        if not re.fullmatch(r"\d{5,25}", role_id):
+            raise SystemExit("DISCORD_RELEASE_ROLE_ID должен быть числовым ID роли Discord")
+        content = f"<@&{role_id}> {content}"
+        allowed_mentions["roles"] = [role_id]
     payload = {
         "username": "EPBossAuction",
-        "content": f"🚀 Новый релиз EPBossAuction {version}",
+        "content": content,
         "embeds": [embed],
-        "allowed_mentions": {"parse": []},
+        "allowed_mentions": allowed_mentions,
     }
     return payload
 
@@ -244,7 +252,8 @@ def main() -> int:
         "body": os.environ.get("RELEASE_BODY", ""),
         "published_at": os.environ.get("RELEASE_PUBLISHED_AT", ""),
     }
-    payload = discord_payload(release, modules, version)
+    role_id = os.environ.get("DISCORD_RELEASE_ROLE_ID", "").strip()
+    payload = discord_payload(release, modules, version, role_id)
     payload_path = args.card.with_suffix(".json")
     payload_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     send_discord(webhook, payload, args.card)

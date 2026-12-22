@@ -21,19 +21,19 @@ jobs:
       - name: Check webhook configuration
         id: webhook
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_COMMITS || secrets.DISCORD_WEBHOOK }}
         run: |
           if [ -n "$DISCORD_WEBHOOK" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::DISCORD_WEBHOOK не задан — уведомление пропущено."
+            echo "::notice::DISCORD_WEBHOOK_COMMITS (или старый DISCORD_WEBHOOK) не задан — уведомление пропущено."
           fi
 
       - name: Send commit notifications
         if: steps.webhook.outputs.enabled == 'true'
         uses: actions/github-script@v7
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_COMMITS || secrets.DISCORD_WEBHOOK }}
         with:
           script: |
             const { owner, repo } = context.repo;
