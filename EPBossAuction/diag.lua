@@ -353,7 +353,7 @@ local function LootInfo()
 end
 
 local function FindEPGP()
-    for _, nm in ipairs({ "EPGP", "EPGP_Auction", "CEPGP", "EPGPCore" }) do
+    for _, nm in ipairs({ "EPLedger", "EPGP", "EPGP_Auction", "CEPGP", "EPGPCore" }) do
         local t = _G[nm]
         if type(t) == "table" then return nm, t end
     end
@@ -735,7 +735,7 @@ Check("EPGP-мост (epgp.lua)", function()
         return "info", "Режим разработчика: используется виртуальный EPGP (у игрока "..tostring(ep).." ЕП), настоящий аддон не нужен."
     end
     local name, t = FindEPGP()
-    if not name then return "fail", "ни EPGP, ни EPGP_Auction, ни CEPGP, ни EPGPCore не найдены — EP получить нельзя" end
+    if not name then return "fail", "ни EPLedger, ни EPGP, ни EPGP_Auction, ни CEPGP, ни EPGPCore не найдены — EP получить нельзя" end
     local me = UnitName("player")
     local lines = { string.format("найден: %s (GetEPGP=%s, GetEP=%s, Update=%s, db=%s)", name,
         type(t.GetEPGP), type(t.GetEP), type(t.Update), type(t.db)) }

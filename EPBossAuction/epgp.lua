@@ -75,18 +75,19 @@ function auction:GetDevEPGP()
     return mock
 end
 
--- Единая точка выбора источника ЕП. В обычном режиме — установленный EPGP,
+-- Единая точка выбора источника ЕП. В обычном режиме — установленный EPLedger
+-- (или другой EPGP-совместимый аддон),
 -- в режиме разработчика — виртуальная таблица выше.
 function auction:GetEPGPTable()
     if self:IsDeveloperMode() then return self:GetDevEPGP() end
-    return EPGP or EPGP_Auction or CEPGP or EPGPCore
+    return EPLedger or EPGP or EPGP_Auction or CEPGP or EPGPCore
 end
 
 -- ============================================================
 -- epgp.lua — мост к внешнему EPGP-аддону
 -- ============================================================
 -- EPBossAuction сам не считает EP/GP — эти цифры берутся из
--- ДРУГОГО установленного у игрока аддона (EPGP, EPGP_Auction,
+-- ДРУГОГО установленного у игрока аддона (EPLedger, EPGP, EPGP_Auction,
 -- CEPGP или EPGPCore — под разными именами по факту один и тот же
 -- класс аддонов). Т.к. у них может отличаться API, код пробует
 -- по очереди несколько способов получить EP игрока:
@@ -348,7 +349,7 @@ function auction:FindEPGP()
     self:Debug("=== ПОИСК EPGP АДДОНА ===")
     local found = false
     for k, v in pairs(_G) do
-        if type(k) == "string" and (k:find("EPGP") or k:find("Auction") or k:find("CEPGP")) then
+        if type(k) == "string" and (k:find("EPLedger") or k:find("EPGP") or k:find("Auction") or k:find("CEPGP")) then
             self:Debug("Найдена глобальная переменная: "..k)
             if type(v) == "table" then
                 self:Debug("  Тип: таблица")

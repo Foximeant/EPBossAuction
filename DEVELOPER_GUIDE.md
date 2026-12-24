@@ -122,7 +122,7 @@ tests/                      тесты вне игры (в игру не поп�
 | `comm.lua` | Весь сетевой протокол: отправка (`SendAddonMessage`) и приём (`Handle_*`); окно о новой версии (`ShowNewVersionFrame`: обычное окно в теме аддона, ссылка в поле только для копирования). См. таблицу команд в шапке файла и ниже в этой инструкции. |
 | `ui.lua` | Главное окно, таблица предметов, кнопки явки, окно "Что нового?", слэш-команды. Не трогает сеть напрямую — вызывает функции из `comm.lua`. |
 | `events.lua` | Единственная точка входа: один фрейм, один `OnEvent`, реагирует на `ADDON_LOADED`, `PLAYER_ENTERING_WORLD`, `CHAT_MSG_ADDON`, `GROUP_ROSTER_UPDATE`, `PARTY_LOOT_METHOD_CHANGED`, `PLAYER_LOGOUT`, `EPGP_UPDATE`; до создания фрейма регистрирует префикс аддон-сообщений (`RegisterAddonMessagePrefix`). |
-| `epgp.lua` | Мост к внешнему EPGP-аддону (EPGP / EPGP_Auction / CEPGP / EPGPCore) — получение EP игрока, с резолвом твинк -> мейн. |
+| `epgp.lua` | Мост к внешнему EP-аддону (EPLedger / EPGP / EPGP_Auction / CEPGP / EPGPCore) — получение EP игрока, с резолвом твинк -> мейн. |
 | `theme.lua` | Темы оформления (форма `round`/`square` и палитры `dark`/`midnight`/`warcraft`: `ApplyTheme`, `auction.theme.colors`, `auction:Shape`) + хелперы `SkinPanel`/`SkinButton`/`SkinInput`/`SkinCheckbox`/`SkinDropdown`/`SkinScrollBar`. См. «Темы оформления». |
 | `options.lua` | Вкладка «Настройки» главного окна (шестерёнка, `OpenOptions`, `RefreshSettings`) и заглушка в Interface Options с кнопкой «Открыть настройки». Четыре прокручиваемые страницы в два столбца: «Окно», «Таблица», «Ставки и уведомления», «Loot Master». Только выпадающие списки/галочки/кнопки. |
 | `bossep.lua` | Окно «ЕП за боссов»: по каждому боссу — сколько ЕП рейд получает. Открывается из настроек (вкладка «Loot Master», раздел «ЕП за боссов»; кнопка видна всем). Смотреть может любой игрок, редактировать поля — только ЛМ (`IsLootMaster()` проверяется в `Commit`/`RefreshValues`). Читается/пишется через `auction:GetBossEP/SetBossEP` (`lootmaster.lua`), значение подставляется в блок «Массовое начисление» окна добычи. |
@@ -851,7 +851,7 @@ MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **�
   Прямые `IsInGuild()` в сетевых/чатовых проверках и `IsInRaid()` не подменяются: режим
   виртуализирует роль/доступ, а не наличие рейда и не доставляет сообщения другим игрокам.
 - `auction:GetEPGPTable()` (`epgp.lua`) — единая точка выбора EPGP-источника. В обычном
-  режиме возвращает `EPGP/EPGP_Auction/CEPGP/EPGPCore`, в режиме разработчика — лениво
+режиме возвращает `EPLedger/EPGP/EPGP_Auction/CEPGP/EPGPCore`, в режиме разработчика — лениво
   создаваемый `devEPGPData` (`auction:GetDevEPGP()`). У мока есть `GetEPGP`, `IncEPBy`,
   `IncMassEPBy`, `CanIncEPBy`, `GetNumMembersInAwardList`, `Update`: по умолчанию у каждого
   имени 10 000 ЕП; изменения живут только в памяти, сохраняются в `devEPGPData.players`.
