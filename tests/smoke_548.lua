@@ -450,4 +450,19 @@ do
     noErrors("сеть без версий")
 end
 
+-- ======================================================
+-- Сценарий F: окно добычи не сжимается после списания ЕП
+-- ======================================================
+do
+    local auction = boot({})
+    -- 4 предмета: окно резервирует полную высоту трёх видимых слотов,
+    -- а не сумму фактических высот (после списания они становятся DONE_ROW_H).
+    check(auction:GetLootWindowHeight(4, false) == 508, "окно добычи: 4 предмета — полная высота трёх строк")
+    check(auction:GetLootWindowHeight(3, false) == 508, "окно добычи: 3 предмета — та же полная высота")
+    check(auction:GetLootWindowHeight(2, false) == 362, "окно добычи: 2 предмета — два полных слота")
+    check(auction:GetLootWindowHeight(1, false) == 216, "окно добычи: 1 предмет — один полный слот")
+    check(auction:GetLootWindowHeight(4, true) == 616, "окно добычи: открытые инструменты добавляют свою высоту")
+    noErrors("высота окна добычи")
+end
+
 print("EPBossAuction 5.4.8 / modules smoke tests passed.")

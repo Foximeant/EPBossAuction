@@ -84,6 +84,17 @@ local RIGHT_X            = 360         -- правая колонка строк
 local BID_W              = 304
 local BID_H, BID_STEP, BID_TOP = 18, 19, -52
 
+-- Высота окна зависит от числа мест для предметов, но не от статуса строк.
+-- Первые MAX_VISIBLE_ROWS строк всегда резервируют полную высоту (FULL_ROW_H):
+-- после списания ЕП строка становится компактной (DONE_ROW_H), и если считать
+-- видимую высоту по фактическим строкам, окно скачком уменьшается и отрезает
+-- нижние предметы. Резерв по числу слотов сохраняет окно стабильным.
+function auction:GetLootWindowHeight(entryCount, toolsOpen)
+    local slots = math.max(1, math.min(tonumber(entryCount) or 0, MAX_VISIBLE_ROWS))
+    local top = TOP_BAR_H + (toolsOpen and TOOLS_H or 0) + SCROLL_TOP_GAP
+    return top + slots * (FULL_ROW_H + ROW_GAP) + 10
+end
+
 -- ======================
 -- Состояние
 -- ======================
@@ -1379,7 +1390,7 @@ function auction:RefreshLootWindow()
 
     -- Строки: высота зависит от состояния, поэтому координаты считаем накопительно.
     local ctx = { test = test, cands = cands, me = me, accent = c.accent }
-    local y, visibleHeight = 0, 0
+    local y = 0
     for i, e in ipairs(entries) do
         local row = f.rows[i]
         if not row then
@@ -1393,7 +1404,6 @@ function auction:RefreshLootWindow()
         FillRow(row, e, ctx)
         row:Show()
         y = y + rowH + ROW_GAP
-        if i <= MAX_VISIBLE_ROWS then visibleHeight = visibleHeight + rowH + ROW_GAP end
     end
     for i = #entries + 1, #f.rows do
         f.rows[i].entry = nil
@@ -1404,7 +1414,9 @@ function auction:RefreshLootWindow()
     f.scroll:ClearAllPoints()
     f.scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -top)
     f.scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -10, 12)
-    f:SetHeight(top + math.max(visibleHeight, FULL_ROW_H + ROW_GAP) + 10)
+    -- Статус строк меняет их высоту (charged -> DONE_ROW_H), но не высоту окна:
+    -- иначе после списания ЕП окно сжималось и обрезало нижние предметы.
+    f:SetHeight(self:GetLootWindowHeight(#entries, f.toolsOpen))
 end
 -- Серая подпись справа от поля суммы: откуда взято число.
 function auction:LootUpdateMassHint()
