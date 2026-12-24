@@ -103,7 +103,7 @@ tests/                      тесты вне игры (в игру не поп�
    `X-Sirus-Category` из любого модуля; в `X-Sirus-Update` — путь к его папке) и файлами; последним — `module.lua` с `RegisterModule`.
 2. Добавить модуль в `auction.knownModules` в `EPBossAuction/module.lua` (окно «Модули», подсказка после обновления).
 3. Если у модуля есть данные, которые без него не видны, — `hasData` в `knownModules` (для подсказки).
-4. Дополнить `tests/smoke_548.lua` (список `MODULES`) и проверку синтаксиса в `.github/workflows/chess-lua-check.yml` (она ищет `EPBossAuction_*` сама).
+4. Дополнить `tests/smoke_548.lua` (список `MODULES`), `tests/check_tocs.py` (`EXPECTED`) и `.github/scripts/package_addon.py` (`ADDONS`).
 
 ---
 
@@ -1033,6 +1033,25 @@ MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **�
 - **Тесты вне игры** (Lua 5.1, из корня репозитория): `lua5.1 tests/chess_engine_test.lua` (правила шахмат)
   и `lua5.1 tests/theme_test.lua` (темы оформления), и `lua5.1 tests/smoke_548.lua` (ядро и модули по их `.toc` поверх заглушек WoW API: группы, лидер/помощник,
   кандидаты мастер-лута по слотам, события, префикс, монах; ядро без модулей, каждый модуль с одним ядром, реестр модулей и вкладок). UI в заглушках пустой — проверка внешнего вида только в игре.
+- **GitHub Actions** (`.github/workflows/`): `ci.yml` запускается на push в любую ветку, pull request
+  и вручную. Он валидирует шесть TOC (`python3 tests/check_tocs.py`: Interface 50400, Version в формате X.Y.Z,
+  наличие файлов; регистр имён сравнивается без учёта). Версии модулей могут отличаться от версии ядра, компилирует все Lua-файлы
+  `luac5.1 -p`, запускает четыре набора тестов и делает package dry-run. `release.yml` запускается
+  по тегу `v*`: сначала вызывает CI как reusable workflow, затем проверяет `tests/check_tocs.py --tag`
+  (тег обязан совпадать с версией ядра EPBossAuction; версии модулей берутся из их TOC), собирает `EPBossAuction-<tag>.zip` через
+  `.github/scripts/package_addon.py` (только `.lua/.toc/.tga/.ttf/.ogg` из шести папок; тесты,
+  руководства, SVG и превью исключаются) и публикует GitHub Release. `discord-commits.yml` —
+  необязательные уведомления по push в свой канал: секрет `DISCORD_WEBHOOK_COMMITS` (если не задан — fallback на старый общий `DISCORD_WEBHOOK`; без них шаг пропускается).
+  `discord-release.yml` срабатывает на `release: published`: checkout тега релиза, установка
+  `Pillow`, запуск `.github/scripts/discord_release.py`. Скрипт рисует PNG 1200×630 с
+  градиентным фоном (диагональный deep-indigo→violet, фиолетовое и тёплое свечения), крупной
+  версией релиза и шестью карточками «модуль → версия из TOC» (акцентный цвет у каждого):
+  `EPBossAuction`, «Посещаемость», «BiS-листы», «Мини-игры», «Резерв», «Статистика». Версии в карточках читаются из TOC каждого аддона, поэтому при ядре 4.2.3 и модулях 4.2.2 карточка показывает именно такое сочетание (крупная версия берётся из тега/ядра).
+  Затем отправляет webhook `multipart/form-data`: `payload_json` (embed с `attachment://release-card.png`,
+  описанием из release body, ссылкой на GitHub Release и списком модулей) + сам PNG. Без секрета
+  `DISCORD_WEBHOOK_RELEASES` (если не задан — fallback на старый общий `DISCORD_WEBHOOK`) шаги пропускаются; PNG на 3 дня сохраняется artifact `discord-release-card-<id>`. Чтобы изменения и релизы шли в разные каналы, создайте два вебхука Discord и два секрета: `DISCORD_WEBHOOK_COMMITS` и `DISCORD_WEBHOOK_RELEASES` — каждый workflow берёт свой (и только при отсутствии нового секрета использует старый общий).
+  **Пинг роли в релизах:** задайте `DISCORD_RELEASE_ROLE_ID` как repository variable (Settings → Secrets and variables → Actions → Variables; также поддерживается одноимённый secret). Значение — числовой ID роли Discord; workflow передаёт его в скрипт, тот добавляет `<@&ID>` в content и `allowed_mentions.roles=[ID]` при `parse: []` (упоминания пользователей/everyone отключены). Если переменная пуста, сообщение уходит без пинга. Чтобы роль реально подсвечивалась, включите у неё «Allow anyone to @mention this role» (или убедитесь, что вебхук может её упоминать).
+  Для локального предпросмотра: `python .github/scripts/discord_release.py --dry-run --tag v4.2.3 --card release-card.png`.
 - `/epgpfind` — сканирует `_G` в поисках EPGP-подобных таблиц, полезно при
   проблемах с получением EP на новом сервере/версии EPGP.
 
