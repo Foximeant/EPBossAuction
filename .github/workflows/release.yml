@@ -29,6 +29,9 @@ jobs:
       - name: Verify tag matches core and module versions
         run: python3 tests/check_tocs.py --tag "$GITHUB_REF_NAME"
 
+      - name: Verify curated release notes exist
+        run: test -s ".github/release-notes/${GITHUB_REF_NAME}.md"
+
       - name: Build release archive
         run: |
           archive="EPBossAuction-${GITHUB_REF_NAME}.zip"
@@ -39,5 +42,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ env.ARCHIVE }}
-          generate_release_notes: true
+          body_path: .github/release-notes/${{ github.ref_name }}.md
+          generate_release_notes: false
           fail_on_unmatched_files: true

@@ -28,7 +28,7 @@ EXPECTED = (
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tag", default=None, help="ожидаемый тег релиза, например v4.2.3")
+    parser.add_argument("--tag", default=None, help="ожидаемый тег релиза, например v4.3.0")
     args = parser.parse_args()
 
     errors: list[str] = []
