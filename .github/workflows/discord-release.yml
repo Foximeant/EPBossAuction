@@ -51,13 +51,38 @@ jobs:
         if: steps.webhook.outputs.enabled == 'true'
         run: python3 -m pip install --disable-pip-version-check --quiet "Pillow>=10,<12"
 
+      - name: Load release notes text
+        if: steps.webhook.outputs.enabled == 'true'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
+          EVENT_RELEASE_BODY: ${{ github.event.release.body }}
+        run: |
+          notes=".github/release-notes/${RELEASE_TAG}.md"
+          if [ -s "$notes" ]; then
+            {
+              echo 'RELEASE_BODY<<EPBA_RELEASE_NOTES_EOF'
+              cat "$notes"
+              echo 'EPBA_RELEASE_NOTES_EOF'
+            } >> "$GITHUB_ENV"
+            echo "Loaded release notes from $notes"
+          elif [ -n "$EVENT_RELEASE_BODY" ]; then
+            {
+              echo 'RELEASE_BODY<<EPBA_RELEASE_NOTES_EOF'
+              printf '%s\n' "$EVENT_RELEASE_BODY"
+              echo 'EPBA_RELEASE_NOTES_EOF'
+            } >> "$GITHUB_ENV"
+            echo "Loaded release notes from GitHub release event"
+          else
+            echo "::error::Нет файла $notes и пуст release body"
+            exit 1
+          fi
+
       - name: Generate gradient card and notify Discord
         if: steps.webhook.outputs.enabled == 'true'
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_RELEASES || secrets.DISCORD_WEBHOOK }}
           RELEASE_TAG: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
           RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
-          RELEASE_BODY: ${{ github.event.release.body }}
           RELEASE_PUBLISHED_AT: ${{ github.event.release.published_at }}
           DISCORD_RELEASE_ROLE_ID: ${{ vars.DISCORD_RELEASE_ROLE_ID || secrets.DISCORD_RELEASE_ROLE_ID }}
         run: python3 .github/scripts/discord_release.py --tag "$RELEASE_TAG" --card "$RUNNER_TEMP/release-card.png"
