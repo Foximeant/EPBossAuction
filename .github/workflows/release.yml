@@ -45,3 +45,9 @@ jobs:
           body_path: .github/release-notes/${{ github.ref_name }}.md
           generate_release_notes: false
           fail_on_unmatched_files: true
+
+  notify:
+    name: Announce release in Discord
+    needs: publish
+    uses: ./.github/workflows/discord-release.yml
+    secrets: inherit

@@ -4,12 +4,19 @@ on:
   release:
     types:
       - published
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Тег уже опубликованного релиза для повторной отправки (например v4.3.0)"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: discord-release-${{ github.event.release.id }}
+  group: discord-release-${{ github.event.release.id || github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -21,7 +28,7 @@ jobs:
       - name: Check out release tag
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
 
       - name: Check webhook configuration
         id: webhook
@@ -48,8 +55,8 @@ jobs:
         if: steps.webhook.outputs.enabled == 'true'
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_RELEASES || secrets.DISCORD_WEBHOOK }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
+          RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.event.release.tag_name || github.event.inputs.tag || github.ref_name }}
           RELEASE_BODY: ${{ github.event.release.body }}
           RELEASE_PUBLISHED_AT: ${{ github.event.release.published_at }}
           DISCORD_RELEASE_ROLE_ID: ${{ vars.DISCORD_RELEASE_ROLE_ID || secrets.DISCORD_RELEASE_ROLE_ID }}
@@ -59,7 +66,7 @@ jobs:
         if: always() && steps.webhook.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: discord-release-card-${{ github.event.release.id }}
+          name: discord-release-card-${{ github.event.release.id || github.run_id }}
           path: ${{ runner.temp }}/release-card.png
           retention-days: 3
           if-no-files-found: ignore

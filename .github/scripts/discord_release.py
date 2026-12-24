@@ -247,9 +247,14 @@ def main() -> int:
     if not webhook:
         print("DISCORD_WEBHOOK is empty — release notification skipped.")
         return 0
+    body = os.environ.get("RELEASE_BODY", "")
+    if not body.strip():
+        notes_path = ROOT / ".github" / "release-notes" / f"{args.tag}.md"
+        if notes_path.is_file():
+            body = notes_path.read_text(encoding="utf-8")
     release = {
         "url": os.environ.get("RELEASE_URL", ""),
-        "body": os.environ.get("RELEASE_BODY", ""),
+        "body": body,
         "published_at": os.environ.get("RELEASE_PUBLISHED_AT", ""),
     }
     role_id = os.environ.get("DISCORD_RELEASE_ROLE_ID", "").strip()

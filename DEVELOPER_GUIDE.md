@@ -1042,8 +1042,7 @@ MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **�
   `.github/scripts/package_addon.py` (только `.lua/.toc/.tga/.ttf/.ogg` из шести папок; тесты,
   руководства, SVG и превью исключаются) и публикует GitHub Release с кратким текстом из `.github/release-notes/<tag>.md` (файл обязателен; `generate_release_notes` отключён). `discord-commits.yml` —
   необязательные уведомления по push в свой канал: секрет `DISCORD_WEBHOOK_COMMITS` (если не задан — fallback на старый общий `DISCORD_WEBHOOK`; без них шаг пропускается).
-  `discord-release.yml` срабатывает на `release: published`: checkout тега релиза, установка
-  `Pillow`, запуск `.github/scripts/discord_release.py`. Скрипт рисует PNG 1200×630 с
+  `discord-release.yml` запускается по `release: published` (ручные релизы), как reusable workflow из `release.yml` (job `notify` после `publish`) и вручную через `workflow_dispatch` с тегом уже опубликованного релиза. Автоматический релиз, созданный `softprops/action-gh-release` с `GITHUB_TOKEN`, не порождает отдельный `release` event, поэтому job `notify` вызывает Discord-уведомление напрямую. Workflow делает checkout тега релиза, установку `Pillow`, запуск `.github/scripts/discord_release.py`; если release body пуст (workflow_call/dispatch), скрипт читает `.github/release-notes/<tag>.md`. Скрипт рисует PNG 1200×630 с
   градиентным фоном (диагональный deep-indigo→violet, фиолетовое и тёплое свечения), крупной
   версией релиза и шестью карточками «модуль → версия из TOC» (акцентный цвет у каждого):
   `EPBossAuction`, «Посещаемость», «BiS-листы», «Мини-игры», «Резерв», «Статистика». Версии в карточках читаются из TOC каждого аддона (крупная версия — из тега/ядра): в релизе 4.3.0 все шесть компонентов имеют версию 4.3.0, а при изменении только модуля его версия может отличаться от версии ядра.
@@ -1052,6 +1051,7 @@ MergeDefaults(EPBossAuctionDB.settings, auction.defaults)` — то есть **�
   `DISCORD_WEBHOOK_RELEASES` (если не задан — fallback на старый общий `DISCORD_WEBHOOK`) шаги пропускаются; PNG на 3 дня сохраняется artifact `discord-release-card-<id>`. Чтобы изменения и релизы шли в разные каналы, создайте два вебхука Discord и два секрета: `DISCORD_WEBHOOK_COMMITS` и `DISCORD_WEBHOOK_RELEASES` — каждый workflow берёт свой (и только при отсутствии нового секрета использует старый общий).
   **Пинг роли в релизах:** задайте `DISCORD_RELEASE_ROLE_ID` как repository variable (Settings → Secrets and variables → Actions → Variables; также поддерживается одноимённый secret). Значение — числовой ID роли Discord; workflow передаёт его в скрипт, тот добавляет `<@&ID>` в content и `allowed_mentions.roles=[ID]` при `parse: []` (упоминания пользователей/everyone отключены). Если переменная пуста, сообщение уходит без пинга. Чтобы роль реально подсвечивалась, включите у неё «Allow anyone to @mention this role» (или убедитесь, что вебхук может её упоминать).
   Для локального предпросмотра: `python .github/scripts/discord_release.py --dry-run --tag v4.3.0 --card release-card.png`.
+  Повторно отправить анонс уже опубликованного релиза: Actions → Discord release notification → Run workflow → указать тег (например `v4.3.0`).
 - `/epgpfind` — сканирует `_G` в поисках EPGP-подобных таблиц, полезно при
   проблемах с получением EP на новом сервере/версии EPGP.
 
